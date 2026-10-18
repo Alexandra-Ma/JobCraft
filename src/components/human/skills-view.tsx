@@ -105,10 +105,12 @@ export function SkillView({
   skill,
   onBack,
   onOpenExperience,
+  onOpenProject,
 }: {
   skill: SkillDetail;
   onBack: () => void;
   onOpenExperience: (id: string) => void;
+  onOpenProject: (id: string) => void;
 }) {
   return (
     <article className="flex flex-col gap-6 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
@@ -164,6 +166,25 @@ export function SkillView({
             Aucune Expérience ne la cite pour l'instant.
           </p>
         )}
+        {skill.projects.length > 0 ? (
+          <ul
+            aria-label="Projets"
+            className="m-0 flex list-none flex-col gap-1 p-0"
+          >
+            {skill.projects.map((project) => (
+              <li key={project.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenProject(project.id)}
+                  className="flex w-full cursor-pointer flex-wrap items-baseline gap-x-3 rounded-xl bg-page px-4 py-3 text-left hover:text-accent"
+                >
+                  <span className="font-semibold">{project.title}</span>
+                  <span className="text-sm text-muted">Projet</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
     </article>
   );

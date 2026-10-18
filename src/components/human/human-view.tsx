@@ -3,6 +3,7 @@ import type { Contact } from "@/api/resources/contact";
 import type { EducationList } from "@/api/resources/education";
 import type { Experience, ExperienceList } from "@/api/resources/experiences";
 import type { Profile } from "@/api/resources/profile";
+import type { ProjectDetail, ProjectList } from "@/api/resources/projects";
 import type { SkillDetail, SkillList } from "@/api/resources/skills";
 import type { ParameterValues } from "@/lib/routes";
 import { CodeView } from "../code-view";
@@ -11,6 +12,7 @@ import { EducationView } from "./education-view";
 import { ExperiencesView, ExperienceView } from "./experiences-view";
 import { ProblemView } from "./problem-view";
 import { ProfileView } from "./profile-view";
+import { ProjectsView, ProjectView } from "./projects-view";
 import { SkillsView, SkillView } from "./skills-view";
 
 type Navigate = (path: string, values?: ParameterValues) => void;
@@ -35,7 +37,14 @@ export function HumanView({
   navigate: Navigate;
 }) {
   if (status >= 400) {
-    return <ProblemView problem={data as Problem} raw={raw} />;
+    return (
+      <ProblemView
+        problem={data as Problem}
+        raw={raw}
+        availableRoutes={availableRoutes}
+        navigate={navigate}
+      />
+    );
   }
 
   const action = (path: string, label: string) =>
@@ -45,6 +54,7 @@ export function HumanView({
 
   const openSkill = (id: string) => navigate("/skills/{id}", { id });
   const openExperience = (id: string) => navigate("/experiences/{id}", { id });
+  const openProject = (id: string) => navigate("/projects/{id}", { id });
 
   switch (route) {
     case "/profile":
@@ -71,6 +81,18 @@ export function HumanView({
           onOpenSkill={openSkill}
         />
       );
+    case "/projects":
+      return <ProjectsView list={data as ProjectList} onOpen={openProject} />;
+    case "/projects/{id}":
+      return (
+        <ProjectView
+          project={data as ProjectDetail}
+          onBack={() => navigate("/projects")}
+          onOpen={openProject}
+          onOpenSkill={openSkill}
+          onOpenExperience={openExperience}
+        />
+      );
     case "/education":
       return <EducationView list={data as EducationList} />;
     case "/contact":
@@ -83,6 +105,7 @@ export function HumanView({
           skill={data as SkillDetail}
           onBack={() => navigate("/skills")}
           onOpenExperience={openExperience}
+          onOpenProject={openProject}
         />
       );
     default:

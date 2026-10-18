@@ -30,10 +30,14 @@ export const skillDetailSchema = skillSchema
       .meta({
         description: "Les Expériences où la Compétence a été mise en œuvre.",
       }),
+    projects: z
+      .array(z.object({ id: z.string(), title: z.string() }))
+      .meta({ description: "Les Projets qui la mobilisent." }),
   })
   .meta({
     id: "SkillDetail",
-    description: "Une Compétence et les Expériences qui la prouvent.",
+    description:
+      "Une Compétence, et les Expériences et Projets qui la prouvent.",
   });
 
 export type SkillDetail = z.infer<typeof skillDetailSchema>;
@@ -116,6 +120,12 @@ export function getSkill(
         id: experience.id,
         title: localize(experience.title, query.lang),
         employer: experience.employer.name,
+      })),
+    projects: corpus.projects
+      .filter((project) => project.skills.includes(id))
+      .map((project) => ({
+        id: project.id,
+        title: localize(project.title, query.lang),
       })),
   };
   return { body };

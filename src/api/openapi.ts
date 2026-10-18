@@ -16,6 +16,12 @@ import {
 } from "./resources/experiences";
 import { profileSchema } from "./resources/profile";
 import {
+  projectDetailSchema,
+  projectIdParams,
+  projectListSchema,
+  projectsQuery,
+} from "./resources/projects";
+import {
   skillDetailSchema,
   skillIdParams,
   skillListSchema,
@@ -126,6 +132,25 @@ registerResource({
   description: "Les diplômes, du plus récent au plus ancien.",
   schema: educationListSchema,
   query: contentQuery,
+});
+
+registerResource({
+  path: "/projects",
+  operationId: "listProjects",
+  summary: "Projets et études de cas",
+  description: "Les Projets, dans l'ordre choisi par Alexandra.",
+  schema: projectListSchema,
+  query: projectsQuery,
+});
+
+registerResource({
+  path: "/projects/{id}",
+  operationId: "getProject",
+  summary: "Un Projet",
+  description: "L'étude de cas du Projet demandé.",
+  schema: projectDetailSchema,
+  query: contentQuery,
+  params: projectIdParams,
 });
 
 registerResource({

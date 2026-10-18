@@ -96,6 +96,54 @@ export const contactEntrySchema = z.object({
   ),
 });
 
+export const projectStatuses = ["live", "delivered", "in-progress"] as const;
+
+export const projectEntrySchema = z
+  .object({
+    id: idSchema,
+    title: localizedSchema,
+    /** Une phrase : ce que le Projet change pour ses utilisateurs. */
+    tagline: localizedSchema,
+    status: z.enum(projectStatuses),
+    period: z
+      .object({ start: monthSchema, end: monthSchema.optional() })
+      .optional(),
+    /** Le rôle d'Alexandra en quelques mots. */
+    role: localizedSchema,
+    team: localizedSchema.optional(),
+    /** Le cadre : une Expérience du Corpus, ou un cadre libre (« Bénévolat »). */
+    setting: z.union([
+      z.object({ experience: idSchema }),
+      z.object({ label: localizedSchema }),
+    ]),
+    context: localizedSchema,
+    contribution: localizedSchema,
+    skills: z.array(idSchema),
+    challenges: z.array(
+      z.object({ title: localizedSchema, body: localizedSchema }),
+    ),
+    result: localizedSchema,
+    screenshots: z.array(
+      z.object({
+        src: z.string().startsWith("/"),
+        alt: localizedSchema,
+      }),
+    ),
+    links: z.array(
+      z.object({
+        kind: z.enum(["site", "code", "page"]),
+        label: z.string().min(1),
+        url: z.url({ protocol: /^https$/ }),
+      }),
+    ),
+    /** Contenu provisoire, à remplacer avant la mise en ligne. */
+    draft: z.literal(true).optional(),
+  })
+  .refine(
+    ({ period }) => !period?.end || period.end >= period.start,
+    "la fin d'une période précède son début",
+  );
+
 /** Les éléments d'une collection ont des identifiants uniques. */
 function uniqueIds<T extends { id: string }>(items: T[], ctx: z.RefinementCtx) {
   const seen = new Set<string>();
@@ -118,10 +166,33 @@ export const corpusSchema = z
     experiences: z.array(experienceEntrySchema).superRefine(uniqueIds),
     education: z.array(educationEntrySchema).superRefine(uniqueIds),
     contact: contactEntrySchema,
+    projects: z.array(projectEntrySchema).superRefine(uniqueIds),
   })
   .superRefine((corpus, ctx) => {
-    // Une Expérience ne cite que des Compétences qui existent.
+    // Une Expérience ou un Projet ne cite que des Compétences et des Expériences qui existent.
     const skillIds = new Set(corpus.skills.map((skill) => skill.id));
+    const experienceIds = new Set(corpus.experiences.map((e) => e.id));
+    corpus.projects.forEach((project, index) => {
+      for (const skill of project.skills) {
+        if (!skillIds.has(skill)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Compétence inconnue : ${skill} (Projet ${project.id})`,
+            path: ["projects", index, "skills"],
+          });
+        }
+      }
+      if (
+        "experience" in project.setting &&
+        !experienceIds.has(project.setting.experience)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Expérience inconnue : ${project.setting.experience} (Projet ${project.id})`,
+          path: ["projects", index, "setting"],
+        });
+      }
+    });
     corpus.experiences.forEach((experience, index) => {
       for (const skill of experience.skills) {
         if (!skillIds.has(skill)) {
@@ -138,5 +209,6 @@ export const corpusSchema = z
 export type Localized = z.infer<typeof localizedSchema>;
 export type SkillCategory = (typeof skillCategories)[number];
 export type ExperienceDomain = (typeof experienceDomains)[number];
+export type ProjectStatus = (typeof projectStatuses)[number];
 export type Corpus = z.infer<typeof corpusSchema>;
 export type CorpusInput = z.input<typeof corpusSchema>;

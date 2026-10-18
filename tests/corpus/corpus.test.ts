@@ -64,3 +64,30 @@ describe("Corpus : données personnelles", () => {
     expect(emails).toEqual(["contact@mv-dev.com"]);
   });
 });
+
+describe("Corpus : Projets", () => {
+  const [first, ...rest] = rawCorpus.projects;
+  if (!first) throw new Error("Corpus sans Projet");
+
+  it("refuse un Projet rattaché à une Expérience inexistante", () => {
+    const result = corpusSchema.safeParse({
+      ...rawCorpus,
+      projects: [{ ...first, setting: { experience: "nasa" } }, ...rest],
+    });
+
+    expect(result.error?.issues[0]?.message).toContain(
+      "Expérience inconnue : nasa",
+    );
+  });
+
+  it("refuse un Projet qui cite une Compétence inexistante", () => {
+    const result = corpusSchema.safeParse({
+      ...rawCorpus,
+      projects: [{ ...first, skills: ["cobol"] }, ...rest],
+    });
+
+    expect(result.error?.issues[0]?.message).toContain(
+      "Compétence inconnue : cobol",
+    );
+  });
+});
