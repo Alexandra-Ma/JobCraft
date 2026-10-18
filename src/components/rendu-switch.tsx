@@ -3,13 +3,17 @@
 export const rendus = ["JSON", "YAML", "Humain"] as const;
 export type Rendu = (typeof rendus)[number];
 
+/** Sélecteur de Rendu, limité aux Rendus que la Route propose ; absent s'il n'y a pas de choix. */
 export function RenduSwitch({
   value,
+  options = rendus,
   onChange,
 }: {
   value: Rendu;
+  options?: readonly Rendu[];
   onChange: (rendu: Rendu) => void;
 }) {
+  if (options.length < 2) return null;
   return (
     <fieldset className="m-0 flex items-center gap-2.5 border-0 p-0">
       {/* Une légende flottante devient un élément flex comme les autres. */}
@@ -17,7 +21,7 @@ export function RenduSwitch({
         Rendu
       </legend>
       <div className="inline-flex gap-1 rounded-full bg-neutral p-1">
-        {rendus.map((rendu) => {
+        {options.map((rendu) => {
           const active = rendu === value;
           return (
             <button

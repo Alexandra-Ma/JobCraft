@@ -19,6 +19,20 @@ import { SkillsView, SkillView } from "./skills-view";
 
 type Navigate = (path: string, values?: ParameterValues) => void;
 
+/** Les Routes qui ont un Rendu Humain ; les autres n'en proposent pas. */
+export const humanRoutes: ReadonlySet<string> = new Set([
+  "/profile",
+  "/experiences",
+  "/experiences/{id}",
+  "/skills",
+  "/skills/{id}",
+  "/education",
+  "/projects",
+  "/projects/{id}",
+  "/contact",
+  "/resume",
+]);
+
 /**
  * Rendu Humain d'une réponse JSON de l'API, choisi d'après la Route appelée.
  * Il n'a accès qu'à ce que l'API a renvoyé.

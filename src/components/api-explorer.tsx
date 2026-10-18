@@ -19,9 +19,9 @@ import {
   viewFromUrl,
 } from "@/lib/url-state";
 import { CodeView } from "./code-view";
-import { HumanView } from "./human/human-view";
+import { HumanView, humanRoutes } from "./human/human-view";
 import { ParametersPanel } from "./parameters-panel";
-import { type Rendu, RenduSwitch } from "./rendu-switch";
+import { type Rendu, RenduSwitch, rendus } from "./rendu-switch";
 import { type Exchange, RequestBar } from "./request-bar";
 import { RouteNav } from "./route-nav";
 
@@ -58,6 +58,19 @@ async function call(
     contentType: response.headers.get("Content-Type") ?? "",
     body,
   };
+}
+
+/**
+ * Les Rendus qu'une Route propose : JSON et YAML selon les formats que la spec
+ * lui déclare, Humain si elle a un Rendu Humain. Tous, tant que la spec n'est pas chargée.
+ */
+function availableRendus(route: RouteInfo | undefined): Rendu[] {
+  if (!route) return [...rendus];
+  return rendus.filter((rendu) =>
+    rendu === "Humain"
+      ? humanRoutes.has(route.path)
+      : route.mediaTypes.includes(acceptFor[rendu]),
+  );
 }
 
 function parseJson(body: string): unknown {
@@ -99,6 +112,10 @@ export function ApiExplorer() {
 
   const route = routes.find((candidate) => candidate.path === selected);
   const origin = useOrigin();
+  // Le Rendu affiché : celui choisi, ou JSON si la Route ne le propose pas.
+  const options = availableRendus(route);
+  const shown: Rendu | null =
+    rendu && (options.includes(rendu) ? rendu : (options[0] ?? "JSON"));
   // Avant le chargement de la spec, seule la Route par défaut (sans paramètre obligatoire) est appelée.
   const path = route ? requestPath(route, values) : `${apiBasePath}${selected}`;
 
@@ -152,12 +169,12 @@ export function ApiExplorer() {
   // Après une action du visiteur, l'URL suit la vue (lien partageable).
   useEffect(() => {
     const mode = historyMode.current;
-    if (!mode || !route || !rendu) return;
+    if (!mode || !route || !rendu || !shown) return;
     historyMode.current = null;
-    const url = urlFromView(route, values, rendu);
+    const url = urlFromView(route, values, shown);
     if (mode === "push") window.history.pushState({ rendu }, "", url);
     else window.history.replaceState({ rendu }, "", url);
-  }, [route, values, rendu]);
+  }, [route, values, rendu, shown]);
 
   function chooseRendu(next: Rendu) {
     historyMode.current = "push";
@@ -195,16 +212,16 @@ export function ApiExplorer() {
   }, []);
 
   useEffect(() => {
-    if (!rendu || urlPending) return;
+    if (!shown || urlPending) return;
     const controller = new AbortController();
     setError(null);
-    call(selected, path, acceptFor[rendu], controller.signal)
+    call(selected, path, acceptFor[shown], controller.signal)
       .then(setExchange)
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setError(String(reason));
       });
     return () => controller.abort();
-  }, [selected, path, rendu, urlPending]);
+  }, [selected, path, shown, urlPending]);
 
   return (
     <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-12 sm:px-10 md:flex-row print:p-0">
@@ -233,7 +250,7 @@ export function ApiExplorer() {
           </p>
         ) : null}
         {/* Une réponse obtenue dans un autre format que le Rendu courant n'est pas affichée. */}
-        {exchange && rendu && exchange.accept === acceptFor[rendu] ? (
+        {exchange && shown && exchange.accept === acceptFor[shown] ? (
           <>
             <RequestBar exchange={exchange} />
             {route ? (
@@ -244,9 +261,13 @@ export function ApiExplorer() {
               />
             ) : null}
             <div className="flex justify-end print:hidden">
-              <RenduSwitch value={rendu} onChange={chooseRendu} />
+              <RenduSwitch
+                value={shown}
+                options={options}
+                onChange={chooseRendu}
+              />
             </div>
-            {rendu === "Humain" ? (
+            {shown === "Humain" ? (
               <HumanView
                 route={exchange.route}
                 status={exchange.status}

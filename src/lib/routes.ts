@@ -15,6 +15,8 @@ export type RouteInfo = {
   path: string;
   summary: string;
   parameters: RouteParameter[];
+  /** Les formats de la réponse 200 (`application/json`, `application/yaml`…). */
+  mediaTypes: string[];
 };
 
 /** Valeurs saisies pour les paramètres d'une Route ; une valeur vide n'est pas envoyée. */
@@ -31,7 +33,13 @@ type OpenApiParameter = {
 export type OpenApiDocument = {
   paths: Record<
     string,
-    { get?: { summary?: string; parameters?: OpenApiParameter[] } }
+    {
+      get?: {
+        summary?: string;
+        parameters?: OpenApiParameter[];
+        responses?: Record<string, { content?: Record<string, unknown> }>;
+      };
+    }
   >;
 };
 
@@ -63,6 +71,9 @@ export function routesFrom(doc: OpenApiDocument): RouteInfo[] {
               const parameter = toParameter(p);
               return parameter ? [parameter] : [];
             }),
+            mediaTypes: Object.keys(
+              operations.get.responses?.["200"]?.content ?? {},
+            ),
           },
         ]
       : [],
