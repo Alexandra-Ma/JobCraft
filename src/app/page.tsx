@@ -6,7 +6,7 @@ import { repositoryUrl } from "@/site";
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-4 sm:px-10">
+      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-4 sm:px-10 print:hidden">
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"

@@ -68,6 +68,26 @@ export function handle<Query>(
   });
 }
 
+/**
+ * Comme `handle`, mais toujours en JSON, quel que soit l'en-tête `Accept` :
+ * pour les Routes dont le chemin fixe le format (`*.json`).
+ */
+export function handleJson<Query>(
+  request: Request,
+  querySchema: z.ZodType<Query>,
+  produce: (query: Query) => unknown,
+): Response {
+  const url = new URL(request.url);
+  const query = querySchema.safeParse(Object.fromEntries(url.searchParams));
+  if (!query.success) {
+    return invalidParameters(
+      url.pathname,
+      validationErrors(query.error, url.searchParams),
+    );
+  }
+  return jsonResponse(produce(query.data));
+}
+
 /** Réponse toujours en JSON, pour les Routes dont le chemin fixe le format (`*.json`). */
 export function jsonResponse(body: unknown): Response {
   return Response.json(body, { headers: { "Cache-Control": cacheControl } });

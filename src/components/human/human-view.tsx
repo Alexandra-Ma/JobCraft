@@ -4,6 +4,7 @@ import type { EducationList } from "@/api/resources/education";
 import type { Experience, ExperienceList } from "@/api/resources/experiences";
 import type { Profile } from "@/api/resources/profile";
 import type { ProjectDetail, ProjectList } from "@/api/resources/projects";
+import type { Resume } from "@/api/resources/resume";
 import type { SkillDetail, SkillList } from "@/api/resources/skills";
 import type { ParameterValues } from "@/lib/routes";
 import { CodeView } from "../code-view";
@@ -13,6 +14,7 @@ import { ExperiencesView, ExperienceView } from "./experiences-view";
 import { ProblemView } from "./problem-view";
 import { ProfileView } from "./profile-view";
 import { ProjectsView, ProjectView } from "./projects-view";
+import { ResumeView } from "./resume-view";
 import { SkillsView, SkillView } from "./skills-view";
 
 type Navigate = (path: string, values?: ParameterValues) => void;
@@ -93,6 +95,8 @@ export function HumanView({
           onOpenExperience={openExperience}
         />
       );
+    case "/resume":
+      return <ResumeView resume={data as Resume} />;
     case "/education":
       return <EducationView list={data as EducationList} />;
     case "/contact":

@@ -55,7 +55,7 @@ export function RouteNav({
   return (
     <nav
       aria-label="Routes"
-      className="relative flex flex-col gap-1 md:w-[260px] md:shrink-0"
+      className="relative flex flex-col gap-1 md:w-[260px] md:shrink-0 print:hidden"
     >
       <button
         type="button"

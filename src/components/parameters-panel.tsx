@@ -149,7 +149,7 @@ export function ParametersPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-3.5 rounded-2xl bg-surface px-6 py-5 shadow-[0_0_0_1px_var(--line-soft)]"
+      className="flex flex-col gap-3.5 rounded-2xl bg-surface px-6 py-5 shadow-[0_0_0_1px_var(--line-soft)] print:hidden"
     >
       <h2 id={headingId} className="m-0 text-[15px] font-semibold">
         Paramètres

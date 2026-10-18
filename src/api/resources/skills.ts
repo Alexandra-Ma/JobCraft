@@ -83,7 +83,7 @@ function toSkill(entry: Corpus["skills"][number], lang: Lang): Skill {
 export function listSkills(
   corpus: Corpus,
   query: { lang: Lang; category?: SkillCategory },
-): Outcome {
+): SkillList {
   const data = skillCategories
     .filter((category) => !query.category || category === query.category)
     .flatMap((category) =>
@@ -91,11 +91,10 @@ export function listSkills(
         .filter((entry) => entry.category === category)
         .map((entry) => toSkill(entry, query.lang)),
     );
-  const body: SkillList = {
+  return {
     meta: { ...query, count: data.length },
     data,
   };
-  return { body };
 }
 
 export function getSkill(

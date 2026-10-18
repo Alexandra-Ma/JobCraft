@@ -89,14 +89,13 @@ function toExperience(corpus: Corpus, entry: Entry, lang: Lang): Experience {
 export function listExperiences(
   corpus: Corpus,
   query: { lang: Lang; domain?: ExperienceDomain; skill?: string },
-): Outcome {
+): ExperienceList {
   const data = corpus.experiences
     .filter((entry) => !query.domain || entry.domain === query.domain)
     .filter((entry) => !query.skill || entry.skills.includes(query.skill))
     .toSorted((a, b) => b.period.start.localeCompare(a.period.start))
     .map((entry) => toExperience(corpus, entry, query.lang));
-  const body: ExperienceList = { meta: { ...query, count: data.length }, data };
-  return { body };
+  return { meta: { ...query, count: data.length }, data };
 }
 
 export function getExperience(

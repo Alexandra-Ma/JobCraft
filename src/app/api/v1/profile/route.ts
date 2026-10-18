@@ -4,5 +4,7 @@ import { getProfile } from "@/api/resources/profile";
 import { corpus } from "@/corpus";
 
 export function GET(request: Request) {
-  return handle(request, contentQuery, (query) => getProfile(corpus, query));
+  return handle(request, contentQuery, (query) => ({
+    body: getProfile(corpus, query),
+  }));
 }

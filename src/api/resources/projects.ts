@@ -168,13 +168,12 @@ function toProject(corpus: Corpus, entry: Entry, lang: Lang): Project {
 export function listProjects(
   corpus: Corpus,
   query: { lang: Lang; status?: ProjectStatus; skill?: string },
-): Outcome {
+): ProjectList {
   const data = corpus.projects
     .filter((entry) => !query.status || entry.status === query.status)
     .filter((entry) => !query.skill || entry.skills.includes(query.skill))
     .map((entry) => toProject(corpus, entry, query.lang));
-  const body: ProjectList = { meta: { ...query, count: data.length }, data };
-  return { body };
+  return { meta: { ...query, count: data.length }, data };
 }
 
 export function getProject(

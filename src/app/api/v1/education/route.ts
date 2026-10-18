@@ -4,5 +4,7 @@ import { listEducation } from "@/api/resources/education";
 import { corpus } from "@/corpus";
 
 export function GET(request: Request) {
-  return handle(request, contentQuery, (query) => listEducation(corpus, query));
+  return handle(request, contentQuery, (query) => ({
+    body: listEducation(corpus, query),
+  }));
 }

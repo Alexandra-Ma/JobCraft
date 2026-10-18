@@ -21,6 +21,7 @@ import {
   projectListSchema,
   projectsQuery,
 } from "./resources/projects";
+import { resumeSchema } from "./resources/resume";
 import {
   skillDetailSchema,
   skillIdParams,
@@ -160,6 +161,41 @@ registerResource({
   description: "Adresse e-mail et liens.",
   schema: contactSchema,
   query: contactQuery,
+});
+
+registerResource({
+  path: "/resume",
+  operationId: "getResume",
+  summary: "CV complet",
+  description:
+    "Profil, Expériences, Compétences, Formation, Projets et Contact, en une seule réponse.",
+  schema: resumeSchema,
+  query: contentQuery,
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/resume.json",
+  operationId: "getJsonResume",
+  summary: "CV au format JSON Resume",
+  description:
+    "Le CV au standard [JSON Resume](https://jsonresume.org/schema), toujours en JSON, quel que soit l'en-tête `Accept`.",
+  tags: ["Exports"],
+  request: { query: contentQuery },
+  responses: {
+    200: {
+      description: "Le CV au format JSON Resume.",
+      content: {
+        [formats.json]: {
+          schema: {
+            type: "object",
+            externalDocs: { url: "https://jsonresume.org/schema" },
+          },
+        },
+      },
+    },
+    400: problem("Un paramètre de requête est invalide."),
+  },
 });
 
 registry.registerPath({

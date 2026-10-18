@@ -104,3 +104,24 @@ body {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Impression : toujours en clair, sur fond blanc, sans l'interface de l'explorateur. */
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    --page: #ffffff;
+    --surface: #ffffff;
+    --ink: #000000;
+    --body: #1e2d47;
+    --muted: #4a5872;
+    --accent: #2547d0;
+    --neutral: #e6ebf5;
+    --badge-ink: #1a35a3;
+    --line-soft: #d9dfea;
+    color-scheme: light;
+  }
+
+  @page {
+    margin: 16mm 14mm;
+  }
+}

@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { Corpus } from "@/corpus/schema";
-import type { Outcome } from "../http";
 import { type Lang, localize } from "../lang";
 import { collectionSchema, langParam } from "../query";
 
@@ -28,7 +27,10 @@ export const educationListSchema = collectionSchema(
 export type EducationList = z.infer<typeof educationListSchema>;
 
 /** Les diplômes, du plus récent au plus ancien. */
-export function listEducation(corpus: Corpus, query: { lang: Lang }): Outcome {
+export function listEducation(
+  corpus: Corpus,
+  query: { lang: Lang },
+): EducationList {
   const data = corpus.education
     .toSorted((a, b) => b.year - a.year)
     .map((entry) => ({
@@ -37,6 +39,5 @@ export function listEducation(corpus: Corpus, query: { lang: Lang }): Outcome {
       school: entry.school,
       year: entry.year,
     }));
-  const body: EducationList = { meta: { ...query, count: data.length }, data };
-  return { body };
+  return { meta: { ...query, count: data.length }, data };
 }

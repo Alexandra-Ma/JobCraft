@@ -130,7 +130,7 @@ export function ApiExplorer() {
   }, [selected, path, rendu]);
 
   return (
-    <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-12 sm:px-10 md:flex-row">
+    <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-12 sm:px-10 md:flex-row print:p-0">
       <RouteNav
         routes={routes}
         selected={selected}
@@ -153,7 +153,7 @@ export function ApiExplorer() {
                 onChange={changeValue}
               />
             ) : null}
-            <div className="flex justify-end">
+            <div className="flex justify-end print:hidden">
               <RenduSwitch value={rendu} onChange={chooseRendu} />
             </div>
             {rendu === "Humain" ? (
