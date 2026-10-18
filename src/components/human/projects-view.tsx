@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, Maximize2, X } from "lucide-react";
 import Image from "next/image";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type {
   Project,
   ProjectDetail,
@@ -204,6 +204,31 @@ export function ProjectView({
   onOpenExperience: Open;
 }) {
   const [cover, ...gallery] = project.screenshots;
+  const article = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Après « Précédent » / « Suivant », on remonte en haut du Projet affiché.
+  const movedFromNav = useRef(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on réagit au changement de Projet
+  useEffect(() => {
+    if (!movedFromNav.current) return;
+    movedFromNav.current = false;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    article.current?.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
+    // Le focus suit, pour les visiteurs au clavier et aux lecteurs d'écran.
+    heading.current?.focus({ preventScroll: true });
+  }, [project.id]);
+
+  const openNeighbour = (id: string) => {
+    movedFromNav.current = true;
+    onOpen(id);
+  };
+
   const facts = [
     project.period
       ? { term: "Période", value: formatPeriod(project.period) }
@@ -213,7 +238,10 @@ export function ProjectView({
   ].filter((fact) => fact !== null);
 
   return (
-    <article className="flex flex-col gap-10 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
+    <article
+      ref={article}
+      className="flex scroll-mt-4 flex-col gap-10 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14"
+    >
       <div className="flex flex-col gap-4">
         <button
           type="button"
@@ -223,7 +251,11 @@ export function ProjectView({
           ← Tous les projets
         </button>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-5xl">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] focus:outline-none sm:text-5xl"
+          >
             {project.title}
           </h1>
           <StatusBadge status={project.status} />
@@ -378,7 +410,9 @@ export function ProjectView({
           {project.previous ? (
             <button
               type="button"
-              onClick={() => project.previous && onOpen(project.previous.id)}
+              onClick={() =>
+                project.previous && openNeighbour(project.previous.id)
+              }
               className="flex cursor-pointer flex-col text-left hover:text-accent"
             >
               <span className="text-sm text-muted">← Précédent</span>
@@ -390,7 +424,7 @@ export function ProjectView({
           {project.next ? (
             <button
               type="button"
-              onClick={() => project.next && onOpen(project.next.id)}
+              onClick={() => project.next && openNeighbour(project.next.id)}
               className="flex cursor-pointer flex-col text-right hover:text-accent"
             >
               <span className="text-sm text-muted">Suivant →</span>

@@ -94,3 +94,28 @@ test("un Projet inconnu propose les identifiants existants", async ({
     "suivi-maraudes",
   );
 });
+
+test("Précédent et Suivant bouclent, et remontent en haut du Projet affiché", async ({
+  page,
+}) => {
+  const article = await openProjects(page);
+  await article.getByRole("button", { name: "Ce site" }).click();
+  const nav = article.getByRole("navigation", { name: "Autres projets" });
+
+  // Le premier Projet a lui aussi un précédent : le dernier.
+  await nav.scrollIntoViewIfNeeded();
+  await nav.getByRole("button", { name: /Précédent/ }).click();
+
+  const heading = article.getByRole("heading", {
+    level: 1,
+    name: "Application de suivi des maraudes",
+  });
+  await expect(heading).toBeInViewport();
+  await expect(heading).toBeFocused();
+
+  await nav.scrollIntoViewIfNeeded();
+  await nav.getByRole("button", { name: /Suivant/ }).click();
+  await expect(
+    article.getByRole("heading", { level: 1, name: "Ce site" }),
+  ).toBeInViewport();
+});

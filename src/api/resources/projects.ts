@@ -74,7 +74,8 @@ export const projectDetailSchema = projectSchema
   })
   .meta({
     id: "ProjectDetail",
-    description: "Un Projet, avec ses voisins dans la liste des Projets.",
+    description:
+      "Un Projet, avec ses voisins dans la liste des Projets (la navigation boucle).",
   });
 
 export type ProjectDetail = z.infer<typeof projectDetailSchema>;
@@ -190,14 +191,17 @@ export function getProject(
       { available: corpus.projects.map((project) => project.id) },
     );
   }
+  const count = corpus.projects.length;
   const ref = (neighbour: Entry | undefined) =>
     neighbour
       ? { id: neighbour.id, title: localize(neighbour.title, query.lang) }
       : null;
   const body: ProjectDetail = {
     ...toProject(corpus, entry, query.lang),
-    previous: ref(corpus.projects[index - 1]),
-    next: ref(corpus.projects[index + 1]),
+    // La navigation boucle : le premier Projet a pour précédent le dernier, et inversement.
+    previous:
+      count > 1 ? ref(corpus.projects[(index - 1 + count) % count]) : null,
+    next: count > 1 ? ref(corpus.projects[(index + 1) % count]) : null,
   };
   return { body };
 }

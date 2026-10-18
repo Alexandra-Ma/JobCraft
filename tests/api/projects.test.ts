@@ -81,11 +81,21 @@ describe("GET /api/v1/projects/{id}", () => {
     });
   });
 
-  it("décrit un cadre libre, et l'absence de voisin", async () => {
+  it("décrit un cadre libre", async () => {
     const body = await (await detail("suivi-maraudes")).json();
 
     expect(body.setting).toEqual({ type: "other", label: "Bénévolat" });
-    expect(body.next).toBeNull();
+  });
+
+  it("fait boucler la navigation entre le premier et le dernier Projet", async () => {
+    const first = await (await detail("ce-site")).json();
+    const last = await (await detail("suivi-maraudes")).json();
+
+    expect(first.previous).toEqual({
+      id: "suivi-maraudes",
+      title: "Application de suivi des maraudes",
+    });
+    expect(last.next).toEqual({ id: "ce-site", title: "Ce site" });
   });
 
   it("signale un contenu provisoire", async () => {
