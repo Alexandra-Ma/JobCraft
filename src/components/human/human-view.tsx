@@ -38,6 +38,11 @@ export function HumanView({
   availableRoutes: string[];
   navigate: Navigate;
 }) {
+  // Le Rendu Humain ne met en forme qu'une réponse JSON ; sinon, la réponse brute.
+  if (data === null || typeof data !== "object") {
+    return <CodeView code={raw} lang="json" />;
+  }
+
   if (status >= 400) {
     return (
       <ProblemView

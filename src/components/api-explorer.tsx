@@ -232,7 +232,8 @@ export function ApiExplorer() {
             L'appel a échoué : {error}
           </p>
         ) : null}
-        {exchange && rendu ? (
+        {/* Une réponse obtenue dans un autre format que le Rendu courant n'est pas affichée. */}
+        {exchange && rendu && exchange.accept === acceptFor[rendu] ? (
           <>
             <RequestBar exchange={exchange} />
             {route ? (
