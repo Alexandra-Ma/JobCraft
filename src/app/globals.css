@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Charte « Atelier » — thème clair (le thème sombre arrive avec le ticket 03). */
+@theme {
+  --color-page: #f5f7fb;
+  --color-surface: #ffffff;
+  --color-ink: #0b1b33;
+  --color-body: #1e2d47;
+  --color-muted: #4a5872;
+  --color-accent: #2547d0;
+  --color-accent-hover: #1a35a3;
+  --color-accent-soft: #eef2ff;
+  --color-accent-faint: #dce4ff;
+  --color-neutral: #e6ebf5;
+  --color-line: #d9dfea;
+  --color-line-soft: #e3e8f1;
+
+  --color-code: #0b1b33;
+  --color-code-text: #e6ebf5;
+  --color-code-key: #a9bdff;
+  --color-code-meta: #b7c2d6;
+  --color-status: #17325c;
+  --color-status-ink: #b9f0df;
+
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}

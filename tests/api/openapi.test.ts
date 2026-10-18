@@ -1,0 +1,23 @@
+import { Validator } from "@seriousme/openapi-schema-validator";
+import { describe, expect, it } from "vitest";
+import { GET } from "@/app/api/v1/openapi.json/route";
+
+describe("GET /api/v1/openapi.json", () => {
+  it("renvoie une spec OpenAPI 3.1 valide", async () => {
+    const response = GET();
+    expect(response.status).toBe(200);
+    const document = await response.json();
+
+    const result = await new Validator().validate(document);
+
+    expect(result.errors ?? []).toEqual([]);
+    expect(result.valid).toBe(true);
+    expect(document.openapi).toBe("3.1.0");
+  });
+
+  it("décrit la Route /profile", async () => {
+    const document = await GET().json();
+
+    expect(document.paths["/profile"].get.summary).toBe("Identité et accroche");
+  });
+});

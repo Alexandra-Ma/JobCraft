@@ -1,0 +1,26 @@
+import { z } from "zod";
+import type { Corpus } from "@/corpus/schema";
+import { type Lang, localize } from "../lang";
+
+export const profileSchema = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    location: z.string(),
+    photo: z.object({ url: z.string(), alt: z.string() }),
+    summary: z.string(),
+  })
+  .meta({ id: "Profile", description: "Identité et accroche." });
+
+export type Profile = z.infer<typeof profileSchema>;
+
+export function toProfile(corpus: Corpus, lang: Lang): Profile {
+  const { profile } = corpus;
+  return {
+    name: profile.name,
+    title: localize(profile.title, lang),
+    location: profile.location,
+    photo: { url: profile.photo.src, alt: localize(profile.photo.alt, lang) },
+    summary: localize(profile.summary, lang),
+  };
+}

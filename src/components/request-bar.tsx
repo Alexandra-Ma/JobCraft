@@ -1,0 +1,62 @@
+"use client";
+
+import { useState } from "react";
+
+export type Exchange = {
+  url: string;
+  status: number;
+  statusText: string;
+  durationMs: number;
+  contentType: string;
+  body: string;
+};
+
+export function RequestBar({ exchange }: { exchange: Exchange }) {
+  const [copied, setCopied] = useState(false);
+  const command = `curl ${exchange.url}`;
+
+  async function copy() {
+    await navigator.clipboard.writeText(command);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <section
+      aria-label="Requête"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-code py-2.5 pr-2.5 pl-[18px] text-code-text"
+    >
+      <code
+        data-testid="curl-command"
+        className="min-w-0 flex-[1_1_340px] overflow-x-auto whitespace-nowrap font-mono text-[13px]"
+      >
+        <span className="text-code-key">curl</span> {exchange.url}
+      </code>
+      <span
+        data-testid="response-status"
+        className="rounded-full bg-status px-2.5 py-1 font-mono text-xs text-status-ink"
+      >
+        {exchange.status} {exchange.statusText}
+      </span>
+      <span
+        data-testid="response-duration"
+        className="font-mono text-xs text-code-meta"
+      >
+        {Math.round(exchange.durationMs)} ms
+      </span>
+      <span
+        data-testid="response-content-type"
+        className="font-mono text-xs text-code-meta"
+      >
+        {exchange.contentType}
+      </span>
+      <button
+        type="button"
+        onClick={copy}
+        className="min-h-9 cursor-pointer rounded-[10px] bg-accent px-3.5 text-[13px] font-medium text-white hover:bg-accent-hover"
+      >
+        <span aria-live="polite">{copied ? "Copié" : "Copier"}</span>
+      </button>
+    </section>
+  );
+}

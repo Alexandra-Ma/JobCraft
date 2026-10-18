@@ -1,0 +1,47 @@
+# alexandra.mv-dev.com
+
+Le CV et portfolio d'Alexandra Masvidal, développeuse frontend, présenté comme une **documentation d'API** : chaque section du CV est une vraie Route, appelable avec `curl`.
+
+```sh
+curl https://alexandra.mv-dev.com/api/v1/profile
+```
+
+L'interface liste les Routes à gauche et affiche à droite l'Aperçu du vrai appel HTTP : commande `curl`, statut, durée, `Content-Type` et réponse.
+
+## Stack
+
+Next.js 16 (App Router, route handlers) · TypeScript strict · Zod (schéma du Corpus) · zod-to-openapi (spec OpenAPI 3.1 générée) · Tailwind CSS 4 · Shiki · Biome · Vitest · Playwright.
+
+## Organisation
+
+| Dossier | Rôle |
+|---|---|
+| `src/corpus` | Le Corpus : les données du CV et leur schéma Zod, validés au build |
+| `src/api` | Les ressources de chaque Route, la spec OpenAPI et la couche HTTP |
+| `src/app/api/v1` | Les route handlers de l'API |
+| `src/components` | L'interface (liste des Routes, Aperçu) |
+| `tests` | Tests Vitest au niveau HTTP et validation du Corpus |
+| `e2e` | Tests Playwright dans le navigateur |
+
+Le vocabulaire du projet est défini dans [`GLOSSARY.md`](GLOSSARY.md), les décisions d'architecture dans [`docs/adr`](docs/adr).
+
+## Développer
+
+Prérequis : Node 24 et corepack (`corepack enable`).
+
+```sh
+pnpm install
+pnpm dev               # http://localhost:3000
+```
+
+## Vérifier
+
+```sh
+pnpm lint              # Biome
+pnpm typecheck         # TypeScript
+pnpm test              # Vitest : API et Corpus
+pnpm test:e2e:install  # une fois : navigateur Playwright
+pnpm test:e2e          # Playwright : build de production puis tests navigateur
+```
+
+La CI GitLab exécute ces mêmes commandes à chaque push.
