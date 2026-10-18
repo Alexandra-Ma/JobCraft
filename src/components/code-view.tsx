@@ -30,7 +30,7 @@ export function CodeView({
   }, [code, lang]);
 
   return (
-    <div className="overflow-x-auto rounded-[20px] bg-code">
+    <div className="overflow-x-auto rounded-[20px] bg-code shadow-[0_0_0_1px_var(--code-border)]">
       <pre className="m-0 px-8 py-7 font-mono text-sm leading-[1.8] text-code-text">
         <code>
           {lines

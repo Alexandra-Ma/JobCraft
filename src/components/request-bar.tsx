@@ -26,7 +26,7 @@ export function RequestBar({ exchange }: { exchange: Exchange }) {
   return (
     <section
       aria-label="Requête"
-      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-code py-2.5 pr-2.5 pl-[18px] text-code-text"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-code py-2.5 pr-2.5 pl-[18px] text-code-text shadow-[0_0_0_1px_var(--code-border)]"
     >
       <code
         data-testid="curl-command"
@@ -61,7 +61,7 @@ export function RequestBar({ exchange }: { exchange: Exchange }) {
       <button
         type="button"
         onClick={copy}
-        className="min-h-9 cursor-pointer rounded-[10px] bg-accent px-3.5 text-[13px] font-medium text-white hover:bg-accent-hover"
+        className="min-h-9 cursor-pointer rounded-[10px] bg-brand px-3.5 text-[13px] font-medium text-white hover:bg-brand-hover"
       >
         <span aria-live="polite">{copied ? "Copié" : "Copier"}</span>
       </button>

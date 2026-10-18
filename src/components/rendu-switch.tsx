@@ -1,6 +1,6 @@
 "use client";
 
-export const rendus = ["JSON", "YAML"] as const;
+export const rendus = ["JSON", "YAML", "Humain"] as const;
 export type Rendu = (typeof rendus)[number];
 
 export function RenduSwitch({
@@ -27,7 +27,7 @@ export function RenduSwitch({
               onClick={() => onChange(rendu)}
               className={`min-h-9 cursor-pointer rounded-full px-4 text-sm ${
                 active
-                  ? "bg-surface font-semibold text-ink shadow-[0_1px_2px_rgba(11,27,51,0.12)]"
+                  ? "bg-switch-active font-semibold text-switch-active-ink shadow-[0_1px_2px_rgba(11,27,51,0.12)]"
                   : "font-medium text-muted hover:text-ink"
               }`}
             >

@@ -2,21 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiBasePath } from "@/api/openapi";
+import { readStoredRendu, storeRendu } from "@/lib/rendu-storage";
 import { CodeView } from "./code-view";
+import { HumanView } from "./human/human-view";
 import { type Rendu, RenduSwitch } from "./rendu-switch";
 import { type Exchange, RequestBar } from "./request-bar";
-
-type RouteInfo = { method: "GET"; path: string; summary: string };
+import { type RouteInfo, RouteNav } from "./route-nav";
 
 type OpenApiDocument = {
   paths: Record<string, { get?: { summary?: string } }>;
 };
 
 const defaultRoute = "/profile";
+const defaultRendu: Rendu = "Humain";
 
 const acceptFor: Record<Rendu, string> = {
   JSON: "application/json",
   YAML: "application/yaml",
+  // Le Rendu Humain met en forme la réponse JSON.
+  Humain: "application/json",
 };
 
 /** Liste les Routes appelables telles que les décrit la spec OpenAPI. */
@@ -54,6 +58,14 @@ async function call(
   };
 }
 
+function parseJson(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+}
+
 function prettify(exchange: Exchange): string {
   if (!exchange.contentType.includes("json")) return exchange.body;
   try {
@@ -66,9 +78,19 @@ function prettify(exchange: Exchange): string {
 export function ApiExplorer() {
   const [routes, setRoutes] = useState<RouteInfo[]>([]);
   const [selected, setSelected] = useState(defaultRoute);
-  const [rendu, setRendu] = useState<Rendu>("JSON");
+  // `null` tant que le Rendu mémorisé n'a pas été lu, pour n'appeler l'API qu'une fois.
+  const [rendu, setRendu] = useState<Rendu | null>(null);
   const [exchange, setExchange] = useState<Exchange | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRendu(readStoredRendu() ?? defaultRendu);
+  }, []);
+
+  function chooseRendu(next: Rendu) {
+    setRendu(next);
+    storeRendu(next);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -94,72 +116,43 @@ export function ApiExplorer() {
   );
 
   useEffect(() => {
+    if (!rendu) return;
     const controller = new AbortController();
     load(selected, acceptFor[rendu], controller.signal);
     return () => controller.abort();
   }, [selected, rendu, load]);
 
   return (
-    <div className="flex flex-1 flex-wrap gap-6 px-10 pt-2 pb-12">
-      <nav
-        aria-label="Routes"
-        className="flex max-w-[300px] flex-[1_1_240px] flex-col gap-1"
-      >
-        {routes.map((route) => {
-          const active = route.path === selected;
-          return (
-            <button
-              key={route.path}
-              type="button"
-              aria-current={active ? "page" : undefined}
-              onClick={() => setSelected(route.path)}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left ${
-                active ? "bg-accent text-white" : "text-ink hover:bg-neutral"
-              }`}
-            >
-              <span
-                className={`rounded-md px-1.5 py-[3px] font-mono text-[10px] font-medium ${
-                  active
-                    ? "bg-white text-accent"
-                    : "bg-neutral text-accent-hover"
-                }`}
-              >
-                {route.method}
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="font-mono text-[13px] font-medium">
-                  {route.path}
-                </span>
-                <span
-                  className={`text-xs ${active ? "text-accent-faint" : "text-muted"}`}
-                >
-                  {route.summary}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+    <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-12 sm:px-10 md:flex-row">
+      <RouteNav routes={routes} selected={selected} onSelect={setSelected} />
 
-      <main
-        aria-label="Aperçu"
-        className="flex min-w-0 flex-[999_1_560px] flex-col gap-4"
-      >
+      <main aria-label="Aperçu" className="flex min-w-0 flex-1 flex-col gap-4">
         {error ? (
           <p role="alert" className="text-muted">
             L'appel a échoué : {error}
           </p>
         ) : null}
-        {exchange ? (
+        {exchange && rendu ? (
           <>
             <RequestBar exchange={exchange} />
             <div className="flex justify-end">
-              <RenduSwitch value={rendu} onChange={setRendu} />
+              <RenduSwitch value={rendu} onChange={chooseRendu} />
             </div>
-            <CodeView
-              code={prettify(exchange)}
-              lang={exchange.contentType.includes("yaml") ? "yaml" : "json"}
-            />
+            {rendu === "Humain" ? (
+              <HumanView
+                route={selected}
+                status={exchange.status}
+                data={parseJson(exchange.body)}
+                raw={prettify(exchange)}
+                availableRoutes={routes.map((route) => route.path)}
+                navigate={setSelected}
+              />
+            ) : (
+              <CodeView
+                code={prettify(exchange)}
+                lang={exchange.contentType.includes("yaml") ? "yaml" : "json"}
+              />
+            )}
           </>
         ) : (
           <p className="text-muted">Appel en cours…</p>

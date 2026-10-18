@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const siteOrigin = "https://alexandra.mv-dev.com";
+import { siteOrigin } from "@/site";
 export const problemMediaType = "application/problem+json";
 
 export const problemSchema = z

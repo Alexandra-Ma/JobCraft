@@ -1,26 +1,92 @@
 @import "tailwindcss";
 
-/* Charte « Atelier » — thème clair (le thème sombre arrive avec le ticket 03). */
-@theme {
-  --color-page: #f5f7fb;
-  --color-surface: #ffffff;
-  --color-ink: #0b1b33;
-  --color-body: #1e2d47;
-  --color-muted: #4a5872;
-  --color-accent: #2547d0;
-  --color-accent-hover: #1a35a3;
-  --color-accent-soft: #eef2ff;
-  --color-accent-faint: #dce4ff;
-  --color-neutral: #e6ebf5;
-  --color-line: #d9dfea;
-  --color-line-soft: #e3e8f1;
+/*
+ * Charte « Atelier » : chaque couleur est une variable, redéfinie par le thème sombre.
+ * `data-theme` est posé sur <html> avant le premier rendu (voir theme-script.ts),
+ * d'après le choix mémorisé ou, à défaut, le thème du système.
+ */
+:root {
+  --page: #f5f7fb;
+  --surface: #ffffff;
+  --ink: #0b1b33;
+  --body: #1e2d47;
+  --muted: #4a5872;
+  --accent: #2547d0;
+  --accent-hover: #1a35a3;
+  --on-accent: #ffffff;
+  --accent-soft: #eef2ff;
+  --neutral: #e6ebf5;
+  --badge-ink: #1a35a3;
+  --switch-active: #ffffff;
+  --switch-active-ink: #0b1b33;
+  --line: #d9dfea;
+  --line-soft: #e3e8f1;
+  --error: #b45309;
 
-  --color-code: #0b1b33;
+  --code: #0b1b33;
+  --code-border: transparent;
+  --code-meta: #b7c2d6;
+  --status: #17325c;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --page: #0a1426;
+  --surface: #111d33;
+  --ink: #e8edf7;
+  --body: #c9d3e5;
+  --muted: #a3b1c8;
+  --accent: #8fa6ff;
+  --accent-hover: #b4c4ff;
+  --on-accent: #0a1426;
+  --accent-soft: #1a2b52;
+  --neutral: #172742;
+  --badge-ink: #8fa6ff;
+  --switch-active: #2e4170;
+  --switch-active-ink: #ffffff;
+  --line: #263757;
+  --line-soft: #1e2d4a;
+  --error: #f0a35e;
+
+  --code: #050b17;
+  --code-border: #263757;
+  --code-meta: #a3b1c8;
+  --status: #10324a;
+
+  color-scheme: dark;
+}
+
+/* Couleurs identiques dans les deux thèmes. */
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-neutral: var(--neutral);
+  --color-badge-ink: var(--badge-ink);
+  --color-switch-active: var(--switch-active);
+  --color-switch-active-ink: var(--switch-active-ink);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-error: var(--error);
+
+  --color-code: var(--code);
+  --color-code-border: var(--code-border);
+  --color-code-meta: var(--code-meta);
+  --color-status: var(--status);
+
+  --color-brand: #2547d0;
+  --color-brand-hover: #1a35a3;
+  --color-brand-faint: #dce4ff;
   --color-code-text: #e6ebf5;
   --color-code-key: #a9bdff;
-  --color-code-meta: #b7c2d6;
   --color-code-string: #ffc07a;
-  --color-status: #17325c;
   --color-status-ink: #b9f0df;
   --color-status-error: #4a2a12;
   --color-status-error-ink: #ffd2ae;
@@ -30,11 +96,11 @@
 }
 
 body {
-  background: var(--color-page);
-  color: var(--color-ink);
+  background: var(--page);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
