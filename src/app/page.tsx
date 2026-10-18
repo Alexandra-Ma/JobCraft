@@ -6,6 +6,12 @@ import { repositoryUrl } from "@/site";
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
+      <a
+        href="#apercu"
+        className="sr-only rounded-full bg-brand px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+      >
+        Aller à l'Aperçu
+      </a>
       <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-4 sm:px-10 print:hidden">
         <div className="flex items-center gap-3">
           <span

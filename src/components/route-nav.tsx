@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { RouteInfo } from "@/lib/routes";
 
@@ -42,11 +42,20 @@ export function RouteNav({
 }) {
   const [open, setOpen] = useState(false);
   const current = routes.find((route) => route.path === selected);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
 
+  // Menu ouvert : le focus va à la Route courante ; Échap le referme et rend le focus au bouton.
   useEffect(() => {
     if (!open) return;
+    const active =
+      list.current?.querySelector<HTMLButtonElement>("[aria-current]") ??
+      list.current?.querySelector<HTMLButtonElement>("button");
+    active?.focus();
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      toggle.current?.focus();
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
@@ -58,6 +67,7 @@ export function RouteNav({
       className="relative flex flex-col gap-1 md:w-[260px] md:shrink-0 print:hidden"
     >
       <button
+        ref={toggle}
         type="button"
         aria-expanded={open}
         aria-controls="routes-list"
@@ -87,6 +97,7 @@ export function RouteNav({
       </button>
 
       <ul
+        ref={list}
         id="routes-list"
         className={`m-0 list-none flex-col gap-1 p-0 max-md:absolute max-md:inset-x-0 max-md:top-full max-md:z-10 max-md:mt-2 max-md:rounded-2xl max-md:bg-surface max-md:p-2 max-md:shadow-[0_12px_32px_rgba(11,27,51,0.18),0_0_0_1px_var(--line)] ${
           open ? "flex" : "hidden md:flex"

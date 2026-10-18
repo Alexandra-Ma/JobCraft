@@ -7,9 +7,11 @@ import { codeTheme, getHighlighter } from "@/lib/highlighter";
 export function CodeView({
   code,
   lang,
+  label = `Réponse ${lang.toUpperCase()}`,
 }: {
   code: string;
   lang: "json" | "yaml";
+  label?: string;
 }) {
   const [lines, setLines] = useState<ThemedToken[][] | null>(null);
 
@@ -30,7 +32,13 @@ export function CodeView({
   }, [code, lang]);
 
   return (
-    <div className="overflow-x-auto rounded-[20px] bg-code shadow-[0_0_0_1px_var(--code-border)]">
+    // Zone défilante : atteignable au clavier pour faire défiler les longues lignes.
+    <section
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: une région qui défile doit pouvoir recevoir le focus (WCAG 2.1.1)
+      tabIndex={0}
+      aria-label={label}
+      className="overflow-x-auto rounded-[20px] bg-code shadow-[0_0_0_1px_var(--code-border)]"
+    >
       <pre className="m-0 px-8 py-7 font-mono text-sm leading-[1.8] text-code-text">
         <code>
           {lines
@@ -49,6 +57,6 @@ export function CodeView({
             : code}
         </code>
       </pre>
-    </div>
+    </section>
   );
 }

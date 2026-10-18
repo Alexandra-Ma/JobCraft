@@ -125,3 +125,17 @@ body {
     margin: 16mm 14mm;
   }
 }
+
+/* Mouvement réduit : ni animation ni transition, quelle que soit la règle qui les déclare. */
+/* biome-ignore-start lint/complexity/noImportantStyles: la préférence du visiteur doit l'emporter partout */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: fin de la préférence de mouvement réduit */

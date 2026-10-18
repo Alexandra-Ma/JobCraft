@@ -77,6 +77,13 @@ function prettify(exchange: Exchange): string {
   }
 }
 
+/** L'origine du site, connue seulement dans le navigateur. */
+function useOrigin(): string {
+  const [origin, setOrigin] = useState("http://localhost");
+  useEffect(() => setOrigin(window.location.origin), []);
+  return origin;
+}
+
 export function ApiExplorer() {
   const [routes, setRoutes] = useState<RouteInfo[]>([]);
   const [selected, setSelected] = useState(defaultRoute);
@@ -91,6 +98,7 @@ export function ApiExplorer() {
   const historyMode = useRef<"push" | "replace" | null>(null);
 
   const route = routes.find((candidate) => candidate.path === selected);
+  const origin = useOrigin();
   // Avant le chargement de la spec, seule la Route par défaut (sans paramètre obligatoire) est appelée.
   const path = route ? requestPath(route, values) : `${apiBasePath}${selected}`;
 
@@ -206,7 +214,19 @@ export function ApiExplorer() {
         onSelect={(next) => navigate(next)}
       />
 
-      <main aria-label="Aperçu" className="flex min-w-0 flex-1 flex-col gap-4">
+      <main
+        id="apercu"
+        tabIndex={-1}
+        aria-label="Aperçu"
+        aria-busy={!exchange || exchange.url !== new URL(path, origin).href}
+        className="flex min-w-0 flex-1 flex-col gap-4 focus:outline-none"
+      >
+        {/* Annonce chaque nouvelle réponse aux lecteurs d'écran. */}
+        <output className="sr-only">
+          {exchange
+            ? `Réponse ${exchange.status} ${exchange.statusText} de ${exchange.route}`
+            : ""}
+        </output>
         {error ? (
           <p role="alert" className="text-muted">
             L'appel a échoué : {error}
