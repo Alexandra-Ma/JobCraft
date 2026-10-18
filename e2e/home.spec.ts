@@ -12,7 +12,7 @@ test("à l'ouverture, l'Aperçu montre le vrai appel à /profile", async ({
 
   const request = page.getByRole("region", { name: "Requête" });
   await expect(request.getByTestId("curl-command")).toHaveText(
-    /^curl http:\/\/localhost:\d+\/api\/v1\/profile$/,
+    /^curl -H "Accept: application\/json" http:\/\/localhost:\d+\/api\/v1\/profile$/,
   );
   await expect(request.getByTestId("response-status")).toHaveText("200 OK");
   await expect(request.getByTestId("response-duration")).toHaveText(/^\d+ ms$/);

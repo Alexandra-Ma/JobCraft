@@ -1,24 +1,56 @@
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { GET } from "@/app/api/v1/profile/route";
 import { assertConformsToSpec } from "./conformance";
+import { apiRequest } from "./request";
 
 describe("GET /api/v1/profile", () => {
-  it("renvoie le Profil en JSON", async () => {
-    const response = GET();
+  it("renvoie le Profil en JSON par défaut", async () => {
+    const response = GET(apiRequest("/profile"));
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toContain("application/json");
-    const body = await response.json();
-    expect(body).toMatchObject({
+    expect(response.headers.get("Content-Type")).toBe(
+      "application/json; charset=utf-8",
+    );
+    expect(await response.json()).toMatchObject({
       name: "Alexandra Masvidal",
       title: "Développeuse frontend",
       location: "Perpignan",
     });
   });
 
-  it("respecte la spec OpenAPI", async () => {
-    const body = await GET().json();
+  it("respecte la spec OpenAPI en JSON", async () => {
+    const response = GET(
+      apiRequest("/profile", { Accept: "application/json" }),
+    );
 
-    assertConformsToSpec("/profile", 200, "application/json", body);
+    assertConformsToSpec(
+      "/profile",
+      200,
+      "application/json",
+      await response.json(),
+    );
+  });
+
+  it("renvoie le même Profil en YAML quand on le demande", async () => {
+    const json = await GET(apiRequest("/profile")).json();
+
+    const response = GET(
+      apiRequest("/profile", { Accept: "application/yaml" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe(
+      "application/yaml; charset=utf-8",
+    );
+    const yaml = parse(await response.text());
+    expect(yaml).toEqual(json);
+    assertConformsToSpec("/profile", 200, "application/yaml", yaml);
+  });
+
+  it("indique aux caches que la réponse dépend de Accept", () => {
+    const response = GET(apiRequest("/profile"));
+
+    expect(response.headers.get("Vary")).toBe("Accept");
   });
 });

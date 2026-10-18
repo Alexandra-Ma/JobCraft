@@ -19,8 +19,11 @@
   --color-code-text: #e6ebf5;
   --color-code-key: #a9bdff;
   --color-code-meta: #b7c2d6;
+  --color-code-string: #ffc07a;
   --color-status: #17325c;
   --color-status-ink: #b9f0df;
+  --color-status-error: #4a2a12;
+  --color-status-error-ink: #ffd2ae;
 
   --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;

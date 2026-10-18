@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiBasePath } from "@/api/openapi";
 import { CodeView } from "./code-view";
+import { type Rendu, RenduSwitch } from "./rendu-switch";
 import { type Exchange, RequestBar } from "./request-bar";
 
 type RouteInfo = { method: "GET"; path: string; summary: string };
@@ -12,6 +13,11 @@ type OpenApiDocument = {
 };
 
 const defaultRoute = "/profile";
+
+const acceptFor: Record<Rendu, string> = {
+  JSON: "application/json",
+  YAML: "application/yaml",
+};
 
 /** Liste les Routes appelables telles que les décrit la spec OpenAPI. */
 function routesFrom(doc: OpenApiDocument): RouteInfo[] {
@@ -28,13 +34,18 @@ function routesFrom(doc: OpenApiDocument): RouteInfo[] {
   );
 }
 
-async function call(path: string, signal: AbortSignal): Promise<Exchange> {
+async function call(
+  path: string,
+  accept: string,
+  signal: AbortSignal,
+): Promise<Exchange> {
   const url = new URL(`${apiBasePath}${path}`, window.location.origin).href;
   const start = performance.now();
-  const response = await fetch(url, { signal });
+  const response = await fetch(url, { headers: { Accept: accept }, signal });
   const body = await response.text();
   return {
     url,
+    accept,
     status: response.status,
     statusText: response.statusText,
     durationMs: performance.now() - start,
@@ -55,6 +66,7 @@ function prettify(exchange: Exchange): string {
 export function ApiExplorer() {
   const [routes, setRoutes] = useState<RouteInfo[]>([]);
   const [selected, setSelected] = useState(defaultRoute);
+  const [rendu, setRendu] = useState<Rendu>("JSON");
   const [exchange, setExchange] = useState<Exchange | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,20 +81,23 @@ export function ApiExplorer() {
     return () => controller.abort();
   }, []);
 
-  const load = useCallback((path: string, signal: AbortSignal) => {
-    setError(null);
-    call(path, signal)
-      .then(setExchange)
-      .catch((reason: unknown) => {
-        if (!signal.aborted) setError(String(reason));
-      });
-  }, []);
+  const load = useCallback(
+    (path: string, accept: string, signal: AbortSignal) => {
+      setError(null);
+      call(path, accept, signal)
+        .then(setExchange)
+        .catch((reason: unknown) => {
+          if (!signal.aborted) setError(String(reason));
+        });
+    },
+    [],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
-    load(selected, controller.signal);
+    load(selected, acceptFor[rendu], controller.signal);
     return () => controller.abort();
-  }, [selected, load]);
+  }, [selected, rendu, load]);
 
   return (
     <div className="flex flex-1 flex-wrap gap-6 px-10 pt-2 pb-12">
@@ -138,7 +153,13 @@ export function ApiExplorer() {
         {exchange ? (
           <>
             <RequestBar exchange={exchange} />
-            <CodeView code={prettify(exchange)} />
+            <div className="flex justify-end">
+              <RenduSwitch value={rendu} onChange={setRendu} />
+            </div>
+            <CodeView
+              code={prettify(exchange)}
+              lang={exchange.contentType.includes("yaml") ? "yaml" : "json"}
+            />
           </>
         ) : (
           <p className="text-muted">Appel en cours…</p>

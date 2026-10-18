@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import type { ThemedToken } from "shiki/core";
 import { codeTheme, getHighlighter } from "@/lib/highlighter";
 
-export function CodeView({ code }: { code: string }) {
+export function CodeView({
+  code,
+  lang,
+}: {
+  code: string;
+  lang: "json" | "yaml";
+}) {
   const [lines, setLines] = useState<ThemedToken[][] | null>(null);
 
   useEffect(() => {
@@ -13,7 +19,7 @@ export function CodeView({ code }: { code: string }) {
     getHighlighter().then((highlighter) => {
       if (cancelled) return;
       const { tokens } = highlighter.codeToTokens(code, {
-        lang: "json",
+        lang,
         theme: codeTheme.name ?? "atelier-code",
       });
       setLines(tokens);
@@ -21,7 +27,7 @@ export function CodeView({ code }: { code: string }) {
     return () => {
       cancelled = true;
     };
-  }, [code]);
+  }, [code, lang]);
 
   return (
     <div className="overflow-x-auto rounded-[20px] bg-code">

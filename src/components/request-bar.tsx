@@ -4,6 +4,7 @@ import { useState } from "react";
 
 export type Exchange = {
   url: string;
+  accept: string;
   status: number;
   statusText: string;
   durationMs: number;
@@ -13,7 +14,8 @@ export type Exchange = {
 
 export function RequestBar({ exchange }: { exchange: Exchange }) {
   const [copied, setCopied] = useState(false);
-  const command = `curl ${exchange.url}`;
+  const command = `curl -H "Accept: ${exchange.accept}" ${exchange.url}`;
+  const failed = exchange.status >= 400;
 
   async function copy() {
     await navigator.clipboard.writeText(command);
@@ -30,11 +32,17 @@ export function RequestBar({ exchange }: { exchange: Exchange }) {
         data-testid="curl-command"
         className="min-w-0 flex-[1_1_340px] overflow-x-auto whitespace-nowrap font-mono text-[13px]"
       >
-        <span className="text-code-key">curl</span> {exchange.url}
+        <span className="text-code-key">curl</span> -H{" "}
+        <span className="text-code-string">"Accept: {exchange.accept}"</span>{" "}
+        {exchange.url}
       </code>
       <span
         data-testid="response-status"
-        className="rounded-full bg-status px-2.5 py-1 font-mono text-xs text-status-ink"
+        className={`rounded-full px-2.5 py-1 font-mono text-xs ${
+          failed
+            ? "bg-status-error text-status-error-ink"
+            : "bg-status text-status-ink"
+        }`}
       >
         {exchange.status} {exchange.statusText}
       </span>
