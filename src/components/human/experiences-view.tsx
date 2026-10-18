@@ -1,6 +1,11 @@
-import type { Experience, ExperienceList } from "@/api/resources/experiences";
+import type {
+  Experience,
+  ExperienceDetail,
+  ExperienceList,
+} from "@/api/resources/experiences";
 import { monogram } from "@/lib/monogram";
 import { formatPeriod } from "@/lib/period";
+import { NeighbourNav, useNeighbourNavigation } from "./neighbour-nav";
 
 export type OpenExperience = (id: string) => void;
 export type OpenSkill = (id: string) => void;
@@ -217,14 +222,24 @@ export function ExperiencesView({
 export function ExperienceView({
   experience,
   onBack,
+  onOpen,
   onOpenSkill,
 }: {
-  experience: Experience;
+  experience: ExperienceDetail;
   onBack: () => void;
+  onOpen: OpenExperience;
   onOpenSkill: OpenSkill;
 }) {
+  const { article, heading, openNeighbour } = useNeighbourNavigation(
+    experience.id,
+    onOpen,
+  );
+
   return (
-    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
+    <article
+      ref={article}
+      className="flex scroll-mt-4 flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14"
+    >
       <button
         type="button"
         onClick={onBack}
@@ -238,7 +253,11 @@ export function ExperienceView({
           <p className="m-0 text-sm font-medium text-accent">
             {experience.employer.name} · {experience.employer.location}
           </p>
-          <h1 className="m-0 mt-1 text-3xl leading-tight font-bold tracking-[-0.03em] sm:text-4xl">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="m-0 mt-1 text-3xl leading-tight font-bold tracking-[-0.03em] focus:outline-none sm:text-4xl"
+          >
             {experience.title}
           </h1>
           <p className="m-0 mt-2 text-muted">
@@ -268,6 +287,12 @@ export function ExperienceView({
           <SkillLinks skills={experience.skills} onOpenSkill={onOpenSkill} />
         </section>
       ) : null}
+      <NeighbourNav
+        label="Autres expériences"
+        previous={experience.previous}
+        next={experience.next}
+        onOpen={openNeighbour}
+      />
     </article>
   );
 }

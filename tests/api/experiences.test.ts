@@ -107,6 +107,28 @@ describe("GET /api/v1/experiences/{id}", () => {
     });
   });
 
+  it("indique les Expériences voisines dans le parcours, en boucle", async () => {
+    const detail = async (id: string) =>
+      (
+        await getExperience(
+          apiRequest(`/experiences/${id}`),
+          routeContext({ id }),
+        )
+      ).json();
+
+    const gdd = await detail("gdd-keller-williams");
+    expect(gdd.previous).toEqual({
+      id: "elloha",
+      title: "Développeuse web et mobile frontend",
+    });
+    expect(gdd.next).toEqual({
+      id: "pret-a-tourner",
+      title: "Développeuse web frontend (stage)",
+    });
+    expect((await detail("elloha")).previous?.id).toBe("cemoi");
+    expect((await detail("cemoi")).next?.id).toBe("elloha");
+  });
+
   it("répond 404 en listant les identifiants existants", async () => {
     const response = await getExperience(
       apiRequest("/experiences/nasa"),

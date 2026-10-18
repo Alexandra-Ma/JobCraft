@@ -69,3 +69,31 @@ test("d'une Expérience à une Compétence, et retour", async ({ page }) => {
     article.getByRole("heading", { level: 2, name: "Missions" }),
   ).toBeVisible();
 });
+
+test("Précédent et Suivant parcourent les Expériences en boucle, en remontant en haut", async ({
+  page,
+}) => {
+  const article = await openExperiences(page);
+  await article
+    .getByRole("button", { name: "Développeuse web et mobile frontend" })
+    .click();
+  const nav = article.getByRole("navigation", { name: "Autres expériences" });
+
+  await nav.scrollIntoViewIfNeeded();
+  await nav.getByRole("button", { name: /Précédent/ }).click();
+  const heading = article.getByRole("heading", {
+    level: 1,
+    name: "Agent de production agroalimentaire",
+  });
+  await expect(heading).toBeInViewport();
+  await expect(heading).toBeFocused();
+
+  await nav.scrollIntoViewIfNeeded();
+  await nav.getByRole("button", { name: /Suivant/ }).click();
+  await expect(
+    article.getByRole("heading", {
+      level: 1,
+      name: "Développeuse web et mobile frontend",
+    }),
+  ).toBeInViewport();
+});

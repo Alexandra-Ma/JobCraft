@@ -9,9 +9,9 @@ import { contentQuery } from "./query";
 import { contactQuery, contactSchema } from "./resources/contact";
 import { educationListSchema } from "./resources/education";
 import {
+  experienceDetailSchema,
   experienceIdParams,
   experienceListSchema,
-  experienceSchema,
   experiencesQuery,
 } from "./resources/experiences";
 import { profileSchema } from "./resources/profile";
@@ -100,8 +100,8 @@ registerResource({
   path: "/experiences/{id}",
   operationId: "getExperience",
   summary: "Une Expérience",
-  description: "L'Expérience demandée.",
-  schema: experienceSchema,
+  description: "L'Expérience demandée, avec ses voisines dans le parcours.",
+  schema: experienceDetailSchema,
   query: contentQuery,
   params: experienceIdParams,
 });

@@ -6,11 +6,10 @@ import {
 } from "@/corpus/schema";
 import type { Outcome } from "../http";
 import { type Lang, localize } from "../lang";
+import { neighbourSchema, neighbours } from "../neighbours";
 import { notFound } from "../problem";
 import { collectionSchema, langParam } from "../query";
 import { skillIdParam } from "./skills";
-
-const projectRefSchema = z.object({ id: z.string(), title: z.string() });
 
 export const projectSchema = z
   .object({
@@ -69,8 +68,8 @@ export type Project = z.infer<typeof projectSchema>;
 
 export const projectDetailSchema = projectSchema
   .extend({
-    previous: projectRefSchema.nullable(),
-    next: projectRefSchema.nullable(),
+    previous: neighbourSchema,
+    next: neighbourSchema,
   })
   .meta({
     id: "ProjectDetail",
@@ -191,17 +190,12 @@ export function getProject(
       { available: corpus.projects.map((project) => project.id) },
     );
   }
-  const count = corpus.projects.length;
-  const ref = (neighbour: Entry | undefined) =>
-    neighbour
-      ? { id: neighbour.id, title: localize(neighbour.title, query.lang) }
-      : null;
   const body: ProjectDetail = {
     ...toProject(corpus, entry, query.lang),
-    // La navigation boucle : le premier Projet a pour précédent le dernier, et inversement.
-    previous:
-      count > 1 ? ref(corpus.projects[(index - 1 + count) % count]) : null,
-    next: count > 1 ? ref(corpus.projects[(index + 1) % count]) : null,
+    ...neighbours(corpus.projects, index, (neighbour) => ({
+      id: neighbour.id,
+      title: localize(neighbour.title, query.lang),
+    })),
   };
   return { body };
 }

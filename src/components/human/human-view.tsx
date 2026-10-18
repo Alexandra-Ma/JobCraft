@@ -1,7 +1,10 @@
 import type { Problem } from "@/api/problem";
 import type { Contact } from "@/api/resources/contact";
 import type { EducationList } from "@/api/resources/education";
-import type { Experience, ExperienceList } from "@/api/resources/experiences";
+import type {
+  ExperienceDetail,
+  ExperienceList,
+} from "@/api/resources/experiences";
 import type { Profile } from "@/api/resources/profile";
 import type { ProjectDetail, ProjectList } from "@/api/resources/projects";
 import type { Resume } from "@/api/resources/resume";
@@ -97,8 +100,9 @@ export function HumanView({
     case "/experiences/{id}":
       return (
         <ExperienceView
-          experience={data as Experience}
+          experience={data as ExperienceDetail}
           onBack={() => navigate("/experiences")}
+          onOpen={openExperience}
           onOpenSkill={openSkill}
         />
       );

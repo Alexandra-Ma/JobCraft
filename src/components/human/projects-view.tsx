@@ -2,13 +2,14 @@
 
 import { ArrowUpRight, Maximize2, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type {
   Project,
   ProjectDetail,
   ProjectList,
 } from "@/api/resources/projects";
 import { formatPeriod } from "@/lib/period";
+import { NeighbourNav, useNeighbourNavigation } from "./neighbour-nav";
 
 type Open = (id: string) => void;
 
@@ -204,30 +205,10 @@ export function ProjectView({
   onOpenExperience: Open;
 }) {
   const [cover, ...gallery] = project.screenshots;
-  const article = useRef<HTMLElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  // Après « Précédent » / « Suivant », on remonte en haut du Projet affiché.
-  const movedFromNav = useRef(false);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: on réagit au changement de Projet
-  useEffect(() => {
-    if (!movedFromNav.current) return;
-    movedFromNav.current = false;
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    article.current?.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
-      block: "start",
-    });
-    // Le focus suit, pour les visiteurs au clavier et aux lecteurs d'écran.
-    heading.current?.focus({ preventScroll: true });
-  }, [project.id]);
-
-  const openNeighbour = (id: string) => {
-    movedFromNav.current = true;
-    onOpen(id);
-  };
+  const { article, heading, openNeighbour } = useNeighbourNavigation(
+    project.id,
+    onOpen,
+  );
 
   const facts = [
     project.period
@@ -402,37 +383,12 @@ export function ProjectView({
 
       <Gallery screenshots={gallery} />
 
-      {project.previous || project.next ? (
-        <nav
-          aria-label="Autres projets"
-          className="flex flex-wrap justify-between gap-4 border-t border-line-soft pt-6"
-        >
-          {project.previous ? (
-            <button
-              type="button"
-              onClick={() =>
-                project.previous && openNeighbour(project.previous.id)
-              }
-              className="flex cursor-pointer flex-col text-left hover:text-accent"
-            >
-              <span className="text-sm text-muted">← Précédent</span>
-              <span className="font-semibold">{project.previous.title}</span>
-            </button>
-          ) : (
-            <span />
-          )}
-          {project.next ? (
-            <button
-              type="button"
-              onClick={() => project.next && openNeighbour(project.next.id)}
-              className="flex cursor-pointer flex-col text-right hover:text-accent"
-            >
-              <span className="text-sm text-muted">Suivant →</span>
-              <span className="font-semibold">{project.next.title}</span>
-            </button>
-          ) : null}
-        </nav>
-      ) : null}
+      <NeighbourNav
+        label="Autres projets"
+        previous={project.previous}
+        next={project.next}
+        onOpen={openNeighbour}
+      />
     </article>
   );
 }

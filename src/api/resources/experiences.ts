@@ -6,6 +6,7 @@ import {
 } from "@/corpus/schema";
 import type { Outcome } from "../http";
 import { type Lang, localize } from "../lang";
+import { neighbourSchema, neighbours } from "../neighbours";
 import { notFound } from "../problem";
 import { collectionSchema, langParam } from "../query";
 import { skillIdParam } from "./skills";
@@ -36,6 +37,16 @@ export const experienceSchema = z
   .meta({ id: "Experience", description: "Un poste occupé." });
 
 export type Experience = z.infer<typeof experienceSchema>;
+
+export const experienceDetailSchema = experienceSchema
+  .extend({ previous: neighbourSchema, next: neighbourSchema })
+  .meta({
+    id: "ExperienceDetail",
+    description:
+      "Une Expérience, avec ses voisines dans le parcours (la navigation boucle).",
+  });
+
+export type ExperienceDetail = z.infer<typeof experienceDetailSchema>;
 
 export const domainParam = z
   .enum(experienceDomains)
@@ -85,6 +96,9 @@ function toExperience(corpus: Corpus, entry: Entry, lang: Lang): Experience {
   };
 }
 
+const byMostRecent = (a: Entry, b: Entry) =>
+  b.period.start.localeCompare(a.period.start);
+
 /** Les Expériences, de la plus récente à la plus ancienne. */
 export function listExperiences(
   corpus: Corpus,
@@ -93,7 +107,7 @@ export function listExperiences(
   const data = corpus.experiences
     .filter((entry) => !query.domain || entry.domain === query.domain)
     .filter((entry) => !query.skill || entry.skills.includes(query.skill))
-    .toSorted((a, b) => b.period.start.localeCompare(a.period.start))
+    .toSorted(byMostRecent)
     .map((entry) => toExperience(corpus, entry, query.lang));
   return { meta: { ...query, count: data.length }, data };
 }
@@ -103,7 +117,9 @@ export function getExperience(
   id: string,
   query: { lang: Lang },
 ): Outcome {
-  const entry = corpus.experiences.find((experience) => experience.id === id);
+  const ordered = corpus.experiences.toSorted(byMostRecent);
+  const index = ordered.findIndex((experience) => experience.id === id);
+  const entry = ordered[index];
   if (!entry) {
     return notFound(
       `/api/v1/experiences/${id}`,
@@ -111,5 +127,12 @@ export function getExperience(
       { available: corpus.experiences.map((experience) => experience.id) },
     );
   }
-  return { body: toExperience(corpus, entry, query.lang) };
+  const body: ExperienceDetail = {
+    ...toExperience(corpus, entry, query.lang),
+    ...neighbours(ordered, index, (neighbour) => ({
+      id: neighbour.id,
+      title: localize(neighbour.title, query.lang),
+    })),
+  };
+  return { body };
 }
