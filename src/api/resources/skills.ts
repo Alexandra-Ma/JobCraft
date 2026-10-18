@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { corpus as currentCorpus } from "@/corpus";
 import {
   type Corpus,
   type SkillCategory,
@@ -20,10 +21,32 @@ export const skillSchema = z
 
 export type Skill = z.infer<typeof skillSchema>;
 
+export const skillDetailSchema = skillSchema
+  .extend({
+    experiences: z
+      .array(
+        z.object({ id: z.string(), title: z.string(), employer: z.string() }),
+      )
+      .meta({
+        description: "Les Expériences où la Compétence a été mise en œuvre.",
+      }),
+  })
+  .meta({
+    id: "SkillDetail",
+    description: "Une Compétence et les Expériences qui la prouvent.",
+  });
+
+export type SkillDetail = z.infer<typeof skillDetailSchema>;
+
 export const skillCategoryParam = z
   .enum(skillCategories)
   .optional()
   .meta({ description: "Ne garder que les Compétences de cette catégorie." });
+
+/** Identifiant d'une Compétence existante : la liste est tirée du Corpus. */
+export const skillIdParam = z.enum(
+  currentCorpus.skills.map((skill) => skill.id) as [string, ...string[]],
+);
 
 export const skillsQuery = z.object({
   lang: langParam,
@@ -84,5 +107,16 @@ export function getSkill(
       { available: corpus.skills.map((skill) => skill.id) },
     );
   }
-  return { body: toSkill(entry, query.lang) };
+  const body: SkillDetail = {
+    ...toSkill(entry, query.lang),
+    experiences: corpus.experiences
+      .filter((experience) => experience.skills.includes(id))
+      .toSorted((a, b) => b.period.start.localeCompare(a.period.start))
+      .map((experience) => ({
+        id: experience.id,
+        title: localize(experience.title, query.lang),
+        employer: experience.employer.name,
+      })),
+  };
+  return { body };
 }

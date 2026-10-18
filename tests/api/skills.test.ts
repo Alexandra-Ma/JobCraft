@@ -104,7 +104,32 @@ describe("GET /api/v1/skills/{id}", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     assertConformsToSpec("/skills/{id}", 200, "application/json", body);
-    expect(body).toEqual({ id: "react", label: "React", category: "frontend" });
+    expect(body).toMatchObject({
+      id: "react",
+      label: "React",
+      category: "frontend",
+    });
+  });
+
+  it("indique les Expériences où la Compétence a été mise en œuvre, de la plus récente à la plus ancienne", async () => {
+    const response = await getSkill(
+      apiRequest("/skills/react"),
+      routeContext({ id: "react" }),
+    );
+
+    const body = await response.json();
+    expect(body.experiences).toEqual([
+      {
+        id: "elloha",
+        title: "Développeuse web et mobile frontend",
+        employer: "Elloha",
+      },
+      {
+        id: "gdd-keller-williams",
+        title: "Développeuse web fullstack et mobile",
+        employer: "GDD – Keller Williams",
+      },
+    ]);
   });
 
   it("répond 404 en listant les identifiants existants", async () => {

@@ -6,11 +6,17 @@ import type { z } from "zod";
 import { formats } from "./negotiation";
 import { problemMediaType, problemSchema } from "./problem";
 import { contentQuery } from "./query";
+import {
+  experienceIdParams,
+  experienceListSchema,
+  experienceSchema,
+  experiencesQuery,
+} from "./resources/experiences";
 import { profileSchema } from "./resources/profile";
 import {
+  skillDetailSchema,
   skillIdParams,
   skillListSchema,
-  skillSchema,
   skillsQuery,
 } from "./resources/skills";
 
@@ -71,6 +77,25 @@ registerResource({
 });
 
 registerResource({
+  path: "/experiences",
+  operationId: "listExperiences",
+  summary: "Parcours professionnel",
+  description: "Les Expériences, de la plus récente à la plus ancienne.",
+  schema: experienceListSchema,
+  query: experiencesQuery,
+});
+
+registerResource({
+  path: "/experiences/{id}",
+  operationId: "getExperience",
+  summary: "Une Expérience",
+  description: "L'Expérience demandée.",
+  schema: experienceSchema,
+  query: contentQuery,
+  params: experienceIdParams,
+});
+
+registerResource({
   path: "/skills",
   operationId: "listSkills",
   summary: "Compétences par catégorie",
@@ -83,8 +108,9 @@ registerResource({
   path: "/skills/{id}",
   operationId: "getSkill",
   summary: "Une Compétence",
-  description: "La Compétence demandée.",
-  schema: skillSchema,
+  description:
+    "La Compétence demandée et les Expériences où elle a été mise en œuvre.",
+  schema: skillDetailSchema,
   query: contentQuery,
   params: skillIdParams,
 });

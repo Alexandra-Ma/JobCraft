@@ -5,6 +5,42 @@ import type { ParameterValues, RouteParameter } from "@/lib/routes";
 
 const allOption = "";
 
+/** Au-delà de ce nombre de valeurs, une liste déroulante remplace les pastilles. */
+const maxChips = 8;
+
+function SelectField({
+  parameter,
+  value,
+  onChange,
+}: {
+  parameter: RouteParameter;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className="text-[13px] text-muted">
+        <span className="font-mono font-medium text-ink">{parameter.name}</span>{" "}
+        · {parameter.description}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="min-h-9 rounded-[10px] bg-surface px-2.5 font-mono text-[13px] text-ink shadow-[0_0_0_1px_var(--line)]"
+      >
+        {parameter.defaultValue ? null : <option value="">tous</option>}
+        {parameter.options?.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function ChoiceField({
   parameter,
   value,
@@ -120,7 +156,14 @@ export function ParametersPanel({
       </h2>
       <div className="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
         {parameters.map((parameter) =>
-          parameter.options ? (
+          parameter.options && parameter.options.length > maxChips ? (
+            <SelectField
+              key={parameter.name}
+              parameter={parameter}
+              value={values[parameter.name] ?? ""}
+              onChange={(value) => onChange(parameter.name, value)}
+            />
+          ) : parameter.options ? (
             <ChoiceField
               key={parameter.name}
               parameter={parameter}

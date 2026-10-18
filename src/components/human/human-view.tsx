@@ -1,8 +1,10 @@
 import type { Problem } from "@/api/problem";
+import type { Experience, ExperienceList } from "@/api/resources/experiences";
 import type { Profile } from "@/api/resources/profile";
-import type { Skill, SkillList } from "@/api/resources/skills";
+import type { SkillDetail, SkillList } from "@/api/resources/skills";
 import type { ParameterValues } from "@/lib/routes";
 import { CodeView } from "../code-view";
+import { ExperiencesView, ExperienceView } from "./experiences-view";
 import { ProblemView } from "./problem-view";
 import { ProfileView } from "./profile-view";
 import { SkillsView, SkillView } from "./skills-view";
@@ -37,6 +39,9 @@ export function HumanView({
       ? { label, onSelect: () => navigate(path) }
       : undefined;
 
+  const openSkill = (id: string) => navigate("/skills/{id}", { id });
+  const openExperience = (id: string) => navigate("/experiences/{id}", { id });
+
   switch (route) {
     case "/profile":
       return (
@@ -46,16 +51,31 @@ export function HumanView({
           secondary={action("/contact", "Me contacter")}
         />
       );
-    case "/skills":
+    case "/experiences":
       return (
-        <SkillsView
-          list={data as SkillList}
-          onOpen={(id) => navigate("/skills/{id}", { id })}
+        <ExperiencesView
+          list={data as ExperienceList}
+          onOpen={openExperience}
+          onOpenSkill={openSkill}
         />
       );
+    case "/experiences/{id}":
+      return (
+        <ExperienceView
+          experience={data as Experience}
+          onBack={() => navigate("/experiences")}
+          onOpenSkill={openSkill}
+        />
+      );
+    case "/skills":
+      return <SkillsView list={data as SkillList} onOpen={openSkill} />;
     case "/skills/{id}":
       return (
-        <SkillView skill={data as Skill} onBack={() => navigate("/skills")} />
+        <SkillView
+          skill={data as SkillDetail}
+          onBack={() => navigate("/skills")}
+          onOpenExperience={openExperience}
+        />
       );
     default:
       return (

@@ -34,7 +34,7 @@ export function RequestBar({ exchange }: { exchange: Exchange }) {
     >
       <code
         data-testid="curl-command"
-        className="min-w-0 flex-[1_1_340px] overflow-x-auto whitespace-nowrap font-mono text-[13px]"
+        className="min-w-0 flex-[1_1_340px] font-mono text-[13px] break-all"
       >
         <span className="text-code-key">curl</span> -H{" "}
         <span className="text-code-string">"Accept: {exchange.accept}"</span>{" "}

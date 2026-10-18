@@ -25,13 +25,54 @@ export const skillCategories = [
   "business",
 ] as const;
 
+const idSchema = z
+  .string()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "identifiant en kebab-case");
+
+/** Mois au format AAAA-MM. */
+const monthSchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "mois au format AAAA-MM");
+
 export const skillEntrySchema = z.object({
-  id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "identifiant en kebab-case"),
+  id: idSchema,
   label: localizedSchema,
   category: z.enum(skillCategories),
   /** Niveau, pour les langues (CECRL). */
   level: z.string().optional(),
 });
+
+export const experienceDomains = [
+  "tech",
+  "legal",
+  "real-estate",
+  "admin",
+  "retail",
+  "industry",
+] as const;
+
+export const experienceEntrySchema = z
+  .object({
+    id: idSchema,
+    title: localizedSchema,
+    employer: z.object({
+      name: z.string().min(1),
+      location: z.string().min(1),
+      /** Chemin du logo sous /public ; un monogramme le remplace en attendant. */
+      logo: z.string().startsWith("/").optional(),
+    }),
+    /** Fin absente : l'Expérience est en cours. */
+    period: z.object({ start: monthSchema, end: monthSchema.optional() }),
+    domain: z.enum(experienceDomains),
+    /** Contexte facultatif, en une phrase. */
+    context: localizedSchema.optional(),
+    missions: z.array(localizedSchema).min(1),
+    skills: z.array(idSchema),
+  })
+  .refine(
+    ({ period }) => !period.end || period.end >= period.start,
+    "la fin d'une période précède son début",
+  );
 
 /** Les éléments d'une collection ont des identifiants uniques. */
 function uniqueIds<T extends { id: string }>(items: T[], ctx: z.RefinementCtx) {
@@ -48,12 +89,30 @@ function uniqueIds<T extends { id: string }>(items: T[], ctx: z.RefinementCtx) {
   });
 }
 
-export const corpusSchema = z.object({
-  profile: profileEntrySchema,
-  skills: z.array(skillEntrySchema).superRefine(uniqueIds),
-});
+export const corpusSchema = z
+  .object({
+    profile: profileEntrySchema,
+    skills: z.array(skillEntrySchema).superRefine(uniqueIds),
+    experiences: z.array(experienceEntrySchema).superRefine(uniqueIds),
+  })
+  .superRefine((corpus, ctx) => {
+    // Une Expérience ne cite que des Compétences qui existent.
+    const skillIds = new Set(corpus.skills.map((skill) => skill.id));
+    corpus.experiences.forEach((experience, index) => {
+      for (const skill of experience.skills) {
+        if (!skillIds.has(skill)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Compétence inconnue : ${skill} (Expérience ${experience.id})`,
+            path: ["experiences", index, "skills"],
+          });
+        }
+      }
+    });
+  });
 
 export type Localized = z.infer<typeof localizedSchema>;
 export type SkillCategory = (typeof skillCategories)[number];
+export type ExperienceDomain = (typeof experienceDomains)[number];
 export type Corpus = z.infer<typeof corpusSchema>;
 export type CorpusInput = z.input<typeof corpusSchema>;

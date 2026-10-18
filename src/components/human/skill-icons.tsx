@@ -23,6 +23,7 @@ import {
   siVitest,
   siZod,
 } from "simple-icons";
+import { monogram } from "@/lib/monogram";
 
 /** Logo d'une Compétence, par identifiant : un choix de présentation, absent de l'API. */
 const icons: Record<string, SimpleIcon> = {
@@ -51,14 +52,6 @@ const icons: Record<string, SimpleIcon> = {
   vitest: siVitest,
   sentry: siSentry,
 };
-
-function monogram(label: string): string {
-  const letters = label.replace(/[^\p{L}\p{N} ]/gu, "").trim();
-  const words = letters.split(/\s+/);
-  return (
-    words.length > 1 ? `${words[0]?.[0]}${words[1]?.[0]}` : letters.slice(0, 2)
-  ).toUpperCase();
-}
 
 /** Pastille ronde : le logo de la techno, ou à défaut un monogramme. */
 export function SkillBadge({

@@ -1,4 +1,4 @@
-import type { Skill, SkillList } from "@/api/resources/skills";
+import type { Skill, SkillDetail, SkillList } from "@/api/resources/skills";
 import { SkillBadge } from "./skill-icons";
 
 export const categoryLabels: Record<Skill["category"], string> = {
@@ -104,9 +104,11 @@ export function SkillsView({
 export function SkillView({
   skill,
   onBack,
+  onOpenExperience,
 }: {
-  skill: Skill;
+  skill: SkillDetail;
   onBack: () => void;
+  onOpenExperience: (id: string) => void;
 }) {
   return (
     <article className="flex flex-col gap-6 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
@@ -133,6 +135,36 @@ export function SkillView({
           </span>
         ) : null}
       </div>
+      <section
+        aria-labelledby="skill-experiences"
+        className="flex flex-col gap-3"
+      >
+        <h2 id="skill-experiences" className="m-0 text-lg font-semibold">
+          Mise en œuvre
+        </h2>
+        {skill.experiences.length > 0 ? (
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {skill.experiences.map((experience) => (
+              <li key={experience.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenExperience(experience.id)}
+                  className="flex w-full cursor-pointer flex-wrap items-baseline gap-x-3 rounded-xl bg-page px-4 py-3 text-left hover:text-accent"
+                >
+                  <span className="font-semibold">{experience.title}</span>
+                  <span className="text-sm text-muted">
+                    {experience.employer}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-muted">
+            Aucune Expérience ne la cite pour l'instant.
+          </p>
+        )}
+      </section>
     </article>
   );
 }
