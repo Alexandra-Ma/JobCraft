@@ -74,6 +74,28 @@ export const experienceEntrySchema = z
     "la fin d'une période précède son début",
   );
 
+export const educationEntrySchema = z.object({
+  id: idSchema,
+  title: localizedSchema,
+  school: z.object({
+    name: z.string().min(1),
+    location: z.string().min(1),
+    logo: z.string().startsWith("/").optional(),
+  }),
+  year: z.number().int().min(1990).max(2100),
+});
+
+export const contactEntrySchema = z.object({
+  email: z.email(),
+  links: z.array(
+    z.object({
+      id: idSchema,
+      label: z.string().min(1),
+      url: z.url({ protocol: /^https$/ }),
+    }),
+  ),
+});
+
 /** Les éléments d'une collection ont des identifiants uniques. */
 function uniqueIds<T extends { id: string }>(items: T[], ctx: z.RefinementCtx) {
   const seen = new Set<string>();
@@ -94,6 +116,8 @@ export const corpusSchema = z
     profile: profileEntrySchema,
     skills: z.array(skillEntrySchema).superRefine(uniqueIds),
     experiences: z.array(experienceEntrySchema).superRefine(uniqueIds),
+    education: z.array(educationEntrySchema).superRefine(uniqueIds),
+    contact: contactEntrySchema,
   })
   .superRefine((corpus, ctx) => {
     // Une Expérience ne cite que des Compétences qui existent.

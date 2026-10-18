@@ -1,0 +1,52 @@
+import type { EducationList } from "@/api/resources/education";
+import { monogram } from "@/lib/monogram";
+
+export function EducationView({ list }: { list: EducationList }) {
+  return (
+    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
+      <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px]">
+        Formation
+      </h1>
+      <ul className="m-0 grid list-none gap-4 p-0 lg:grid-cols-2">
+        {list.data.map((entry, index) => (
+          <li
+            key={entry.id}
+            className={`flex gap-5 rounded-[20px] p-6 ${
+              index === 0 ? "bg-accent-soft" : "bg-page"
+            }`}
+          >
+            {entry.school.logo ? (
+              // biome-ignore lint/performance/noImgElement: logos fournis en SVG, sans optimisation utile
+              <img
+                src={entry.school.logo}
+                alt={`Logo ${entry.school.name}`}
+                width={44}
+                height={44}
+                className="size-11 shrink-0 rounded-xl bg-white object-contain p-1.5"
+              />
+            ) : (
+              <span
+                role="img"
+                aria-label={`Logo ${entry.school.name}`}
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface text-sm font-bold text-ink shadow-[0_0_0_1px_var(--line)]"
+              >
+                {monogram(entry.school.name)}
+              </span>
+            )}
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="font-mono text-sm text-accent">
+                {entry.year}
+              </span>
+              <h2 className="m-0 text-lg leading-snug font-semibold">
+                {entry.title}
+              </h2>
+              <p className="m-0 text-sm text-muted">
+                {entry.school.name} · {entry.school.location}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}

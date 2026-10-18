@@ -6,6 +6,8 @@ import type { z } from "zod";
 import { formats } from "./negotiation";
 import { problemMediaType, problemSchema } from "./problem";
 import { contentQuery } from "./query";
+import { contactQuery, contactSchema } from "./resources/contact";
+import { educationListSchema } from "./resources/education";
 import {
   experienceIdParams,
   experienceListSchema,
@@ -56,7 +58,9 @@ function registerResource(resource: Resource) {
           [formats.yaml]: { schema: resource.schema },
         },
       },
-      400: problem("Un paramètre de requête est invalide."),
+      ...(Object.keys(resource.query.shape).length > 0
+        ? { 400: problem("Un paramètre de requête est invalide.") }
+        : {}),
       ...(resource.params
         ? { 404: problem("Aucun élément ne porte cet identifiant.") }
         : {}),
@@ -113,6 +117,24 @@ registerResource({
   schema: skillDetailSchema,
   query: contentQuery,
   params: skillIdParams,
+});
+
+registerResource({
+  path: "/education",
+  operationId: "listEducation",
+  summary: "Formation",
+  description: "Les diplômes, du plus récent au plus ancien.",
+  schema: educationListSchema,
+  query: contentQuery,
+});
+
+registerResource({
+  path: "/contact",
+  operationId: "getContact",
+  summary: "Me contacter",
+  description: "Adresse e-mail et liens.",
+  schema: contactSchema,
+  query: contactQuery,
 });
 
 registry.registerPath({

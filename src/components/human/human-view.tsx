@@ -1,9 +1,13 @@
 import type { Problem } from "@/api/problem";
+import type { Contact } from "@/api/resources/contact";
+import type { EducationList } from "@/api/resources/education";
 import type { Experience, ExperienceList } from "@/api/resources/experiences";
 import type { Profile } from "@/api/resources/profile";
 import type { SkillDetail, SkillList } from "@/api/resources/skills";
 import type { ParameterValues } from "@/lib/routes";
 import { CodeView } from "../code-view";
+import { ContactView } from "./contact-view";
+import { EducationView } from "./education-view";
 import { ExperiencesView, ExperienceView } from "./experiences-view";
 import { ProblemView } from "./problem-view";
 import { ProfileView } from "./profile-view";
@@ -67,6 +71,10 @@ export function HumanView({
           onOpenSkill={openSkill}
         />
       );
+    case "/education":
+      return <EducationView list={data as EducationList} />;
+    case "/contact":
+      return <ContactView contact={data as Contact} />;
     case "/skills":
       return <SkillsView list={data as SkillList} onOpen={openSkill} />;
     case "/skills/{id}":
