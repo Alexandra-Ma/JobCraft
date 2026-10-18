@@ -5,39 +5,88 @@ import {
 import type { z } from "zod";
 import { formats } from "./negotiation";
 import { problemMediaType, problemSchema } from "./problem";
+import { contentQuery } from "./query";
 import { profileSchema } from "./resources/profile";
+import {
+  skillIdParams,
+  skillListSchema,
+  skillSchema,
+  skillsQuery,
+} from "./resources/skills";
 
 export const apiBasePath = "/api/v1";
 
 const registry = new OpenAPIRegistry();
 
-/** Une même ressource, servie en JSON ou en YAML selon l'en-tête `Accept`. */
-function negotiated(schema: z.ZodType) {
-  return {
-    [formats.json]: { schema },
-    [formats.yaml]: { schema },
-  };
-}
-
-const notAcceptable = {
-  description:
-    "Aucun des formats demandés dans `Accept` n'est servi (seuls JSON et YAML le sont).",
+const problem = (description: string) => ({
+  description,
   content: { [problemMediaType]: { schema: problemSchema } },
+});
+
+type Resource = {
+  path: string;
+  operationId: string;
+  summary: string;
+  description: string;
+  schema: z.ZodType;
+  query: z.ZodObject;
+  params?: z.ZodObject;
 };
 
-registry.registerPath({
-  method: "get",
+/** Une Route de contenu : servie en JSON ou en YAML, avec ses erreurs possibles. */
+function registerResource(resource: Resource) {
+  registry.registerPath({
+    method: "get",
+    path: resource.path,
+    operationId: resource.operationId,
+    summary: resource.summary,
+    tags: ["CV"],
+    request: { query: resource.query, params: resource.params },
+    responses: {
+      200: {
+        description: resource.description,
+        content: {
+          [formats.json]: { schema: resource.schema },
+          [formats.yaml]: { schema: resource.schema },
+        },
+      },
+      400: problem("Un paramètre de requête est invalide."),
+      ...(resource.params
+        ? { 404: problem("Aucun élément ne porte cet identifiant.") }
+        : {}),
+      406: problem(
+        "Aucun des formats demandés dans `Accept` n'est servi (seuls JSON et YAML le sont).",
+      ),
+    },
+  });
+}
+
+registerResource({
   path: "/profile",
   operationId: "getProfile",
   summary: "Identité et accroche",
-  tags: ["CV"],
-  responses: {
-    200: {
-      description: "Le profil d'Alexandra.",
-      content: negotiated(profileSchema),
-    },
-    406: notAcceptable,
-  },
+  description: "Le profil d'Alexandra.",
+  schema: profileSchema,
+  query: contentQuery,
+});
+
+registerResource({
+  path: "/skills",
+  operationId: "listSkills",
+  summary: "Compétences par catégorie",
+  description: "Les Compétences, rangées par catégorie.",
+  schema: skillListSchema,
+  query: skillsQuery,
+});
+
+registerResource({
+  path: "/skills/{id}",
+  operationId: "getSkill",
+  summary: "Une Compétence",
+  description: "La Compétence demandée.",
+  schema: skillSchema,
+  query: contentQuery,
+  params: skillIdParams,
 });
 
 registry.registerPath({
@@ -65,6 +114,7 @@ export function buildOpenApiDocument() {
         "Le parcours d'Alexandra Masvidal, développeuse frontend, exposé sous forme d'API.",
         "",
         "Les ressources sont servies en JSON (par défaut) ou en YAML selon l'en-tête `Accept`.",
+        "Les collections sont enveloppées : `meta` (filtres appliqués, nombre d'éléments) puis `data`.",
         "Les erreurs suivent la RFC 9457 (`application/problem+json`) ; un chemin inconnu sous `/api/v1` renvoie une 404.",
       ].join("\n"),
     },

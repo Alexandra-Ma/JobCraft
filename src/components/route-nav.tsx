@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
 
-export type RouteInfo = { method: "GET"; path: string; summary: string };
+import type { RouteInfo } from "@/lib/routes";
 
 function RouteLabel({ route, active }: { route: RouteInfo; active: boolean }) {
   return (

@@ -29,4 +29,16 @@ describe("GET /api/v1/openapi.json", () => {
     ]);
     expect(document.components.schemas.Problem).toBeDefined();
   });
+
+  it("décrit les paramètres des Compétences", async () => {
+    const document = await GET().json();
+    const names = (path: string) =>
+      document.paths[path].get.parameters.map(
+        (parameter: { name: string; in: string }) =>
+          `${parameter.in}:${parameter.name}`,
+      );
+
+    expect(names("/skills")).toEqual(["query:lang", "query:category"]);
+    expect(names("/skills/{id}")).toEqual(["path:id", "query:lang"]);
+  });
 });

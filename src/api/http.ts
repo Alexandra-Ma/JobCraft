@@ -1,23 +1,64 @@
 import { stringify } from "yaml";
+import type { z } from "zod";
 import { formats, negotiate } from "./negotiation";
-import { notAcceptable } from "./problem";
+import {
+  type InvalidParameter,
+  invalidParameters,
+  notAcceptable,
+} from "./problem";
 
 const cacheControl = "public, max-age=0, must-revalidate";
 
+/** Ce que produit une Route : un corps à sérialiser, ou une réponse d'erreur déjà prête. */
+export type Outcome = { body: unknown } | Response;
+
+function validationErrors(
+  error: z.ZodError,
+  search: URLSearchParams,
+): InvalidParameter[] {
+  return error.issues.map((issue) => {
+    const parameter = String(issue.path[0] ?? "");
+    return {
+      parameter,
+      received: search.get(parameter),
+      ...(issue.code === "invalid_value"
+        ? { allowed: issue.values.map(String) }
+        : {}),
+      reason: issue.message,
+    };
+  });
+}
+
 /**
- * Réponse d'une Route : JSON ou YAML selon l'en-tête `Accept`,
- * 406 en `application/problem+json` si aucun format demandé n'est servi.
+ * Traite une requête GET de l'API, dans l'ordre :
+ * format demandé (406), paramètres de requête (400), puis la ressource elle-même.
+ * La réponse est servie en JSON ou en YAML selon l'en-tête `Accept`.
  */
-export function respond(request: Request, body: unknown): Response {
+export function handle<Query>(
+  request: Request,
+  querySchema: z.ZodType<Query>,
+  produce: (query: Query) => Outcome,
+): Response {
+  const url = new URL(request.url);
   const accept = request.headers.get("Accept");
   const format = negotiate(accept);
-  if (!format) {
-    return notAcceptable(new URL(request.url).pathname, accept ?? "");
+  if (!format) return notAcceptable(url.pathname, accept ?? "");
+
+  const query = querySchema.safeParse(Object.fromEntries(url.searchParams));
+  if (!query.success) {
+    return invalidParameters(
+      url.pathname,
+      validationErrors(query.error, url.searchParams),
+    );
   }
+
+  const outcome = produce(query.data);
+  if (outcome instanceof Response) return outcome;
+
   const payload =
     format === "yaml"
-      ? stringify(body, { lineWidth: 0 })
-      : JSON.stringify(body);
+      ? stringify(outcome.body, { lineWidth: 0 })
+      : JSON.stringify(outcome.body);
   return new Response(payload, {
     headers: {
       "Content-Type": `${formats[format]}; charset=utf-8`,

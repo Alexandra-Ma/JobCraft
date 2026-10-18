@@ -1,8 +1,8 @@
-import { respond } from "@/api/http";
-import { defaultLang } from "@/api/lang";
-import { toProfile } from "@/api/resources/profile";
+import { handle } from "@/api/http";
+import { contentQuery } from "@/api/query";
+import { getProfile } from "@/api/resources/profile";
 import { corpus } from "@/corpus";
 
 export function GET(request: Request) {
-  return respond(request, toProfile(corpus, defaultLang));
+  return handle(request, contentQuery, (query) => getProfile(corpus, query));
 }

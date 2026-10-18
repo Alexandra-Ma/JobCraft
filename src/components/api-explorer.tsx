@@ -3,15 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiBasePath } from "@/api/openapi";
 import { readStoredRendu, storeRendu } from "@/lib/rendu-storage";
+import {
+  initialValues,
+  type OpenApiDocument,
+  type ParameterValues,
+  type RouteInfo,
+  requestPath,
+  routesFrom,
+} from "@/lib/routes";
 import { CodeView } from "./code-view";
 import { HumanView } from "./human/human-view";
+import { ParametersPanel } from "./parameters-panel";
 import { type Rendu, RenduSwitch } from "./rendu-switch";
 import { type Exchange, RequestBar } from "./request-bar";
-import { type RouteInfo, RouteNav } from "./route-nav";
-
-type OpenApiDocument = {
-  paths: Record<string, { get?: { summary?: string } }>;
-};
+import { RouteNav } from "./route-nav";
 
 const defaultRoute = "/profile";
 const defaultRendu: Rendu = "Humain";
@@ -23,31 +28,21 @@ const acceptFor: Record<Rendu, string> = {
   Humain: "application/json",
 };
 
-/** Liste les Routes appelables telles que les décrit la spec OpenAPI. */
-function routesFrom(doc: OpenApiDocument): RouteInfo[] {
-  return Object.entries(doc.paths).flatMap(([path, operations]) =>
-    operations.get
-      ? [
-          {
-            method: "GET" as const,
-            path,
-            summary: operations.get.summary ?? "",
-          },
-        ]
-      : [],
-  );
-}
+/** Un échange, rattaché à la Route qui l'a produit (la sélection peut avoir changé depuis). */
+type RouteExchange = Exchange & { route: string };
 
 async function call(
+  route: string,
   path: string,
   accept: string,
   signal: AbortSignal,
-): Promise<Exchange> {
-  const url = new URL(`${apiBasePath}${path}`, window.location.origin).href;
+): Promise<RouteExchange> {
+  const url = new URL(path, window.location.origin).href;
   const start = performance.now();
   const response = await fetch(url, { headers: { Accept: accept }, signal });
   const body = await response.text();
   return {
+    route,
     url,
     accept,
     status: response.status,
@@ -78,10 +73,15 @@ function prettify(exchange: Exchange): string {
 export function ApiExplorer() {
   const [routes, setRoutes] = useState<RouteInfo[]>([]);
   const [selected, setSelected] = useState(defaultRoute);
+  const [values, setValues] = useState<ParameterValues>({});
   // `null` tant que le Rendu mémorisé n'a pas été lu, pour n'appeler l'API qu'une fois.
   const [rendu, setRendu] = useState<Rendu | null>(null);
-  const [exchange, setExchange] = useState<Exchange | null>(null);
+  const [exchange, setExchange] = useState<RouteExchange | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const route = routes.find((candidate) => candidate.path === selected);
+  // Avant le chargement de la spec, seule la Route par défaut (sans paramètre obligatoire) est appelée.
+  const path = route ? requestPath(route, values) : `${apiBasePath}${selected}`;
 
   useEffect(() => {
     setRendu(readStoredRendu() ?? defaultRendu);
@@ -91,6 +91,20 @@ export function ApiExplorer() {
     setRendu(next);
     storeRendu(next);
   }
+
+  /** Sélectionne une Route, avec des valeurs de paramètres éventuelles (liens du Rendu Humain). */
+  const navigate = useCallback(
+    (nextPath: string, nextValues?: ParameterValues) => {
+      const nextRoute = routes.find((candidate) => candidate.path === nextPath);
+      setSelected(nextPath);
+      setValues(nextValues ?? (nextRoute ? initialValues(nextRoute) : {}));
+    },
+    [routes],
+  );
+
+  const changeValue = useCallback((name: string, value: string) => {
+    setValues((current) => ({ ...current, [name]: value }));
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,28 +117,25 @@ export function ApiExplorer() {
     return () => controller.abort();
   }, []);
 
-  const load = useCallback(
-    (path: string, accept: string, signal: AbortSignal) => {
-      setError(null);
-      call(path, accept, signal)
-        .then(setExchange)
-        .catch((reason: unknown) => {
-          if (!signal.aborted) setError(String(reason));
-        });
-    },
-    [],
-  );
-
   useEffect(() => {
     if (!rendu) return;
     const controller = new AbortController();
-    load(selected, acceptFor[rendu], controller.signal);
+    setError(null);
+    call(selected, path, acceptFor[rendu], controller.signal)
+      .then(setExchange)
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setError(String(reason));
+      });
     return () => controller.abort();
-  }, [selected, rendu, load]);
+  }, [selected, path, rendu]);
 
   return (
     <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-12 sm:px-10 md:flex-row">
-      <RouteNav routes={routes} selected={selected} onSelect={setSelected} />
+      <RouteNav
+        routes={routes}
+        selected={selected}
+        onSelect={(next) => navigate(next)}
+      />
 
       <main aria-label="Aperçu" className="flex min-w-0 flex-1 flex-col gap-4">
         {error ? (
@@ -135,17 +146,24 @@ export function ApiExplorer() {
         {exchange && rendu ? (
           <>
             <RequestBar exchange={exchange} />
+            {route ? (
+              <ParametersPanel
+                parameters={route.parameters}
+                values={values}
+                onChange={changeValue}
+              />
+            ) : null}
             <div className="flex justify-end">
               <RenduSwitch value={rendu} onChange={chooseRendu} />
             </div>
             {rendu === "Humain" ? (
               <HumanView
-                route={selected}
+                route={exchange.route}
                 status={exchange.status}
                 data={parseJson(exchange.body)}
                 raw={prettify(exchange)}
-                availableRoutes={routes.map((route) => route.path)}
-                navigate={setSelected}
+                availableRoutes={routes.map((candidate) => candidate.path)}
+                navigate={navigate}
               />
             ) : (
               <CodeView

@@ -14,7 +14,11 @@ export type Exchange = {
 
 export function RequestBar({ exchange }: { exchange: Exchange }) {
   const [copied, setCopied] = useState(false);
-  const command = `curl -H "Accept: ${exchange.accept}" ${exchange.url}`;
+  // Une URL avec une chaîne de requête est citée, pour que le shell n'interprète ni `?` ni `&`.
+  const target = exchange.url.includes("?")
+    ? `"${exchange.url}"`
+    : exchange.url;
+  const command = `curl -H "Accept: ${exchange.accept}" ${target}`;
   const failed = exchange.status >= 400;
 
   async function copy() {
@@ -34,7 +38,7 @@ export function RequestBar({ exchange }: { exchange: Exchange }) {
       >
         <span className="text-code-key">curl</span> -H{" "}
         <span className="text-code-string">"Accept: {exchange.accept}"</span>{" "}
-        {exchange.url}
+        {target}
       </code>
       <span
         data-testid="response-status"

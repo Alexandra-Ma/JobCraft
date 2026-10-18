@@ -48,6 +48,24 @@ describe("GET /api/v1/profile", () => {
     assertConformsToSpec("/profile", 200, "application/yaml", yaml);
   });
 
+  it("accepte le paramètre lang, avec repli sur le français", async () => {
+    const response = GET(apiRequest("/profile?lang=en"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      title: "Développeuse frontend",
+    });
+  });
+
+  it("répond 400 pour une langue non proposée", async () => {
+    const response = GET(apiRequest("/profile?lang=de"));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      errors: [{ parameter: "lang", received: "de", allowed: ["fr", "en"] }],
+    });
+  });
+
   it("indique aux caches que la réponse dépend de Accept", () => {
     const response = GET(apiRequest("/profile"));
 

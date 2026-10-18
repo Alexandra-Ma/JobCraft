@@ -43,13 +43,43 @@ export function problemResponse(init: ProblemInit): Response {
   });
 }
 
-export function notFound(instance: string, detail: string): Response {
+export function notFound(
+  instance: string,
+  detail: string,
+  extensions?: Record<string, unknown>,
+): Response {
   return problemResponse({
     slug: "not-found",
     title: "Ressource introuvable",
     status: 404,
     detail,
     instance,
+    extensions,
+  });
+}
+
+export type InvalidParameter = {
+  parameter: string;
+  received: string | null;
+  allowed?: string[];
+  reason: string;
+};
+
+export function invalidParameters(
+  instance: string,
+  errors: InvalidParameter[],
+): Response {
+  const [first] = errors;
+  const detail = first?.allowed
+    ? `Le paramètre « ${first.parameter} » doit valoir ${first.allowed.join(", ")} (reçu : « ${first.received} »).`
+    : `Le paramètre « ${first?.parameter} » est invalide : ${first?.reason}.`;
+  return problemResponse({
+    slug: "invalid-parameter",
+    title: "Paramètre invalide",
+    status: 400,
+    detail,
+    instance,
+    extensions: { errors },
   });
 }
 

@@ -1,10 +1,13 @@
 import type { Problem } from "@/api/problem";
 import type { Profile } from "@/api/resources/profile";
+import type { Skill, SkillList } from "@/api/resources/skills";
+import type { ParameterValues } from "@/lib/routes";
 import { CodeView } from "../code-view";
 import { ProblemView } from "./problem-view";
 import { ProfileView } from "./profile-view";
+import { SkillsView, SkillView } from "./skills-view";
 
-type Navigate = (path: string) => void;
+type Navigate = (path: string, values?: ParameterValues) => void;
 
 /**
  * Rendu Humain d'une réponse JSON de l'API, choisi d'après la Route appelée.
@@ -42,6 +45,17 @@ export function HumanView({
           primary={action("/resume", "Imprimer / enregistrer en PDF")}
           secondary={action("/contact", "Me contacter")}
         />
+      );
+    case "/skills":
+      return (
+        <SkillsView
+          list={data as SkillList}
+          onOpen={(id) => navigate("/skills/{id}", { id })}
+        />
+      );
+    case "/skills/{id}":
+      return (
+        <SkillView skill={data as Skill} onBack={() => navigate("/skills")} />
       );
     default:
       return (

@@ -8,4 +8,15 @@ describe("Corpus", () => {
 
     expect(result.error?.issues ?? []).toEqual([]);
   });
+
+  it("refuse deux Compétences avec le même identifiant", () => {
+    const [first] = rawCorpus.skills;
+    const result = corpusSchema.safeParse({
+      ...rawCorpus,
+      skills: [...rawCorpus.skills, first],
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toContain("identifiant en double");
+  });
 });

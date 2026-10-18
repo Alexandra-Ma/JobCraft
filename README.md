@@ -5,6 +5,7 @@ Le CV et portfolio d'Alexandra Masvidal, développeuse frontend, présenté comm
 ```sh
 curl https://alexandra.mv-dev.com/api/v1/profile
 curl -H "Accept: application/yaml" https://alexandra.mv-dev.com/api/v1/profile
+curl "https://alexandra.mv-dev.com/api/v1/skills?category=language&lang=en"
 ```
 
 Les ressources sont servies en JSON (par défaut) ou en YAML selon l'en-tête `Accept` ; tout autre format renvoie une 406. Les erreurs suivent la RFC 9457 (`application/problem+json`).
