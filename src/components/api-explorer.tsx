@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiBasePath } from "@/api/openapi";
+import { track } from "@/lib/analytics";
 import { readStoredRendu, storeRendu } from "@/lib/rendu-storage";
 import {
   initialValues,
@@ -11,6 +12,12 @@ import {
   requestPath,
   routesFrom,
 } from "@/lib/routes";
+import {
+  hasRouteInUrl,
+  renduFromUrl,
+  urlFromView,
+  viewFromUrl,
+} from "@/lib/url-state";
 import { CodeView } from "./code-view";
 import { HumanView } from "./human/human-view";
 import { ParametersPanel } from "./parameters-panel";
@@ -78,31 +85,93 @@ export function ApiExplorer() {
   const [rendu, setRendu] = useState<Rendu | null>(null);
   const [exchange, setExchange] = useState<RouteExchange | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Une Route demandée dans l'URL ne se résout qu'une fois la spec chargée.
+  const [urlPending, setUrlPending] = useState(true);
+  // Comment reporter le prochain changement d'état dans l'historique du navigateur.
+  const historyMode = useRef<"push" | "replace" | null>(null);
 
   const route = routes.find((candidate) => candidate.path === selected);
   // Avant le chargement de la spec, seule la Route par défaut (sans paramètre obligatoire) est appelée.
   const path = route ? requestPath(route, values) : `${apiBasePath}${selected}`;
 
+  // L'URL prime sur le Rendu mémorisé.
   useEffect(() => {
-    setRendu(readStoredRendu() ?? defaultRendu);
+    setRendu(
+      renduFromUrl(window.location.search) ?? readStoredRendu() ?? defaultRendu,
+    );
+    setUrlPending(hasRouteInUrl(window.location.search));
   }, []);
 
+  /** Applique la vue décrite par l'URL ; une URL invalide ramène à la vue par défaut. */
+  const applyUrl = useCallback((knownRoutes: RouteInfo[]) => {
+    const view = viewFromUrl(window.location.search, knownRoutes);
+    setSelected(view?.route ?? defaultRoute);
+    setValues(view?.values ?? {});
+    const urlRendu = renduFromUrl(window.location.search);
+    if (urlRendu) setRendu(urlRendu);
+  }, []);
+
+  useEffect(() => {
+    if (!urlPending || routes.length === 0) return;
+    applyUrl(routes);
+    setUrlPending(false);
+  }, [urlPending, routes, applyUrl]);
+
+  // Précédent / Suivant : l'URL redevient la source de la vue.
+  useEffect(() => {
+    if (routes.length === 0) return;
+    const restore = (event: PopStateEvent) => {
+      applyUrl(routes);
+      // Le Rendu de l'entrée d'historique, sinon celui de l'URL (déjà appliqué).
+      const saved = (event.state as { rendu?: Rendu } | null)?.rendu;
+      if (saved) setRendu(saved);
+      else if (!renduFromUrl(window.location.search)) {
+        setRendu(readStoredRendu() ?? defaultRendu);
+      }
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [routes, applyUrl]);
+
+  // L'entrée d'historique de l'arrivée retient son Rendu, sans changer l'URL.
+  const arrivalRecorded = useRef(false);
+  useEffect(() => {
+    if (arrivalRecorded.current || !rendu || urlPending) return;
+    arrivalRecorded.current = true;
+    window.history.replaceState({ rendu }, "", window.location.href);
+  }, [rendu, urlPending]);
+
+  // Après une action du visiteur, l'URL suit la vue (lien partageable).
+  useEffect(() => {
+    const mode = historyMode.current;
+    if (!mode || !route || !rendu) return;
+    historyMode.current = null;
+    const url = urlFromView(route, values, rendu);
+    if (mode === "push") window.history.pushState({ rendu }, "", url);
+    else window.history.replaceState({ rendu }, "", url);
+  }, [route, values, rendu]);
+
   function chooseRendu(next: Rendu) {
+    historyMode.current = "push";
     setRendu(next);
     storeRendu(next);
+    track("Rendu choisi", { rendu: next });
   }
 
   /** Sélectionne une Route, avec des valeurs de paramètres éventuelles (liens du Rendu Humain). */
   const navigate = useCallback(
     (nextPath: string, nextValues?: ParameterValues) => {
       const nextRoute = routes.find((candidate) => candidate.path === nextPath);
+      historyMode.current = "push";
       setSelected(nextPath);
+      track("Route consultée", { route: nextPath });
       setValues(nextValues ?? (nextRoute ? initialValues(nextRoute) : {}));
     },
     [routes],
   );
 
   const changeValue = useCallback((name: string, value: string) => {
+    historyMode.current = "replace";
     setValues((current) => ({ ...current, [name]: value }));
   }, []);
 
@@ -118,7 +187,7 @@ export function ApiExplorer() {
   }, []);
 
   useEffect(() => {
-    if (!rendu) return;
+    if (!rendu || urlPending) return;
     const controller = new AbortController();
     setError(null);
     call(selected, path, acceptFor[rendu], controller.signal)
@@ -127,7 +196,7 @@ export function ApiExplorer() {
         if (!controller.signal.aborted) setError(String(reason));
       });
     return () => controller.abort();
-  }, [selected, path, rendu]);
+  }, [selected, path, rendu, urlPending]);
 
   return (
     <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-12 sm:px-10 md:flex-row print:p-0">

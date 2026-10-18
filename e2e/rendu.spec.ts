@@ -50,7 +50,8 @@ test("le Rendu choisi est conservé d'une Route à l'autre et au retour sur le s
     "true",
   );
 
-  await page.reload();
+  // Sans Rendu dans l'URL, le Rendu mémorisé s'applique au retour sur le site.
+  await page.goto("/");
   await expect(renduButton(page, "JSON")).toHaveAttribute(
     "aria-pressed",
     "true",

@@ -38,6 +38,16 @@ pnpm install
 pnpm dev               # http://localhost:3000
 ```
 
+Variables d'environnement (voir `.env.example`) :
+
+| Variable | Rôle |
+|---|---|
+| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Identifiant du site dans Umami Cloud. Sans valeur, aucune mesure d'audience n'est chargée. |
+
+## Lien partageable
+
+L'état de l'explorateur est dans l'URL : `?route=/experiences&domain=tech&rendu=humain`. `route` est le chemin appelé sous `/api/v1`, suivi de ses paramètres de requête et du Rendu (`json`, `yaml`, `humain`).
+
 ## Vérifier
 
 ```sh
