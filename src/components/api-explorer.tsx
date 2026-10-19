@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiBasePath } from "@/api/openapi";
+import { factsToHighlight } from "@/assistant/highlight";
+import type { AssistantView, Lang } from "@/assistant/router";
 import { track } from "@/lib/analytics";
 import { readStoredRendu, storeRendu } from "@/lib/rendu-storage";
 import {
@@ -19,6 +21,8 @@ import {
   viewFromUrl,
 } from "@/lib/url-state";
 import { CodeView } from "./code-view";
+import { Gally } from "./gally/gally";
+import { HighlightContext } from "./human/fait";
 import { HumanView, humanRoutes } from "./human/human-view";
 import { ParametersPanel } from "./parameters-panel";
 import { type Rendu, RenduSwitch, rendus } from "./rendu-switch";
@@ -90,6 +94,11 @@ function prettify(exchange: Exchange): string {
   }
 }
 
+/** La dernière navigation demandée par Gally : l'appel et la question qui l'ont produit. */
+type Assisted = { path: string; view: AssistantView; question: string };
+
+const noHighlight: ReadonlySet<string> = new Set();
+
 /** L'origine du site, connue seulement dans le navigateur. */
 function useOrigin(): string {
   const [origin, setOrigin] = useState("http://localhost");
@@ -109,6 +118,7 @@ export function ApiExplorer() {
   const [urlPending, setUrlPending] = useState(true);
   // Comment reporter le prochain changement d'état dans l'historique du navigateur.
   const historyMode = useRef<"push" | "replace" | null>(null);
+  const [assisted, setAssisted] = useState<Assisted | null>(null);
 
   const route = routes.find((candidate) => candidate.path === selected);
   const origin = useOrigin();
@@ -146,6 +156,7 @@ export function ApiExplorer() {
   useEffect(() => {
     if (routes.length === 0) return;
     const restore = (event: PopStateEvent) => {
+      setAssisted(null);
       applyUrl(routes);
       // Le Rendu de l'entrée d'historique, sinon celui de l'URL (déjà appliqué).
       const saved = (event.state as { rendu?: Rendu } | null)?.rendu;
@@ -188,6 +199,7 @@ export function ApiExplorer() {
     (nextPath: string, nextValues?: ParameterValues) => {
       const nextRoute = routes.find((candidate) => candidate.path === nextPath);
       historyMode.current = "push";
+      setAssisted(null);
       setSelected(nextPath);
       track("Route consultée", { route: nextPath });
       setValues(nextValues ?? (nextRoute ? initialValues(nextRoute) : {}));
@@ -197,7 +209,65 @@ export function ApiExplorer() {
 
   const changeValue = useCallback((name: string, value: string) => {
     historyMode.current = "replace";
+    setAssisted(null);
     setValues((current) => ({ ...current, [name]: value }));
+  }, []);
+
+  /** Gally fait naviguer l'Aperçu ; renvoie l'appel effectué. */
+  const navigateFromAssistant = useCallback(
+    (view: AssistantView, lang: Lang, question: string) => {
+      const target = routes.find((candidate) => candidate.path === view.route);
+      const nextValues = { ...view.values };
+      if (lang === "en" && target?.parameters.some((p) => p.name === "lang")) {
+        nextValues.lang = "en";
+      }
+      navigate(view.route, nextValues);
+      const nextPath = target
+        ? requestPath(target, nextValues)
+        : `${apiBasePath}${view.route}`;
+      setAssisted({ path: nextPath, view, question });
+      return nextPath;
+    },
+    [routes, navigate],
+  );
+
+  // Les Faits à surligner se lisent dans la vraie réponse, une fois celle-ci arrivée.
+  const highlighted = useMemo(() => {
+    if (
+      !assisted ||
+      !exchange ||
+      shown !== "Humain" ||
+      exchange.status >= 400
+    ) {
+      return noHighlight;
+    }
+    if (exchange.url !== new URL(assisted.path, origin).href)
+      return noHighlight;
+    const data = parseJson(exchange.body);
+    if (data === null) return noHighlight;
+    return new Set(factsToHighlight(assisted.view, data, assisted.question));
+  }, [assisted, exchange, shown, origin]);
+
+  // Le premier Fait surligné vient à l'écran.
+  const highlightKey = [...highlighted].join(" ");
+  useEffect(() => {
+    if (!highlightKey) return;
+    const frame = requestAnimationFrame(() => {
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      document.querySelector("[data-surligne]")?.scrollIntoView({
+        block: "center",
+        behavior: reduced ? "auto" : "smooth",
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [highlightKey]);
+
+  const goToFact = useCallback(() => {
+    const fact = document.querySelector<HTMLElement>("[data-surligne]");
+    fact?.focus();
+    fact?.scrollIntoView({ block: "center" });
   }, []);
 
   useEffect(() => {
@@ -268,14 +338,16 @@ export function ApiExplorer() {
               />
             </div>
             {shown === "Humain" ? (
-              <HumanView
-                route={exchange.route}
-                status={exchange.status}
-                data={parseJson(exchange.body)}
-                raw={prettify(exchange)}
-                availableRoutes={routes.map((candidate) => candidate.path)}
-                navigate={navigate}
-              />
+              <HighlightContext value={highlighted}>
+                <HumanView
+                  route={exchange.route}
+                  status={exchange.status}
+                  data={parseJson(exchange.body)}
+                  raw={prettify(exchange)}
+                  availableRoutes={routes.map((candidate) => candidate.path)}
+                  navigate={navigate}
+                />
+              </HighlightContext>
             ) : (
               <CodeView
                 code={prettify(exchange)}
@@ -287,6 +359,14 @@ export function ApiExplorer() {
           <p className="text-muted">Appel en cours…</p>
         )}
       </main>
+
+      <Gally
+        navigate={navigateFromAssistant}
+        highlightCount={highlighted.size}
+        showsHuman={shown === "Humain"}
+        onShowHuman={() => chooseRendu("Humain")}
+        onGoToFact={goToFact}
+      />
     </div>
   );
 }
