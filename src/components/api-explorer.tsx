@@ -1,46 +1,84 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiBasePath } from "@/api/openapi";
+import { track } from "@/lib/analytics";
+import { readStoredRendu, storeRendu } from "@/lib/rendu-storage";
+import {
+  initialValues,
+  type OpenApiDocument,
+  type ParameterValues,
+  type RouteInfo,
+  requestPath,
+  routesFrom,
+} from "@/lib/routes";
+import {
+  hasRouteInUrl,
+  renduFromUrl,
+  urlFromView,
+  viewFromUrl,
+} from "@/lib/url-state";
 import { CodeView } from "./code-view";
+import { HumanView, humanRoutes } from "./human/human-view";
+import { ParametersPanel } from "./parameters-panel";
+import { type Rendu, RenduSwitch, rendus } from "./rendu-switch";
 import { type Exchange, RequestBar } from "./request-bar";
-
-type RouteInfo = { method: "GET"; path: string; summary: string };
-
-type OpenApiDocument = {
-  paths: Record<string, { get?: { summary?: string } }>;
-};
+import { RouteNav } from "./route-nav";
 
 const defaultRoute = "/profile";
+const defaultRendu: Rendu = "Humain";
 
-/** Liste les Routes appelables telles que les décrit la spec OpenAPI. */
-function routesFrom(doc: OpenApiDocument): RouteInfo[] {
-  return Object.entries(doc.paths).flatMap(([path, operations]) =>
-    operations.get
-      ? [
-          {
-            method: "GET" as const,
-            path,
-            summary: operations.get.summary ?? "",
-          },
-        ]
-      : [],
-  );
-}
+const acceptFor: Record<Rendu, string> = {
+  JSON: "application/json",
+  YAML: "application/yaml",
+  // Le Rendu Humain met en forme la réponse JSON.
+  Humain: "application/json",
+};
 
-async function call(path: string, signal: AbortSignal): Promise<Exchange> {
-  const url = new URL(`${apiBasePath}${path}`, window.location.origin).href;
+/** Un échange, rattaché à la Route qui l'a produit (la sélection peut avoir changé depuis). */
+type RouteExchange = Exchange & { route: string };
+
+async function call(
+  route: string,
+  path: string,
+  accept: string,
+  signal: AbortSignal,
+): Promise<RouteExchange> {
+  const url = new URL(path, window.location.origin).href;
   const start = performance.now();
-  const response = await fetch(url, { signal });
+  const response = await fetch(url, { headers: { Accept: accept }, signal });
   const body = await response.text();
   return {
+    route,
     url,
+    accept,
     status: response.status,
     statusText: response.statusText,
     durationMs: performance.now() - start,
     contentType: response.headers.get("Content-Type") ?? "",
     body,
   };
+}
+
+/**
+ * Les Rendus qu'une Route propose : JSON et YAML selon les formats que la spec
+ * lui déclare, Humain si elle a un Rendu Humain. Tous, tant que la spec n'est pas chargée.
+ */
+function availableRendus(route: RouteInfo | undefined): Rendu[] {
+  if (!route) return [...rendus];
+  return rendus.filter((rendu) =>
+    rendu === "Humain"
+      ? humanRoutes.has(route.path)
+      : route.mediaTypes.includes(acceptFor[rendu]),
+  );
+}
+
+function parseJson(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
 }
 
 function prettify(exchange: Exchange): string {
@@ -52,11 +90,115 @@ function prettify(exchange: Exchange): string {
   }
 }
 
+/** L'origine du site, connue seulement dans le navigateur. */
+function useOrigin(): string {
+  const [origin, setOrigin] = useState("http://localhost");
+  useEffect(() => setOrigin(window.location.origin), []);
+  return origin;
+}
+
 export function ApiExplorer() {
   const [routes, setRoutes] = useState<RouteInfo[]>([]);
   const [selected, setSelected] = useState(defaultRoute);
-  const [exchange, setExchange] = useState<Exchange | null>(null);
+  const [values, setValues] = useState<ParameterValues>({});
+  // `null` tant que le Rendu mémorisé n'a pas été lu, pour n'appeler l'API qu'une fois.
+  const [rendu, setRendu] = useState<Rendu | null>(null);
+  const [exchange, setExchange] = useState<RouteExchange | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Une Route demandée dans l'URL ne se résout qu'une fois la spec chargée.
+  const [urlPending, setUrlPending] = useState(true);
+  // Comment reporter le prochain changement d'état dans l'historique du navigateur.
+  const historyMode = useRef<"push" | "replace" | null>(null);
+
+  const route = routes.find((candidate) => candidate.path === selected);
+  const origin = useOrigin();
+  // Le Rendu affiché : celui choisi, ou JSON si la Route ne le propose pas.
+  const options = availableRendus(route);
+  const shown: Rendu | null =
+    rendu && (options.includes(rendu) ? rendu : (options[0] ?? "JSON"));
+  // Avant le chargement de la spec, seule la Route par défaut (sans paramètre obligatoire) est appelée.
+  const path = route ? requestPath(route, values) : `${apiBasePath}${selected}`;
+
+  // L'URL prime sur le Rendu mémorisé.
+  useEffect(() => {
+    setRendu(
+      renduFromUrl(window.location.search) ?? readStoredRendu() ?? defaultRendu,
+    );
+    setUrlPending(hasRouteInUrl(window.location.search));
+  }, []);
+
+  /** Applique la vue décrite par l'URL ; une URL invalide ramène à la vue par défaut. */
+  const applyUrl = useCallback((knownRoutes: RouteInfo[]) => {
+    const view = viewFromUrl(window.location.search, knownRoutes);
+    setSelected(view?.route ?? defaultRoute);
+    setValues(view?.values ?? {});
+    const urlRendu = renduFromUrl(window.location.search);
+    if (urlRendu) setRendu(urlRendu);
+  }, []);
+
+  useEffect(() => {
+    if (!urlPending || routes.length === 0) return;
+    applyUrl(routes);
+    setUrlPending(false);
+  }, [urlPending, routes, applyUrl]);
+
+  // Précédent / Suivant : l'URL redevient la source de la vue.
+  useEffect(() => {
+    if (routes.length === 0) return;
+    const restore = (event: PopStateEvent) => {
+      applyUrl(routes);
+      // Le Rendu de l'entrée d'historique, sinon celui de l'URL (déjà appliqué).
+      const saved = (event.state as { rendu?: Rendu } | null)?.rendu;
+      if (saved) setRendu(saved);
+      else if (!renduFromUrl(window.location.search)) {
+        setRendu(readStoredRendu() ?? defaultRendu);
+      }
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [routes, applyUrl]);
+
+  // L'entrée d'historique de l'arrivée retient son Rendu, sans changer l'URL.
+  const arrivalRecorded = useRef(false);
+  useEffect(() => {
+    if (arrivalRecorded.current || !rendu || urlPending) return;
+    arrivalRecorded.current = true;
+    window.history.replaceState({ rendu }, "", window.location.href);
+  }, [rendu, urlPending]);
+
+  // Après une action du visiteur, l'URL suit la vue (lien partageable).
+  useEffect(() => {
+    const mode = historyMode.current;
+    if (!mode || !route || !rendu || !shown) return;
+    historyMode.current = null;
+    const url = urlFromView(route, values, shown);
+    if (mode === "push") window.history.pushState({ rendu }, "", url);
+    else window.history.replaceState({ rendu }, "", url);
+  }, [route, values, rendu, shown]);
+
+  function chooseRendu(next: Rendu) {
+    historyMode.current = "push";
+    setRendu(next);
+    storeRendu(next);
+    track("Rendu choisi", { rendu: next });
+  }
+
+  /** Sélectionne une Route, avec des valeurs de paramètres éventuelles (liens du Rendu Humain). */
+  const navigate = useCallback(
+    (nextPath: string, nextValues?: ParameterValues) => {
+      const nextRoute = routes.find((candidate) => candidate.path === nextPath);
+      historyMode.current = "push";
+      setSelected(nextPath);
+      track("Route consultée", { route: nextPath });
+      setValues(nextValues ?? (nextRoute ? initialValues(nextRoute) : {}));
+    },
+    [routes],
+  );
+
+  const changeValue = useCallback((name: string, value: string) => {
+    historyMode.current = "replace";
+    setValues((current) => ({ ...current, [name]: value }));
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,76 +211,77 @@ export function ApiExplorer() {
     return () => controller.abort();
   }, []);
 
-  const load = useCallback((path: string, signal: AbortSignal) => {
+  useEffect(() => {
+    if (!shown || urlPending) return;
+    const controller = new AbortController();
     setError(null);
-    call(path, signal)
+    call(selected, path, acceptFor[shown], controller.signal)
       .then(setExchange)
       .catch((reason: unknown) => {
-        if (!signal.aborted) setError(String(reason));
+        if (!controller.signal.aborted) setError(String(reason));
       });
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    load(selected, controller.signal);
     return () => controller.abort();
-  }, [selected, load]);
+  }, [selected, path, shown, urlPending]);
 
   return (
-    <div className="flex flex-1 flex-wrap gap-6 px-10 pt-2 pb-12">
-      <nav
-        aria-label="Routes"
-        className="flex max-w-[300px] flex-[1_1_240px] flex-col gap-1"
-      >
-        {routes.map((route) => {
-          const active = route.path === selected;
-          return (
-            <button
-              key={route.path}
-              type="button"
-              aria-current={active ? "page" : undefined}
-              onClick={() => setSelected(route.path)}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left ${
-                active ? "bg-accent text-white" : "text-ink hover:bg-neutral"
-              }`}
-            >
-              <span
-                className={`rounded-md px-1.5 py-[3px] font-mono text-[10px] font-medium ${
-                  active
-                    ? "bg-white text-accent"
-                    : "bg-neutral text-accent-hover"
-                }`}
-              >
-                {route.method}
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="font-mono text-[13px] font-medium">
-                  {route.path}
-                </span>
-                <span
-                  className={`text-xs ${active ? "text-accent-faint" : "text-muted"}`}
-                >
-                  {route.summary}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+    <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-12 sm:px-10 md:flex-row print:p-0">
+      <RouteNav
+        routes={routes}
+        selected={selected}
+        onSelect={(next) => navigate(next)}
+      />
 
       <main
+        id="apercu"
+        tabIndex={-1}
         aria-label="Aperçu"
-        className="flex min-w-0 flex-[999_1_560px] flex-col gap-4"
+        aria-busy={!exchange || exchange.url !== new URL(path, origin).href}
+        className="flex min-w-0 flex-1 flex-col gap-4 focus:outline-none"
       >
+        {/* Annonce chaque nouvelle réponse aux lecteurs d'écran. */}
+        <output className="sr-only">
+          {exchange
+            ? `Réponse ${exchange.status} ${exchange.statusText} de ${exchange.route}`
+            : ""}
+        </output>
         {error ? (
           <p role="alert" className="text-muted">
             L'appel a échoué : {error}
           </p>
         ) : null}
-        {exchange ? (
+        {/* Une réponse obtenue dans un autre format que le Rendu courant n'est pas affichée. */}
+        {exchange && shown && exchange.accept === acceptFor[shown] ? (
           <>
             <RequestBar exchange={exchange} />
-            <CodeView code={prettify(exchange)} />
+            {route ? (
+              <ParametersPanel
+                parameters={route.parameters}
+                values={values}
+                onChange={changeValue}
+              />
+            ) : null}
+            <div className="flex justify-end print:hidden">
+              <RenduSwitch
+                value={shown}
+                options={options}
+                onChange={chooseRendu}
+              />
+            </div>
+            {shown === "Humain" ? (
+              <HumanView
+                route={exchange.route}
+                status={exchange.status}
+                data={parseJson(exchange.body)}
+                raw={prettify(exchange)}
+                availableRoutes={routes.map((candidate) => candidate.path)}
+                navigate={navigate}
+              />
+            ) : (
+              <CodeView
+                code={prettify(exchange)}
+                lang={exchange.contentType.includes("yaml") ? "yaml" : "json"}
+              />
+            )}
           </>
         ) : (
           <p className="text-muted">Appel en cours…</p>

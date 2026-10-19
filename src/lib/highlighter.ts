@@ -13,6 +13,7 @@ export const codeTheme: ThemeRegistration = {
       scope: [
         "support.type.property-name",
         "punctuation.support.type.property-name",
+        "entity.name.tag.yaml",
       ],
       settings: { foreground: "#a9bdff" },
     },
@@ -29,7 +30,7 @@ export const codeTheme: ThemeRegistration = {
 
 let highlighter: Promise<HighlighterCore> | undefined;
 
-/** Coloriseur chargé à la demande, limité aux langages servis par l'API. */
+/** Coloriseur chargé à la demande, limité aux formats servis par l'API (JSON, YAML). */
 export function getHighlighter(): Promise<HighlighterCore> {
   highlighter ??= (async () => {
     const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] =
@@ -39,7 +40,7 @@ export function getHighlighter(): Promise<HighlighterCore> {
       ]);
     return createHighlighterCore({
       themes: [codeTheme],
-      langs: [import("shiki/langs/json.mjs")],
+      langs: [import("shiki/langs/json.mjs"), import("shiki/langs/yaml.mjs")],
       engine: createJavaScriptRegexEngine(),
     });
   })();

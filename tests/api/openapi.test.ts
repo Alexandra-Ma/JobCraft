@@ -15,9 +15,30 @@ describe("GET /api/v1/openapi.json", () => {
     expect(document.openapi).toBe("3.1.0");
   });
 
-  it("décrit la Route /profile", async () => {
+  it("décrit la Route /profile, ses deux formats et l'erreur 406", async () => {
     const document = await GET().json();
+    const operation = document.paths["/profile"].get;
 
-    expect(document.paths["/profile"].get.summary).toBe("Identité et accroche");
+    expect(operation.summary).toBe("Identité et accroche");
+    expect(Object.keys(operation.responses["200"].content)).toEqual([
+      "application/json",
+      "application/yaml",
+    ]);
+    expect(Object.keys(operation.responses["406"].content)).toEqual([
+      "application/problem+json",
+    ]);
+    expect(document.components.schemas.Problem).toBeDefined();
+  });
+
+  it("décrit les paramètres des Compétences", async () => {
+    const document = await GET().json();
+    const names = (path: string) =>
+      document.paths[path].get.parameters.map(
+        (parameter: { name: string; in: string }) =>
+          `${parameter.in}:${parameter.name}`,
+      );
+
+    expect(names("/skills")).toEqual(["query:lang", "query:category"]);
+    expect(names("/skills/{id}")).toEqual(["path:id", "query:lang"]);
   });
 });

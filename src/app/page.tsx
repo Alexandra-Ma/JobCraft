@@ -1,17 +1,37 @@
+import { Code } from "lucide-react";
 import { ApiExplorer } from "@/components/api-explorer";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { repositoryUrl } from "@/site";
 
 export default function Home() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-10">
+    // Contenu centré, à la largeur des maquettes : le fond, lui, couvre tout l'écran.
+    <div className="mx-auto flex min-h-dvh w-full max-w-360 flex-col">
+      <a
+        href="#apercu"
+        className="sr-only rounded-full bg-brand px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+      >
+        Aller à l'Aperçu
+      </a>
+      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-4 sm:px-10 print:hidden">
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="inline-flex size-8 items-center justify-center rounded-lg bg-accent font-mono text-[13px] font-medium text-white"
+            className="inline-flex size-8 items-center justify-center rounded-lg bg-brand font-mono text-[13px] font-medium text-white"
           >
             am
           </span>
           <span className="text-lg font-semibold">Alexandra Masvidal</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <a
+            href={repositoryUrl}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-surface px-3 text-sm font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] sm:px-[18px]"
+          >
+            <Code aria-hidden="true" size={16} strokeWidth={1.8} />
+            <span className="max-sm:sr-only">Voir le code</span>
+          </a>
+          <ThemeToggle />
         </div>
       </header>
       <ApiExplorer />

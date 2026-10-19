@@ -14,7 +14,11 @@ export const profileSchema = z
 
 export type Profile = z.infer<typeof profileSchema>;
 
-export function toProfile(corpus: Corpus, lang: Lang): Profile {
+export function getProfile(corpus: Corpus, query: { lang: Lang }): Profile {
+  return toProfile(corpus, query.lang);
+}
+
+function toProfile(corpus: Corpus, lang: Lang): Profile {
   const { profile } = corpus;
   return {
     name: profile.name,

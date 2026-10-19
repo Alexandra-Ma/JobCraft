@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
+import Script from "next/script";
+import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
 const schibsted = Schibsted_Grotesk({
@@ -14,6 +16,9 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
+/** Mesure d'audience sans cookie : chargée seulement si un site Umami est configuré. */
+const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+
 export const metadata: Metadata = {
   title: "Alexandra Masvidal — Développeuse frontend",
   description:
@@ -25,8 +30,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="fr"
       className={`${schibsted.variable} ${plexMono.variable} antialiased`}
+      // `data-theme` est posé par le script ci-dessous avant l'hydratation.
+      suppressHydrationWarning
     >
-      <body className="min-h-dvh font-sans">{children}</body>
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: script statique, sans donnée externe
+          dangerouslySetInnerHTML={{ __html: themeScript }}
+        />
+      </head>
+      <body className="min-h-dvh font-sans">
+        {children}
+        {umamiWebsiteId ? (
+          <Script
+            src="https://cloud.umami.is/script.js"
+            data-website-id={umamiWebsiteId}
+            data-domains="alexandra.mv-dev.com"
+            strategy="afterInteractive"
+          />
+        ) : null}
+      </body>
     </html>
   );
 }

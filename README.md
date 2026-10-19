@@ -4,7 +4,11 @@ Le CV et portfolio d'Alexandra Masvidal, développeuse frontend, présenté comm
 
 ```sh
 curl https://alexandra.mv-dev.com/api/v1/profile
+curl -H "Accept: application/yaml" https://alexandra.mv-dev.com/api/v1/profile
+curl "https://alexandra.mv-dev.com/api/v1/skills?category=language&lang=en"
 ```
+
+Les ressources sont servies en JSON (par défaut) ou en YAML selon l'en-tête `Accept` ; tout autre format renvoie une 406. Les erreurs suivent la RFC 9457 (`application/problem+json`).
 
 L'interface liste les Routes à gauche et affiche à droite l'Aperçu du vrai appel HTTP : commande `curl`, statut, durée, `Content-Type` et réponse.
 
@@ -33,6 +37,16 @@ Prérequis : Node 24 et corepack (`corepack enable`).
 pnpm install
 pnpm dev               # http://localhost:3000
 ```
+
+Variables d'environnement (voir `.env.example`) :
+
+| Variable | Rôle |
+|---|---|
+| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Identifiant du site dans Umami Cloud. Sans valeur, aucune mesure d'audience n'est chargée. |
+
+## Lien partageable
+
+L'état de l'explorateur est dans l'URL : `?route=/experiences&domain=tech&rendu=humain`. `route` est le chemin appelé sous `/api/v1`, suivi de ses paramètres de requête et du Rendu (`json`, `yaml`, `humain`).
 
 ## Vérifier
 

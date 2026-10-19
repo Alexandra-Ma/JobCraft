@@ -1,0 +1,187 @@
+"use client";
+
+import { Printer } from "lucide-react";
+import type { Resume } from "@/api/resources/resume";
+import { formatPeriod } from "@/lib/period";
+import { domainLabels } from "./experiences-view";
+import { StatusBadge } from "./projects-view";
+import { categoryLabels } from "./skills-view";
+
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4 print:gap-2">
+      <h2
+        id={id}
+        className="m-0 border-b border-line-soft pb-2 text-sm font-semibold tracking-[0.08em] text-accent uppercase print:text-black"
+      >
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** Tout le CV sur une page, pensé pour être lu à l'écran comme imprimé. */
+export function ResumeView({ resume }: { resume: Resume }) {
+  const { profile, contact } = resume;
+  const tech = resume.experiences.filter((e) => e.domain === "tech");
+  const before = resume.experiences.filter((e) => e.domain !== "tech");
+  const categories = Object.entries(categoryLabels)
+    .map(([category, label]) => ({
+      label,
+      skills: resume.skills.filter((skill) => skill.category === category),
+    }))
+    .filter((group) => group.skills.length > 0);
+
+  return (
+    <article className="flex flex-col gap-10 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 print:gap-6 print:rounded-none print:p-0 print:text-black print:shadow-none">
+      <div className="flex justify-end print:hidden">
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 font-semibold text-on-accent hover:bg-accent-hover"
+        >
+          <Printer aria-hidden="true" size={18} strokeWidth={1.8} />
+          Imprimer / enregistrer en PDF
+        </button>
+      </div>
+
+      <header className="flex flex-col gap-3">
+        <h1 className="m-0 text-4xl leading-none font-bold tracking-[-0.035em] sm:text-5xl print:text-4xl">
+          {profile.name}
+        </h1>
+        <p className="m-0 text-xl font-medium text-accent print:text-black">
+          {profile.title}
+        </p>
+        <p className="m-0 text-sm text-muted">
+          {profile.location} · {contact.email}
+          {contact.links.map((link) => (
+            <span key={link.id}>
+              {" · "}
+              <a href={link.url} className="text-muted">
+                {link.url.replace(/^https:\/\/(www\.)?/, "")}
+              </a>
+            </span>
+          ))}
+        </p>
+        <p className="m-0 max-w-[70ch] text-lg leading-relaxed text-body print:text-sm">
+          {profile.summary}
+        </p>
+      </header>
+
+      <Section id="resume-experiences" title="Expérience">
+        <ol className="m-0 flex list-none flex-col gap-6 p-0 print:gap-3">
+          {tech.map((experience) => (
+            <li key={experience.id} className="break-inside-avoid">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h3 className="m-0 text-lg font-semibold">
+                  {experience.title}
+                </h3>
+                <span className="text-sm text-muted">
+                  {formatPeriod(experience.period)}
+                </span>
+              </div>
+              <p className="m-0 text-sm text-muted">
+                {experience.employer.name} · {experience.employer.location}
+              </p>
+              <ul className="m-0 mt-2 flex list-disc flex-col gap-1 pl-5 leading-relaxed text-body marker:text-muted print:mt-1 print:gap-0 print:text-sm print:leading-snug">
+                {experience.missions.map((mission) => (
+                  <li key={mission}>{mission}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section id="resume-before" title="Avant le code">
+        <ul className="m-0 flex list-none flex-col gap-2 p-0 print:gap-1 print:text-sm">
+          {before.map((experience) => (
+            <li
+              key={experience.id}
+              className="flex flex-wrap items-baseline justify-between gap-x-4 break-inside-avoid"
+            >
+              <span>
+                <span className="font-semibold">{experience.title}</span>
+                <span className="text-sm text-muted">
+                  {" "}
+                  · {experience.employer.name} ·{" "}
+                  {domainLabels[experience.domain]}
+                </span>
+              </span>
+              <span className="text-sm text-muted">
+                {formatPeriod(experience.period)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="resume-skills" title="Compétences">
+        <dl className="m-0 grid gap-3 sm:grid-cols-[max-content_1fr] sm:gap-x-6 print:gap-1 print:text-sm">
+          {categories.map((group) => (
+            <div key={group.label} className="contents break-inside-avoid">
+              <dt className="font-semibold">{group.label}</dt>
+              <dd className="m-0 text-body">
+                {group.skills
+                  .map((skill) =>
+                    skill.level
+                      ? `${skill.label} (${skill.level})`
+                      : skill.label,
+                  )
+                  .join(", ")}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <Section id="resume-projects" title="Projets">
+        <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 print:grid-cols-2 print:gap-2">
+          {resume.projects.map((project) => (
+            <li
+              key={project.id}
+              className="flex flex-col gap-1.5 break-inside-avoid"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="m-0 text-base font-semibold">{project.title}</h3>
+                <StatusBadge status={project.status} />
+              </div>
+              <p className="m-0 text-sm leading-relaxed text-body">
+                {project.tagline}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="resume-education" title="Formation">
+        <ul className="m-0 flex list-none flex-col gap-2 p-0 print:gap-1 print:text-sm">
+          {resume.education.map((entry) => (
+            <li
+              key={entry.id}
+              className="flex flex-wrap items-baseline justify-between gap-x-4 break-inside-avoid"
+            >
+              <span>
+                <span className="font-semibold">{entry.title}</span>
+                <span className="text-sm text-muted">
+                  {" "}
+                  · {entry.school.name}, {entry.school.location}
+                </span>
+              </span>
+              <span className="text-sm text-muted">{entry.year}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </article>
+  );
+}
