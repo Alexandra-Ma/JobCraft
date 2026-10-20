@@ -55,3 +55,7 @@ cv_content.md
 # agents
 # .claude
 # .agents
+
+# évaluation de Gally : cache du modèle (~1 Go) et résultats
+/eval/gally/.profile/
+/eval/gally/results/

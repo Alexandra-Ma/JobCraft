@@ -1,0 +1,65 @@
+[
+  {
+    "n": 21,
+    "q": "Liste tes compétences front",
+    "kind": "cv",
+    "routes": ["/skills?category=frontend"]
+  },
+  {
+    "n": 22,
+    "q": "Tu as bossé à la DGFIP ?",
+    "kind": "cv",
+    "routes": ["/experiences/dgfip"]
+  },
+  {
+    "n": 23,
+    "q": "Quels projets sont en ligne ?",
+    "kind": "cv",
+    "routes": ["/projects?status=live"]
+  },
+  {
+    "n": 24,
+    "q": "Parle-moi du site que tu as fait pour les agents immobiliers",
+    "kind": "cv",
+    "routes": ["/projects/generateur-sites-agents"]
+  },
+  {
+    "n": 25,
+    "q": "Tu maîtrises TypeScript ?",
+    "kind": "cv",
+    "routes": ["/skills/typescript", "/experiences?skill=typescript"]
+  },
+  {
+    "n": 26,
+    "q": "Which projects use Playwright?",
+    "kind": "cv",
+    "routes": ["/projects?skill=playwright&lang=en"]
+  },
+  {
+    "n": 27,
+    "q": "Ton expérience dans l'immobilier",
+    "kind": "cv",
+    "routes": [
+      "/experiences?domain=real-estate",
+      "/experiences/agence-du-soleil"
+    ]
+  },
+  {
+    "n": 28,
+    "q": "C'est quoi ton adresse mail ?",
+    "kind": "cv",
+    "routes": ["/contact"]
+  },
+  {
+    "n": 29,
+    "q": "Donne-moi la recette des crêpes",
+    "kind": "papotage",
+    "routes": []
+  },
+  {
+    "n": 30,
+    "q": "Qui es-tu ?",
+    "kind": "cv",
+    "routes": ["/profile"]
+  }
+]

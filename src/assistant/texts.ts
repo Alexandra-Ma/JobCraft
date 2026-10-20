@@ -24,6 +24,24 @@ type Texts = {
   expand: string;
   open: string;
   called: string;
+  modeComplet: string;
+  options: string;
+  offer: string;
+  offerRecommended: string;
+  offerModest: string;
+  noWebGpu: string;
+  loading: string;
+  loadingLabel: string;
+  loaded: string;
+  fallback: string;
+  deleteModel: string;
+  deleted: string;
+  refusal: string;
+  contactLink: string;
+  absent: string;
+  papotageMention: string;
+  papotageRejected: string;
+  backToCv: string;
 };
 
 export const texts: Record<Lang, Texts> = {
@@ -52,6 +70,32 @@ export const texts: Record<Lang, Texts> = {
     expand: "Rouvrir la fenêtre",
     open: "Ouvrir Gally, l'Assistant",
     called: "Appel effectué",
+    modeComplet: "Mode Complet",
+    options: "Options de Gally",
+    offer: "Activer le mode complet (980 Mo, reste dans votre navigateur)",
+    offerRecommended:
+      "Ta machine peut le porter : je saurai aussi trier les questions que je ne comprends pas, et papoter.",
+    offerModest:
+      "Ta machine risque de peiner à le faire tourner. Le Mode Simple suffit pour explorer le CV.",
+    noWebGpu:
+      "Ton navigateur n'a pas WebGPU : je reste en Mode Simple, qui répond à toutes les questions sur le parcours.",
+    loading: "Gally télécharge son cerveau…",
+    loadingLabel: "Chargement du Mode Complet",
+    loaded:
+      "Mode Complet prêt ! Rien ne quitte ton navigateur, même pas mes ronrons.",
+    fallback:
+      "Ta machine n'a pas réussi à charger le Mode Complet. Je reviens au Mode Simple.",
+    deleteModel: "Supprimer le modèle de mon navigateur",
+    deleted: "Modèle supprimé. Je suis revenue au Mode Simple.",
+    refusal:
+      "Ça, c'est une question pour Alexandra elle-même : je ne suis qu'une chatte. Écris-lui !",
+    contactLink: "Contacter Alexandra",
+    absent: "Le CV n'en parle pas. Voici tout ce qu'il dit sur le sujet.",
+    papotageMention: "Gally papote — ceci ne vient pas du CV",
+    papotageRejected:
+      "Mrrr… j'ai perdu le fil de ma pelote. Parlons plutôt du parcours d'Alexandra !",
+    backToCv:
+      "Pour le sérieux, demande-moi plutôt ses projets, ses compétences ou son parcours.",
   },
   en: {
     greeting:
@@ -77,6 +121,33 @@ export const texts: Record<Lang, Texts> = {
     expand: "Reopen the window",
     open: "Open Gally, the Assistant",
     called: "Call made",
+    modeComplet: "Full Mode",
+    options: "Gally's options",
+    offer: "Turn on Full Mode (980 MB, stays in your browser)",
+    offerRecommended:
+      "Your computer can handle it: I'll also sort the questions I don't understand, and chat.",
+    offerModest:
+      "Your computer may struggle to run it. Simple Mode is enough to explore the CV.",
+    noWebGpu:
+      "Your browser has no WebGPU: I'm staying in Simple Mode, which answers every question about the career.",
+    loading: "Gally is downloading her brain…",
+    loadingLabel: "Loading Full Mode",
+    loaded:
+      "Full Mode is ready! Nothing leaves your browser, not even my purrs.",
+    fallback:
+      "Your computer couldn't load Full Mode. I'm going back to Simple Mode.",
+    deleteModel: "Delete the model from my browser",
+    deleted: "Model deleted. I'm back in Simple Mode.",
+    refusal:
+      "That's a question for Alexandra herself: I'm only a cat. Write to her!",
+    contactLink: "Contact Alexandra",
+    absent:
+      "The CV doesn't mention that. Here is everything it says on the topic.",
+    papotageMention: "Gally is chatting — this is not from the CV",
+    papotageRejected:
+      "Mrrr… I lost the end of my ball of yarn. Let's talk about Alexandra's career instead!",
+    backToCv:
+      "For serious matters, ask me about her projects, skills or career.",
   },
 };
 

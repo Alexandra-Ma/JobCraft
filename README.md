@@ -12,7 +12,7 @@ Les ressources sont servies en JSON (par défaut) ou en YAML selon l'en-tête `A
 
 L'interface liste les Routes à gauche et affiche à droite l'Aperçu du vrai appel HTTP : commande `curl`, statut, durée, `Content-Type` et réponse.
 
-En bas à droite, **Gally**, l'Assistant, répond aux questions en langage naturel (« Où as-tu utilisé React ? ») : elle traduit la question en appel d'une Route, fait naviguer l'Aperçu et surligne les Faits qui répondent. Tout ce qu'elle dit du parcours vient de l'API, mot pour mot ; le routage est fait par le code, sans modèle de langage (voir [ADR 0002](docs/adr/0002-assistant-code-d-abord-modele-local.md)).
+En bas à droite, **Gally**, l'Assistant, répond aux questions en langage naturel (« Où as-tu utilisé React ? ») : elle traduit la question en appel d'une Route, fait naviguer l'Aperçu et surligne les Faits qui répondent. Tout ce qu'elle dit du parcours vient de l'API, mot pour mot ; le routage est fait par le code, sans modèle de langage (voir [ADR 0002](docs/adr/0002-assistant-code-d-abord-modele-local.md)). Sur une machine équipée de WebGPU, le visiteur peut activer le **Mode Complet** : un petit modèle (Qwen3-1.7B, 980 Mo) tourne dans son navigateur, et rien ne le quitte. Il trie les questions que le code ne sait pas router (refus poli ou papotage de chatte, signalé comme ne venant pas du CV). Son évaluation avec le vrai modèle se relance avec `pnpm eval:gally` (hors CI, voir `eval/gally/run.mjs`).
 
 ## Stack
 
