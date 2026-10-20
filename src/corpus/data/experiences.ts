@@ -6,7 +6,7 @@ export const experiences: CorpusInput["experiences"] = [
   {
     id: "elloha",
     title: fr("Développeuse web et mobile frontend"),
-    employer: { name: "Elloha", location: "Perpignan" },
+    employer: { name: "elloha", location: "Perpignan" },
     period: { start: "2025-03" },
     domain: "tech",
     missions: [

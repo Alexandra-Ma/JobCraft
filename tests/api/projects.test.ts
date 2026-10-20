@@ -67,11 +67,11 @@ describe("GET /api/v1/projects/{id}", () => {
     const body = await response.json();
     assertConformsToSpec("/projects/{id}", 200, "application/json", body);
     expect(body).toMatchObject({
-      title: "Refonte du SaaS Elloha",
+      title: "Refonte du SaaS elloha",
       status: "live",
       setting: {
         type: "experience",
-        experience: { id: "elloha", employer: "Elloha" },
+        experience: { id: "elloha", employer: "elloha" },
       },
       previous: { id: "ce-site", title: "Ce site" },
       next: {
@@ -129,7 +129,7 @@ describe("Compétences et Projets", () => {
 
     expect((await response.json()).projects).toEqual([
       { id: "ce-site", title: "Ce site" },
-      { id: "refonte-saas-elloha", title: "Refonte du SaaS Elloha" },
+      { id: "refonte-saas-elloha", title: "Refonte du SaaS elloha" },
     ]);
   });
 });

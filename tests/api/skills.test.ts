@@ -122,7 +122,7 @@ describe("GET /api/v1/skills/{id}", () => {
       {
         id: "elloha",
         title: "Développeuse web et mobile frontend",
-        employer: "Elloha",
+        employer: "elloha",
       },
       {
         id: "gdd-keller-williams",

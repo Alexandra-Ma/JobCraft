@@ -14,10 +14,10 @@ test("un Projet s'ouvre depuis la liste, en étude de cas", async ({ page }) => 
   await expect(article.getByRole("heading", { level: 2 })).toHaveCount(4);
   await expect(article).toContainText("Livré, non déployé");
 
-  await article.getByRole("button", { name: "Refonte du SaaS Elloha" }).click();
+  await article.getByRole("button", { name: "Refonte du SaaS elloha" }).click();
 
   await expect(
-    article.getByRole("heading", { level: 1, name: "Refonte du SaaS Elloha" }),
+    article.getByRole("heading", { level: 1, name: "Refonte du SaaS elloha" }),
   ).toBeVisible();
   await expect(article).toContainText("En ligne");
   await expect(article).toContainText("Contenu provisoire");
@@ -60,10 +60,10 @@ test("on passe d'un Projet au suivant, puis à son Expérience", async ({
     .getByRole("button", { name: /Suivant/ })
     .click();
   await expect(
-    article.getByRole("heading", { level: 1, name: "Refonte du SaaS Elloha" }),
+    article.getByRole("heading", { level: 1, name: "Refonte du SaaS elloha" }),
   ).toBeVisible();
 
-  await article.getByRole("button", { name: "Elloha", exact: true }).click();
+  await article.getByRole("button", { name: "elloha", exact: true }).click();
   await expect(
     article.getByRole("heading", {
       level: 1,
