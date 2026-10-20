@@ -50,10 +50,13 @@ function DraftBadge({ draft }: { draft?: boolean }) {
 function Screenshot({
   screenshot,
   sizes,
+  eager = false,
   className = "",
 }: {
   screenshot: Project["screenshots"][number];
   sizes: string;
+  /** Visible dès l'arrivée : chargée tout de suite, en priorité (LCP). */
+  eager?: boolean;
   className?: string;
 }) {
   return (
@@ -63,6 +66,8 @@ function Screenshot({
       width={1200}
       height={750}
       sizes={sizes}
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : "auto"}
       unoptimized={screenshot.url.endsWith(".svg")}
       className={`h-auto w-full rounded-2xl bg-neutral object-cover ${className}`}
     />
@@ -87,7 +92,7 @@ export function ProjectsView({
         </p>
       ) : (
         <ul className="m-0 grid list-none gap-5 p-0 lg:grid-cols-2">
-          {list.data.map((project) => (
+          {list.data.map((project, index) => (
             <li
               key={project.id}
               className="flex flex-col gap-4 rounded-[20px] bg-page p-5"
@@ -96,6 +101,9 @@ export function ProjectsView({
                 <Screenshot
                   screenshot={project.screenshots[0]}
                   sizes="(min-width: 1024px) 40vw, 90vw"
+                  // Les deux premières cartes, côte à côte sur grand écran.
+                  eager={index < 2}
+                  className="aspect-3/2 object-top"
                 />
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
@@ -124,9 +132,11 @@ export function ProjectsView({
 function ZoomableScreenshot({
   screenshot,
   sizes,
+  eager = false,
 }: {
   screenshot: Project["screenshots"][number];
   sizes: string;
+  eager?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -138,7 +148,7 @@ function ZoomableScreenshot({
         onClick={() => dialog.current?.showModal()}
         className="group relative block w-full cursor-zoom-in"
       >
-        <Screenshot screenshot={screenshot} sizes={sizes} />
+        <Screenshot screenshot={screenshot} sizes={sizes} eager={eager} />
         <Maximize2
           aria-hidden="true"
           size={26}
@@ -300,6 +310,7 @@ export function ProjectView({
         <ZoomableScreenshot
           screenshot={cover}
           sizes="(min-width: 1024px) 60vw, 90vw"
+          eager
         />
       ) : null}
 

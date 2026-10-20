@@ -106,7 +106,12 @@ function useOrigin(): string {
   return origin;
 }
 
-export function ApiExplorer() {
+export function ApiExplorer({
+  dataVersion,
+}: {
+  /** Change quand le Corpus change, en développement : l'Aperçu rappelle alors l'API. */
+  dataVersion?: string;
+}) {
   const [routes, setRoutes] = useState<RouteInfo[]>([]);
   const [selected, setSelected] = useState(defaultRoute);
   const [values, setValues] = useState<ParameterValues>({});
@@ -281,6 +286,7 @@ export function ApiExplorer() {
     return () => controller.abort();
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` relance l'appel quand le Corpus change
   useEffect(() => {
     if (!shown || urlPending) return;
     const controller = new AbortController();
@@ -291,7 +297,7 @@ export function ApiExplorer() {
         if (!controller.signal.aborted) setError(String(reason));
       });
     return () => controller.abort();
-  }, [selected, path, shown, urlPending]);
+  }, [selected, path, shown, urlPending, dataVersion]);
 
   return (
     <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-12 sm:px-10 md:flex-row print:p-0">

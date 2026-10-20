@@ -76,7 +76,7 @@ describe("GET /api/v1/projects/{id}", () => {
       previous: { id: "ce-site", title: "Ce site" },
       next: {
         id: "generateur-sites-agents",
-        title: "Générateur de sites pour agents immobiliers",
+        title: "Générateur de sites pour agents immobiliers KW",
       },
     });
   });

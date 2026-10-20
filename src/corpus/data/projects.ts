@@ -91,7 +91,7 @@ export const projects: CorpusInput["projects"] = [
   {
     id: "refonte-saas-elloha",
     title: fr("Refonte du SaaS elloha"),
-    tagline: todo("ce que la refonte change pour les utilisateurs d'elloha"),
+    tagline: fr("Un Saas avec des milliers d'utilisateurs modernisé et évolutif qui embarque des nouvelles features et un accompagnement plus adapté, dopé à l'IA."),
     status: "live",
     period: { start: "2025-03" },
     role: fr("Développeuse frontend"),
@@ -136,32 +136,75 @@ export const projects: CorpusInput["projects"] = [
         },
       },
     ],
-    result: todo("résultat concret, sans chiffre inventé"),
+    result: fr(
+      "Refonte livrée et en production. La migration de plusieurs milliers d'hébergeurs de l'ancienne plateforme vers la nouvelle est en cours. Les partenaires publics du tourisme, en France comme à l'étranger (notamment en Belgique), ont salué la nouvelle version.",
+    ),
     screenshots: [
-      placeholderScreenshot("écran principal de la nouvelle plateforme"),
+      screenshot("elloha.png", { fr: "Ecran de réservation interne" }),
+      screenshot("elloha1.png", { fr: "Moteur de réservation externe et site personnalisé" }),
+      screenshot("elloha2.png", { fr: "Panning et canaux de vente" }),
     ],
     links: [
-      { kind: "page", label: "elloha.com", url: "https://www.elloha.com" },
+      { kind: "page", label: "landing page", url: "https://elloha.com" },
+      { kind: "page", label: "Ecran d'authentification", url: "https://admin.elloha.com" },
     ],
     draft: true,
   },
   {
     id: "generateur-sites-agents",
-    title: fr("Générateur de sites pour agents immobiliers"),
-    tagline: todo("ce que le générateur permettait aux agents"),
+    title: fr("Générateur de sites pour agents immobiliers KW"),
+    tagline: fr(
+      "Branché sur la solution métier de KW, un nouvel agent obtenait en trois clics, avec ses identifiants habituels, un site vitrine personnalisable et bien référencé, avec tous ses biens à vendre.",
+    ),
     status: "delivered",
-    role: todo("ton rôle en quelques mots"),
+    role: fr("Développeuse fullstack : API Symfony et application Next.js"),
+    team: fr("3 à 4 développeurs"),
     setting: { experience: "gdd-keller-williams" },
-    context: todo("le besoin des agents et de GDD"),
-    contribution: todo("ce que tu as conçu et développé"),
-    skills: ["nextjs", "react"],
+    context: fr(
+      "Les agents de la franchise Keller Williams gèrent leur activité dans une solution métier fournie par le réseau : leurs informations, leurs mandats, les photos et descriptions de leurs biens, leurs clients. Il leur manquait un site vitrine. Un nouveau commercial indépendant devait pouvoir être visible en ligne dès son arrivée, sans compétence technique et sans coût en plus de sa franchise. Les agences avaient besoin du même outil.",
+    ),
+    contribution: fr(
+      "Au sein d'une équipe de 3 à 4 développeurs, j'ai participé à la création d'une API Symfony avec une base MongoDB, branchée sur celle de la solution métier, et d'une application Next.js qui servait à la fois le backoffice et les sites publics, le tout sous Docker avec Traefik. Nous avons aussi développé un backoffice interne pour suivre les demandes des agents et les statistiques du service : nombre de sites créés, nombre de biens en publicité. Depuis son backoffice, l'agent personnalisait son site (bannières, titres des sections, couleurs, présentation de l'agence), y ajoutait des widgets et des outils de suivi, et choisissait de partager ou non ses offres. Les sites comprenaient des pages imposées (accueil, recherche de biens, à propos, agence, estimateur), un formulaire de contact présenté comme un chatbot sur toutes les pages, et des fonctionnalités payantes comme le blog.",
+    ),
+    skills: [
+      "nextjs",
+      "react",
+      "symfony",
+      "rest-api",
+      "mongodb",
+      "docker",
+      "traefik",
+      "seo",
+    ],
     challenges: [
       {
-        title: todo("défi technique"),
-        body: todo("le problème, l'option retenue et pourquoi"),
+        title: fr("Plus de 3 000 sites, une seule application"),
+        body: fr(
+          "Chaque agent et chaque agence avait son propre site, mais tous tournaient sur la même application Next.js. L'agent choisissait un sous-domaine ou son propre nom de domaine. Traefik et les certificats wildcard aiguillaient chaque domaine vers l'application, qui affichait le site, la personnalisation et les biens de l'agent concerné. Ajouter un agent ne demandait donc aucun déploiement.",
+        ),
+      },
+      {
+        title: fr("Un backoffice sans nouveau mot de passe"),
+        body: fr(
+          "Les pages authentifiées de l'application utilisaient la route d'authentification de la solution métier de Keller Williams : l'agent se connectait avec ses identifiants habituels. Aucun compte à créer, aucun mot de passe de plus à retenir : zéro friction pour des commerciaux qui ne sont pas des techniciens.",
+        ),
+      },
+      {
+        title: fr("Le partage des offres entre agents"),
+        body: fr(
+          "Chaque agent décidait depuis le backoffice de partager ou non ses offres. S'il acceptait, son site affichait aussi les biens de tous les agents ayant fait le même choix. Un nouveau commercial disposait ainsi d'un site riche en annonces dès le premier jour, ce qui renforçait aussi le référencement de tous les sites.",
+        ),
+      },
+      {
+        title: fr("Un estimateur gratuit en forme de chat"),
+        body: fr(
+          "Sur chaque site, le visiteur pouvait faire estimer gratuitement son bien en répondant aux questions d'un chat. L'estimation croisait plusieurs sources : des API privées payantes comme Casafari et des données publiques. C'était un outil fiable pour le visiteur et une source de contacts vendeurs pour l'agent.",
+        ),
       },
     ],
-    result: todo("ce qui a été livré, et pourquoi il n'est plus en ligne"),
+    result: fr(
+      "Plus de 3 000 sites d'agents, plus ceux des agences, ont tourné sur la même application. Un nouveau commercial avait son site en ligne, référencé et rempli de biens en trois clics, compris dans ses frais de franchise. C'était un avantage que n'offraient pas les réseaux concurrents.",
+    ),
     screenshots: [
       placeholderScreenshot("un site généré, sur données fictives"),
     ],
@@ -171,22 +214,53 @@ export const projects: CorpusInput["projects"] = [
   {
     id: "suivi-maraudes",
     title: fr("Application de suivi des maraudes"),
-    tagline: todo("ce que l'application apportait aux bénévoles"),
+    tagline: fr(
+      "Les accompagnants d'une association saisissent sur leur téléphone, pendant la tournée, les personnes rencontrées et l'aide apportée, puis en assurent un vrai suivi, là où des fichiers Excel ne le permettaient pas.",
+    ),
     status: "delivered",
-    role: todo("ton rôle en quelques mots"),
+    role: fr("Conception et développement de bout en bout"),
     setting: { label: { fr: "Bénévolat", en: "Volunteering" } },
-    context: todo("l'association, son besoin"),
-    contribution: todo("ce que tu as conçu et développé"),
-    skills: [],
+    context: fr(
+      "Une amie qui travaille dans le milieu associatif suivait les maraudes et l'accueil de son association dans des fichiers Excel : les personnes rencontrées, l'aide apportée (soins, nourriture, vêtements) et l'accompagnement administratif (aides au logement, droits sociaux). Remplir un tableur sur un téléphone pendant une tournée est pénible, et un tableur ne permet ni de retrouver une personne d'un passage à l'autre, ni de suivre l'avancement d'une démarche.",
+    ),
+    contribution: fr(
+      "J'ai conçu et développé une application complète : une interface Next.js, une API Node.js / Express et une base PostgreSQL. Elle couvre la saisie des maraudes et de l'accueil, l'enregistrement des personnes rencontrées, le décompte des prestations délivrées et le suivi des démarches, avec une saisie pensée pour le téléphone, sur le terrain et depuis un bureau.",
+    ),
+    skills: ["nextjs", "react", "nodejs", "express", "postgresql", "rest-api"],
     challenges: [
       {
-        title: todo("défi technique ou de sensibilité des données"),
-        body: todo("le problème, l'option retenue et pourquoi"),
+        title: fr("Suivre une personne qui ne donne pas son nom"),
+        body: fr(
+          "Les personnes rencontrées en maraude, souvent désorientées ou inquiètes, ne donnent pas toujours leur nom, ou pas en entier. Presque toutes les informations sont donc facultatives. Pour retrouver quelqu'un malgré tout, chaque maraude fige sa date et enregistre les accompagnants présents, un champ de remarque permet de décrire la personne, et les suivis sont rattachés à ces passages. Quand une personne se présente à l'accueil en disant avoir reçu une aide tel jour, on la retrouve dans la liste des personnes rencontrées ce jour-là, et un vrai suivi peut commencer.",
+        ),
+      },
+      {
+        title: fr("Une saisie pensée pour le terrain"),
+        body: fr(
+          "Les accompagnants saisissent pendant la tournée, debout, sur leur téléphone. L'interface remplace la grille d'un tableur par un parcours de saisie simple, adapté au mobile.",
+        ),
+      },
+      {
+        title: fr("Un suivi des démarches, étape par étape"),
+        body: fr(
+          "Chaque prestation est classée (médical, social, logement, juridique) et chaque mesure a un état : en cours, terminée, refusée… Chaque changement d'état s'accompagne d'un commentaire. L'équipe sait ainsi où en est chaque démarche et pourquoi, ce que les fichiers Excel ne permettaient pas.",
+        ),
+      },
+      {
+        title: fr("Ne pas tout tracer, et anonymiser les statistiques"),
+        body: fr(
+          "Les données concernent des personnes vulnérables. Nous avons choisi de ne pas tout enregistrer, et les statistiques sont entièrement anonymisées : elles montrent l'état du terrain sans jamais pouvoir fournir d'arguments à des discours discriminants ou racistes.",
+        ),
       },
     ],
-    result: todo("livrée au client, qui y a finalement renoncé"),
-    screenshots: [placeholderScreenshot("l'application, sur données fictives")],
-    links: [],
+    result: todo("livrée au client, qui n'a pas encore finalisé et validé la production"),
+    screenshots: [
+      screenshot("vigies.png", { fr: "Dashboard" }),
+      screenshot("vigies1.png", { fr: "Gestion du suivi d'une personne" }),
+      screenshot("vigies2.png", { fr: "Liste des maraudes" }),
+      screenshot("vigies3.png", { fr: "Maraude en cours - saisie d'une personne" }),
+    ],
+    links: [{ kind: "page", label: "Ecran d'authentification", url: "https://vigies.mv-dev.fr/" }],
     draft: true,
   },
 ];

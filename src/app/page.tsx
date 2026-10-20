@@ -1,7 +1,22 @@
 import { Code } from "lucide-react";
 import { ApiExplorer } from "@/components/api-explorer";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { corpus } from "@/corpus";
 import { repositoryUrl } from "@/site";
+
+/**
+ * En développement, une empreinte du Corpus : la modifier re-rend cette page,
+ * et l'Aperçu rappelle l'API pour afficher les nouvelles données sans recharger.
+ */
+function corpusVersion(): string | undefined {
+  if (process.env.NODE_ENV !== "development") return undefined;
+  const text = JSON.stringify(corpus);
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = (hash * 31 + text.charCodeAt(i)) | 0;
+  }
+  return hash.toString(36);
+}
 
 export default function Home() {
   return (
@@ -34,7 +49,7 @@ export default function Home() {
           <ThemeToggle />
         </div>
       </header>
-      <ApiExplorer />
+      <ApiExplorer dataVersion={corpusVersion()} />
     </div>
   );
 }
