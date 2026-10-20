@@ -51,6 +51,12 @@ export const experienceDomains = [
   "industry",
 ] as const;
 
+/** Une image sous /public, avec son texte alternatif. */
+export const imageSchema = z.object({
+  src: z.string().startsWith("/"),
+  alt: localizedSchema,
+});
+
 export const experienceEntrySchema = z
   .object({
     id: idSchema,
@@ -58,8 +64,8 @@ export const experienceEntrySchema = z
     employer: z.object({
       name: z.string().min(1),
       location: z.string().min(1),
-      /** Chemin du logo sous /public ; un monogramme le remplace en attendant. */
-      logo: z.string().startsWith("/").optional(),
+      /** Icône de l'employeur ; un monogramme la remplace en attendant. */
+      icon: imageSchema.optional(),
     }),
     /** Fin absente : l'Expérience est en cours. */
     period: z.object({ start: monthSchema, end: monthSchema.optional() }),
@@ -80,7 +86,8 @@ export const educationEntrySchema = z.object({
   school: z.object({
     name: z.string().min(1),
     location: z.string().min(1),
-    logo: z.string().startsWith("/").optional(),
+    /** Logo de l'école ; un monogramme le remplace en attendant. */
+    logo: imageSchema.optional(),
   }),
   year: z.number().int().min(1990).max(2100),
 });
@@ -123,12 +130,7 @@ export const projectEntrySchema = z
       z.object({ title: localizedSchema, body: localizedSchema }),
     ),
     result: localizedSchema,
-    screenshots: z.array(
-      z.object({
-        src: z.string().startsWith("/"),
-        alt: localizedSchema,
-      }),
-    ),
+    screenshots: z.array(imageSchema),
     links: z.array(
       z.object({
         kind: z.enum(["site", "code", "page"]),
@@ -207,6 +209,7 @@ export const corpusSchema = z
   });
 
 export type Localized = z.infer<typeof localizedSchema>;
+export type CorpusImage = z.infer<typeof imageSchema>;
 export type SkillCategory = (typeof skillCategories)[number];
 export type ExperienceDomain = (typeof experienceDomains)[number];
 export type ProjectStatus = (typeof projectStatuses)[number];

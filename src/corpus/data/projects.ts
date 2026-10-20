@@ -1,27 +1,15 @@
 import { repositoryUrl } from "@/site";
-import type { CorpusInput } from "../schema";
-
-type Project = CorpusInput["projects"][number];
-
-const fr = (text: string) => ({ fr: text });
+import type { CorpusInput, Localized } from "../schema";
+import { fr, image, placeholderImage } from "./helpers";
 
 /** Texte à écrire par Alexandra : affiché tel quel, entre crochets. */
 const todo = (hint: string) => fr(`[À rédiger : ${hint}]`);
 
-const placeholderScreenshot = (
-  what: string,
-): Project["screenshots"][number] => ({
-  src: "/images/projects/placeholder.svg",
-  alt: fr(`Capture à venir : ${what}`),
-});
+const placeholderScreenshot = (what: string) =>
+  placeholderImage(`Capture à venir : ${what}`);
 
-const screenshot = (
-  filename: string,
-  what: { fr: string; en?: string },
-): Project["screenshots"][number] => ({
-  src: `/images/projects/${filename}`,
-  alt: what,
-});
+const screenshot = (filename: string, what: Localized) =>
+  image(`projects/${filename}`, what);
 
 export const projects: CorpusInput["projects"] = [
   {
@@ -156,7 +144,7 @@ export const projects: CorpusInput["projects"] = [
     tagline: fr(
       "Branché sur la solution métier de KW, un nouvel agent obtenait en trois clics, avec ses identifiants habituels, un site vitrine personnalisable et bien référencé, avec tous ses biens à vendre.",
     ),
-    status: "delivered",
+    status: "live",
     role: fr("Développeuse fullstack : API Symfony et application Next.js"),
     team: fr("3 à 4 développeurs"),
     setting: { experience: "gdd-keller-williams" },
@@ -209,7 +197,7 @@ export const projects: CorpusInput["projects"] = [
       placeholderScreenshot("un site généré, sur données fictives"),
     ],
     links: [],
-    draft: true,
+    draft: undefined,
   },
   {
     id: "suivi-maraudes",

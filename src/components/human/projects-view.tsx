@@ -95,7 +95,7 @@ export function ProjectsView({
           {list.data.map((project, index) => (
             <li
               key={project.id}
-              className="flex flex-col gap-4 rounded-[20px] bg-page p-5"
+              className="group relative flex flex-col gap-4 rounded-[20px] bg-page p-5 transition-shadow hover:shadow-[0_0_0_1px_var(--line)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent motion-reduce:transition-none"
             >
               {project.screenshots[0] ? (
                 <Screenshot
@@ -114,7 +114,8 @@ export function ProjectsView({
                 <button
                   type="button"
                   onClick={() => onOpen(project.id)}
-                  className="cursor-pointer text-left hover:text-accent"
+                  // Sa zone cliquable, étirée, couvre toute la carte.
+                  className="cursor-pointer text-left group-hover:text-accent after:absolute after:inset-0 after:rounded-[20px] focus-visible:outline-none!"
                 >
                   {project.title}
                 </button>

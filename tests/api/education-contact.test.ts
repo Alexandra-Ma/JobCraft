@@ -17,7 +17,14 @@ describe("GET /api/v1/education", () => {
         {
           id: "titre-pro-developpeur-web",
           title: "Titre professionnel Développeur web et mobile",
-          school: { name: "L'IDEM", location: "Le Soler" },
+          school: {
+            name: "L'IDEM",
+            location: "Le Soler",
+            logo: {
+              url: "/images/education/idem.png",
+              alt: "Logo de L'IDEM",
+            },
+          },
           year: 2022,
         },
         {
@@ -26,6 +33,10 @@ describe("GET /api/v1/education", () => {
           school: {
             name: "Université Toulouse Capitole",
             location: "Toulouse",
+            logo: {
+              url: "/images/education/ut1.png",
+              alt: "Logo de l'Université Toulouse Capitole",
+            },
           },
           year: 2013,
         },

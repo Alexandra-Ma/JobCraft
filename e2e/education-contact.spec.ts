@@ -20,7 +20,9 @@ test("la Formation liste les diplômes, du plus récent au plus ancien", async (
   ]);
   await expect(article).toContainText("L'IDEM · Le Soler");
   await expect(
-    article.getByRole("img", { name: "Logo Université Toulouse Capitole" }),
+    article.getByRole("img", {
+      name: "Logo de l'Université Toulouse Capitole",
+    }),
   ).toBeVisible();
 });
 

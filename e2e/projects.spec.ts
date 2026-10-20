@@ -14,7 +14,12 @@ test("un Projet s'ouvre depuis la liste, en étude de cas", async ({ page }) => 
   await expect(article.getByRole("heading", { level: 2 })).toHaveCount(4);
   await expect(article).toContainText("Livré, non déployé");
 
-  await article.getByRole("button", { name: "Refonte du SaaS elloha" }).click();
+  // Toute la carte ouvre le Projet, pas seulement son titre.
+  await article
+    .getByRole("listitem")
+    .filter({ hasText: "Refonte du SaaS elloha" })
+    .getByText("En ligne")
+    .click({ force: true });
 
   await expect(
     article.getByRole("heading", { level: 1, name: "Refonte du SaaS elloha" }),
@@ -33,8 +38,8 @@ test("un Projet s'ouvre depuis la liste, en étude de cas", async ({ page }) => 
     ).toBeVisible();
   }
   await expect(
-    article.getByRole("link", { name: /elloha\.com/ }),
-  ).toHaveAttribute("href", "https://www.elloha.com");
+    article.getByRole("link", { name: "landing page" }),
+  ).toHaveAttribute("href", "https://elloha.com");
 });
 
 test("une capture s'agrandit dans une boîte de dialogue", async ({ page }) => {

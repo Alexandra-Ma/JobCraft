@@ -16,19 +16,19 @@ export function EducationView({ list }: { list: EducationList }) {
             }`}
           >
             {entry.school.logo ? (
-              // biome-ignore lint/performance/noImgElement: logos fournis en SVG, sans optimisation utile
+              // biome-ignore lint/performance/noImgElement: petit logo affiché à taille fixe, sans optimisation utile
               <img
-                src={entry.school.logo}
-                alt={`Logo ${entry.school.name}`}
+                src={entry.school.logo.url}
+                alt={entry.school.logo.alt}
                 width={44}
                 height={44}
-                className="size-11 shrink-0 rounded-xl bg-white object-contain p-1.5"
+                className="size-11 shrink-0 self-start rounded-xl bg-white object-contain p-1.5 shadow-[0_0_0_1px_var(--line)]"
               />
             ) : (
               <span
                 role="img"
                 aria-label={`Logo ${entry.school.name}`}
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface text-sm font-bold text-ink shadow-[0_0_0_1px_var(--line)]"
+                className="inline-flex size-11 shrink-0 items-center self-start justify-center rounded-xl bg-surface text-sm font-bold text-ink shadow-[0_0_0_1px_var(--line)]"
               >
                 {monogram(entry.school.name)}
               </span>

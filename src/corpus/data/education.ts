@@ -1,4 +1,5 @@
 import type { CorpusInput } from "../schema";
+import { fr, image } from "./helpers";
 
 export const education: CorpusInput["education"] = [
   {
@@ -7,7 +8,11 @@ export const education: CorpusInput["education"] = [
       fr: "Titre professionnel Développeur web et mobile",
       en: "Professional certification, Web and mobile developer",
     },
-    school: { name: "L'IDEM", location: "Le Soler" },
+    school: {
+      name: "L'IDEM",
+      location: "Le Soler",
+      logo: image("education/idem.png", fr("Logo de L'IDEM")),
+    },
     year: 2022,
   },
   {
@@ -16,7 +21,14 @@ export const education: CorpusInput["education"] = [
       fr: "Master de droit européen, international et comparé",
       en: "Master's degree in European, international and comparative law",
     },
-    school: { name: "Université Toulouse Capitole", location: "Toulouse" },
+    school: {
+      name: "Université Toulouse Capitole",
+      location: "Toulouse",
+      logo: image(
+        "education/ut1.png",
+        fr("Logo de l'Université Toulouse Capitole"),
+      ),
+    },
     year: 2013,
   },
 ];

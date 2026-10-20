@@ -18,7 +18,10 @@ export const experienceSchema = z
     employer: z.object({
       name: z.string(),
       location: z.string(),
-      logo: z.string().optional(),
+      icon: z
+        .object({ url: z.string(), alt: z.string() })
+        .optional()
+        .meta({ description: "Icône de l'employeur, quand elle est fournie." }),
     }),
     period: z.object({
       start: z.string().meta({ description: "Mois de début (AAAA-MM)." }),
@@ -84,7 +87,18 @@ function toExperience(corpus: Corpus, entry: Entry, lang: Lang): Experience {
   return {
     id: entry.id,
     title: localize(entry.title, lang),
-    employer: entry.employer,
+    employer: {
+      name: entry.employer.name,
+      location: entry.employer.location,
+      ...(entry.employer.icon
+        ? {
+            icon: {
+              url: entry.employer.icon.src,
+              alt: localize(entry.employer.icon.alt, lang),
+            },
+          }
+        : {}),
+    },
     period: { start: entry.period.start, end: entry.period.end ?? null },
     domain: entry.domain,
     ...(entry.context ? { context: localize(entry.context, lang) } : {}),

@@ -10,7 +10,10 @@ export const educationSchema = z
     school: z.object({
       name: z.string(),
       location: z.string(),
-      logo: z.string().optional(),
+      logo: z
+        .object({ url: z.string(), alt: z.string() })
+        .optional()
+        .meta({ description: "Logo de l'école, quand il est fourni." }),
     }),
     year: z.number().int(),
   })
@@ -36,7 +39,18 @@ export function listEducation(
     .map((entry) => ({
       id: entry.id,
       title: localize(entry.title, query.lang),
-      school: entry.school,
+      school: {
+        name: entry.school.name,
+        location: entry.school.location,
+        ...(entry.school.logo
+          ? {
+              logo: {
+                url: entry.school.logo.src,
+                alt: localize(entry.school.logo.alt, query.lang),
+              },
+            }
+          : {}),
+      },
       year: entry.year,
     }));
   return { meta: { ...query, count: data.length }, data };

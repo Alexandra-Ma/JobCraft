@@ -19,6 +19,7 @@ export const domainLabels: Record<Experience["domain"], string> = {
   industry: "Industrie",
 };
 
+/** L'icône de l'employeur, à défaut ses initiales. */
 export function EmployerLogo({
   employer,
   size = 44,
@@ -26,21 +27,22 @@ export function EmployerLogo({
   employer: Experience["employer"];
   size?: number;
 }) {
-  return employer.logo ? (
-    // biome-ignore lint/performance/noImgElement: logos fournis en SVG, sans optimisation utile
+  return employer.icon ? (
+    // biome-ignore lint/performance/noImgElement: petite icône affichée à taille fixe, sans optimisation utile
     <img
-      src={employer.logo}
-      alt={`Logo ${employer.name}`}
+      src={employer.icon.url}
+      alt={employer.icon.alt}
       width={size}
       height={size}
-      className="shrink-0 rounded-xl bg-white object-contain p-1.5"
+      style={{ width: size, height: size }}
+      className="shrink-0 self-start rounded-xl bg-white object-contain p-1.5 shadow-[0_0_0_1px_var(--line)]"
     />
   ) : (
     <span
       role="img"
       aria-label={`Logo ${employer.name}`}
       style={{ width: size, height: size }}
-      className="inline-flex shrink-0 items-center justify-center rounded-xl bg-surface text-sm font-bold text-ink shadow-[0_0_0_1px_var(--line)]"
+      className="inline-flex shrink-0 items-center justify-center self-start rounded-xl bg-surface text-sm font-bold text-ink shadow-[0_0_0_1px_var(--line)]"
     >
       {monogram(employer.name)}
     </span>
@@ -114,35 +116,42 @@ function DetailedItem({
   );
 }
 
-function CondensedItem({
-  experience,
+function ExperienceSection({
+  id,
+  title,
+  experiences,
   onOpen,
+  onOpenSkill,
 }: {
-  experience: Experience;
+  id: string;
+  title: string;
+  experiences: Experience[];
   onOpen: OpenExperience;
+  onOpenSkill: OpenSkill;
 }) {
+  if (experiences.length === 0) return null;
   return (
-    <li>
-      <button
-        type="button"
-        onClick={() => onOpen(experience.id)}
-        className="flex w-full cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 text-left hover:bg-page"
-      >
-        <span className="font-semibold">{experience.title}</span>
-        <span className="text-sm text-muted">
-          {experience.employer.name} · {formatPeriod(experience.period)}
-        </span>
-        <span className="ml-auto rounded-full bg-neutral px-2 py-0.5 text-xs text-badge-ink">
-          {domainLabels[experience.domain]}
-        </span>
-      </button>
-    </li>
+    <section aria-labelledby={id} className="flex flex-col gap-4">
+      <h2 id={id} className="m-0 text-xl font-bold">
+        {title}
+      </h2>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {experiences.map((experience) => (
+          <DetailedItem
+            key={experience.id}
+            experience={experience}
+            onOpen={onOpen}
+            onOpenSkill={onOpenSkill}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
 
 /**
- * Le parcours tech en détail, le parcours antérieur condensé.
- * Quand un domaine est demandé explicitement, tout est détaillé.
+ * Le parcours tech, puis le parcours antérieur, dans deux sections.
+ * Quand un domaine est demandé explicitement, une seule section le présente.
  */
 export function ExperiencesView({
   list,
@@ -154,10 +163,10 @@ export function ExperiencesView({
   onOpenSkill: OpenSkill;
 }) {
   const explicit = Boolean(list.meta.domain);
-  const detailed = list.data.filter(
+  const main = list.data.filter(
     (experience) => explicit || experience.domain === "tech",
   );
-  const condensed = list.data.filter(
+  const before = list.data.filter(
     (experience) => !explicit && experience.domain !== "tech",
   );
 
@@ -167,48 +176,24 @@ export function ExperiencesView({
         Parcours
       </h1>
 
-      {detailed.length > 0 ? (
-        <section
-          aria-labelledby="experiences-detailed"
-          className="flex flex-col gap-4"
-        >
-          <h2 id="experiences-detailed" className="m-0 text-xl font-bold">
-            {explicit && list.meta.domain
-              ? domainLabels[list.meta.domain]
-              : "Développement"}
-          </h2>
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {detailed.map((experience) => (
-              <DetailedItem
-                key={experience.id}
-                experience={experience}
-                onOpen={onOpen}
-                onOpenSkill={onOpenSkill}
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {condensed.length > 0 ? (
-        <section
-          aria-labelledby="experiences-condensed"
-          className="flex flex-col gap-3"
-        >
-          <h2 id="experiences-condensed" className="m-0 text-xl font-bold">
-            Avant le code
-          </h2>
-          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-            {condensed.map((experience) => (
-              <CondensedItem
-                key={experience.id}
-                experience={experience}
-                onOpen={onOpen}
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <ExperienceSection
+        id="experiences-main"
+        title={
+          explicit && list.meta.domain
+            ? domainLabels[list.meta.domain]
+            : "Développement"
+        }
+        experiences={main}
+        onOpen={onOpen}
+        onOpenSkill={onOpenSkill}
+      />
+      <ExperienceSection
+        id="experiences-before"
+        title="Avant le code"
+        experiences={before}
+        onOpen={onOpen}
+        onOpenSkill={onOpenSkill}
+      />
 
       {list.data.length === 0 ? (
         <p className="m-0 text-muted">

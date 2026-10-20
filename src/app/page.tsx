@@ -1,4 +1,5 @@
 import { Code } from "lucide-react";
+import Image from "next/image";
 import { ApiExplorer } from "@/components/api-explorer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { corpus } from "@/corpus";
@@ -30,12 +31,15 @@ export default function Home() {
       </a>
       <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-4 sm:px-10 print:hidden">
         <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="inline-flex size-8 items-center justify-center rounded-lg bg-brand font-mono text-[13px] font-medium text-white"
-          >
-            am
-          </span>
+          {/* Décorative : le nom suit juste à côté. */}
+          <Image
+            src={corpus.profile.photo.src}
+            alt=""
+            width={32}
+            height={32}
+            preload
+            className="size-8 rounded-full bg-neutral object-cover"
+          />
           <span className="text-lg font-semibold">Alexandra Masvidal</span>
         </div>
         <div className="flex items-center gap-2">

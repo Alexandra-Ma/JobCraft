@@ -9,21 +9,21 @@ async function openExperiences(page: Page) {
   return page.getByRole("main", { name: "Aperçu" }).getByRole("article");
 }
 
-test("le parcours tech est détaillé, le parcours antérieur condensé", async ({
+test("le parcours tech, puis le parcours antérieur, tous deux détaillés", async ({
   page,
 }) => {
   const article = await openExperiences(page);
 
-  const detailed = article.getByRole("region", { name: "Développement" });
-  const condensed = article.getByRole("region", { name: "Avant le code" });
-  await expect(detailed.getByRole("heading", { level: 3 })).toHaveCount(3);
-  await expect(detailed).toContainText("mars 2025 – aujourd'hui");
-  await expect(detailed).toContainText("Mise en place des tests E2E", {
+  const tech = article.getByRole("region", { name: "Développement" });
+  const before = article.getByRole("region", { name: "Avant le code" });
+  await expect(tech.getByRole("heading", { level: 3 })).toHaveCount(3);
+  await expect(tech).toContainText("mars 2025 – aujourd'hui");
+  await expect(tech).toContainText("Mise en place des tests E2E", {
     ignoreCase: true,
   });
-  await expect(condensed.getByRole("listitem")).toHaveCount(5);
-  await expect(condensed).toContainText("Agent de production agroalimentaire");
-  await expect(condensed).not.toContainText("tablettes de chocolat");
+  await expect(before.getByRole("heading", { level: 3 })).toHaveCount(5);
+  await expect(before).toContainText("Agent de production agroalimentaire");
+  await expect(before).toContainText("tablettes de chocolat");
 });
 
 test("un domaine demandé explicitement est détaillé", async ({ page }) => {

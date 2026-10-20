@@ -6,7 +6,7 @@ export const profile: CorpusInput["profile"] = {
   location: "Perpignan",
   photo: {
     // Photo factice, à remplacer par la vraie.
-    src: "/images/profile-placeholder.svg",
+    src: "/images/profile/alex.png",
     alt: { fr: "Portrait d'Alexandra Masvidal" },
   },
   summary: {
