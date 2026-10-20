@@ -4,6 +4,7 @@ import { ArrowUpRight, Copy, Mail } from "lucide-react";
 import { useState } from "react";
 import { siGitlab } from "simple-icons";
 import type { Contact } from "@/api/resources/contact";
+import { Fait } from "./fait";
 
 const linkIcons: Record<string, string> = { gitlab: siGitlab.path };
 
@@ -22,9 +23,13 @@ export function ContactView({ contact }: { contact: Contact }) {
         <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px]">
           Me contacter
         </h1>
-        <p className="m-0 font-mono text-lg break-all text-accent sm:text-2xl">
+        <Fait
+          id="contact/email"
+          as="p"
+          className="m-0 font-mono text-lg break-all text-accent sm:text-2xl"
+        >
           {contact.email}
-        </p>
+        </Fait>
       </div>
 
       <div className="flex flex-wrap gap-3">

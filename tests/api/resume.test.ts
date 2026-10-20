@@ -60,7 +60,7 @@ describe("GET /api/v1/resume.json", () => {
       url: "https://alexandra.mv-dev.com",
     });
     expect(body.work[0]).toMatchObject({
-      name: "Elloha",
+      name: "elloha",
       startDate: "2025-03",
     });
     expect(body.work[0].endDate).toBeUndefined();

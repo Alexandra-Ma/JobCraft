@@ -105,6 +105,93 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * Gally : la planche est en cases de 54 px, affichée ×2. L'état choisit la ligne (`--row`)
+ * et le nombre d'images (`--frames`) ; l'animation parcourt la ligne de gauche à droite.
+ */
+.gally-sprite {
+  position: absolute;
+  inset: 0;
+  background-image: url("/gally/gally.png");
+  background-size: 540px 756px;
+  background-repeat: no-repeat;
+  background-position: 0 calc(var(--row) * -108px);
+  image-rendering: pixelated;
+  animation: gally-frames calc(var(--frames) * var(--frame-ms))
+    steps(var(--frames)) infinite;
+}
+
+@keyframes gally-frames {
+  to {
+    background-position-x: calc(var(--frames) * -108px);
+  }
+}
+
+.gally-glyph {
+  position: absolute;
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-weight: 500;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.gally-z {
+  top: 18px;
+  left: 62px;
+  font-size: 16px;
+  animation: gally-z 2.4s ease-in-out infinite;
+}
+
+@keyframes gally-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 8px) scale(0.8);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -14px) scale(1.2);
+  }
+}
+
+.gally-question {
+  top: 36px;
+  left: 76px;
+  font-size: 20px;
+  animation: gally-question 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes gally-question {
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+/*
+ * Un Fait mis en avant par Gally : un contour (une forme, pas seulement une couleur),
+ * un fond teinté, y compris sur ses boutons, et un bref halo.
+ */
+.fait-surligne {
+  border-radius: 0.75rem;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  animation: fait-halo 1.2s ease-out 2;
+}
+
+.fait-surligne,
+.fait-surligne > button {
+  background-color: var(--accent-soft);
+}
+
+@keyframes fait-halo {
+  from {
+    outline-offset: 6px;
+    outline-color: transparent;
+  }
+}
+
 /* Impression : toujours en clair, sur fond blanc, sans l'interface de l'explorateur. */
 @media print {
   :root,
@@ -136,6 +223,11 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Gally reste sur la première image de son état ; les « z » et « ? » disparaissent. */
+  .gally-glyph {
+    display: none;
   }
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: fin de la préférence de mouvement réduit */

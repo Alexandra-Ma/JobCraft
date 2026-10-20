@@ -12,7 +12,8 @@ _Avoid_: base de connaissances, contenu, données, CV
 
 **Fait**:
 Une unité atomique du Corpus — une mission, une technologie, une date, un résultat —
-identifiable individuellement et donc citable.
+identifiable individuellement par l'identifiant de son entité et son chemin dans celle-ci
+(`elloha/missions/2`), donc citable et surlignable.
 _Avoid_: entrée, item, élément, chunk
 
 **Expérience**:
@@ -47,3 +48,31 @@ La façon dont l'Aperçu présente une réponse. Il en existe trois : **JSON** e
 destinés aux développeurs, et **Humain**, mis en forme et illustré pour un lecteur
 non technique.
 _Avoid_: format, vue, mode
+
+**Assistant**:
+La fonction qui répond aux questions des visiteurs en pilotant l'API : il traduit la
+question en appel d'une Route, fait naviguer l'Aperçu et surligne les Faits qui
+répondent. Tout ce qu'il dit du parcours vient du Corpus, mot pour mot.
+_Avoid_: bot, chatbot, IA, agent
+
+**Gally**:
+La forme de l'Assistant : une chatte rousse en pixel art, en bas de l'écran. On en
+parle au féminin.
+_Avoid_: mascotte, avatar
+
+**Mode Simple** / **Mode Complet**:
+Les deux façons dont l'Assistant fonctionne. En Mode Simple, le code seul route les
+questions, partout et sans rien télécharger. Le Mode Complet ajoute un modèle de langage
+local, que le visiteur choisit de télécharger, pour trier les questions que le code ne
+sait pas router et pour le Papotage. À ne pas confondre avec un Rendu.
+_Avoid_: léger/lourd, hors ligne/IA
+
+**Lexique**:
+Les entités du Corpus (Compétences, employeurs, Projets, domaines) que l'Assistant sait
+repérer dans une question, construites à partir des réponses de l'API.
+_Avoid_: dictionnaire, index, NER
+
+**Papotage**:
+La réponse libre de Gally à une question sans rapport avec Alexandra. Elle ne parle
+jamais du parcours et elle est signalée comme ne venant pas du CV.
+_Avoid_: chat, conversation, réponse IA

@@ -1,4 +1,5 @@
 import type { Skill, SkillDetail, SkillList } from "@/api/resources/skills";
+import { Fait } from "./fait";
 import { SkillBadge } from "./skill-icons";
 
 export const categoryLabels: Record<Skill["category"], string> = {
@@ -147,7 +148,11 @@ export function SkillView({
         {skill.experiences.length > 0 ? (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {skill.experiences.map((experience) => (
-              <li key={experience.id}>
+              <Fait
+                key={experience.id}
+                as="li"
+                id={`${skill.id}/experiences/${experience.id}`}
+              >
                 <button
                   type="button"
                   onClick={() => onOpenExperience(experience.id)}
@@ -158,7 +163,7 @@ export function SkillView({
                     {experience.employer}
                   </span>
                 </button>
-              </li>
+              </Fait>
             ))}
           </ul>
         ) : (
@@ -172,7 +177,11 @@ export function SkillView({
             className="m-0 flex list-none flex-col gap-1 p-0"
           >
             {skill.projects.map((project) => (
-              <li key={project.id}>
+              <Fait
+                key={project.id}
+                as="li"
+                id={`${skill.id}/projects/${project.id}`}
+              >
                 <button
                   type="button"
                   onClick={() => onOpenProject(project.id)}
@@ -181,7 +190,7 @@ export function SkillView({
                   <span className="font-semibold">{project.title}</span>
                   <span className="text-sm text-muted">Projet</span>
                 </button>
-              </li>
+              </Fait>
             ))}
           </ul>
         ) : null}

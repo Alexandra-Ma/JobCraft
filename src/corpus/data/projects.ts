@@ -15,22 +15,31 @@ const placeholderScreenshot = (
   alt: fr(`Capture à venir : ${what}`),
 });
 
+const screenshot = (
+  filename: string,
+  what: { fr: string; en?: string },
+): Project["screenshots"][number] => ({
+  src: `/images/projects/${filename}`,
+  alt: what,
+});
+
 export const projects: CorpusInput["projects"] = [
   {
     id: "ce-site",
     title: { fr: "Ce site", en: "This site" },
-    tagline: fr(
-      "Un CV présenté comme une API documentée, dont chaque Route est réellement appelable.",
-    ),
+    tagline: {
+      fr: "Un CV présenté comme une API documentée, sur lequel chaque Route est réellement appelable.",
+      en: "A resume presented as a documented API, in which each route can actually be called.",
+    },
     status: "in-progress",
     period: { start: "2026-10" },
     role: fr("Conception et développement"),
     setting: { label: { fr: "Projet personnel", en: "Personal project" } },
     context: fr(
-      "Un CV PDF raconte un savoir-faire sans le montrer. Ce site expose le parcours d'Alexandra sous forme d'API, lisible aussi bien par un développeur que par un recruteur.",
+      "Refaire mon CV avec mon portfolio de façon ludique, tout en montrant ma créativité et mon savoir faire",
     ),
     contribution: fr(
-      "Conception de l'API et de son contrat OpenAPI, de l'interface façon documentation d'API et des trois Rendus (JSON, YAML, Humain) ; tests et intégration continue.",
+      "Conception de l'API et de son contrat OpenAPI, de l'interface façon documentation d'API et des trois Rendus (JSON, YAML, Humain) ; implémentation d'un chatbot 'Gally' avec un LLM embarqué dans le navigateur ; tests et intégration continue.",
     ),
     skills: [
       "nextjs",
@@ -63,38 +72,68 @@ export const projects: CorpusInput["projects"] = [
           "Les Rendus JSON et YAML servent les développeurs ; le Rendu Humain met la même réponse en forme pour les recruteurs.",
         ),
       },
+      {
+        title: fr("Un assistant IA dans le navigateur"),
+        body: fr(
+          "Gally facilite la navigation pour répondre aux questions sur mon CV, avec son petit caractère !",
+        ),
+      },
     ],
-    result: todo("résultat après la mise en ligne"),
-    screenshots: [placeholderScreenshot("l'Aperçu du Profil en Rendu Humain")],
+    result: fr(
+      "Cette magnifique application qui vous résume mon parcours et mes projets.",
+    ),
+    screenshots: [
+      screenshot("alex-api.png", { fr: "l'Aperçu du Profil en Rendu Humain" }),
+    ],
     links: [{ kind: "code", label: "Code source", url: repositoryUrl }],
     draft: true,
   },
   {
     id: "refonte-saas-elloha",
-    title: fr("Refonte du SaaS Elloha"),
-    tagline: todo("ce que la refonte change pour les utilisateurs d'Elloha"),
+    title: fr("Refonte du SaaS elloha"),
+    tagline: todo("ce que la refonte change pour les utilisateurs d'elloha"),
     status: "live",
     period: { start: "2025-03" },
     role: fr("Développeuse frontend"),
-    team: todo("taille et composition de l'équipe"),
+    team: { fr: "10 développeurs" },
     setting: { experience: "elloha" },
-    context: todo("ce qui existait, pourquoi la refonte, pour qui"),
-    contribution: todo(
-      "écrans, composants et décisions dont tu étais responsable, avec qui",
-    ),
+    context: {
+      fr: "Refonte du monolithe .NET en un ensemble de projets avec des API .NET et des applications clientes Next.js et React.js plus modernes, avec de nouvelles fonctionnalités, de meilleures performances, et l'intégration croissante de l'IA pour les hébergeurs.",
+    },
+    contribution: {
+      fr: "Intégration des écrans du backoffice en Next.js et du moteur de réservation externe en React.js, participation à l'élaboration des nouvelles features et rédaction de leurs spécifications en relation avec l'équipe produit (ajout de suppléments) ",
+    },
     skills: ["nextjs", "react", "typescript", "playwright", "vitest"],
     challenges: [
       {
-        title: todo("défi technique"),
-        body: todo("le problème, l'option retenue et pourquoi"),
+        title: { fr: "Un moteur de réservation léger, intégrable partout" },
+        body: {
+          fr: "Le moteur s'intègre en widget sur les sites des hébergeurs comme sur ceux qu'ils créent depuis le backoffice. Sans besoin de référencement, il devait surtout être rapide et sans friction, là où l'ancien était lent et peu clair. J'en ai posé toute l'architecture en React (routage, contextes, hooks), pensée pour rester simple à faire évoluer.",
+        },
       },
       {
-        title: todo("défi produit ou métier"),
-        body: todo("comment le besoin métier a orienté la solution"),
+        title: { fr: "La recherche multichambre" },
+        body: {
+          fr: "Un séjour du 12 au 26 octobre pour 8 personnes dans 3 chambres : il faut répartir les voyageurs dans chaque chambre choisie, calculer le prix par personne ou par combinaison selon l'hébergement, et suivre le stock des chambres et options mises au panier tel que l'API le renvoie. J'ai isolé cette logique dans un contexte dédié au panier, avec ses hooks, et dans des services de calcul des montants et des disponibilités : le parcours reste clair pour le voyageur.",
+        },
       },
       {
-        title: todo("défi de qualité"),
-        body: todo("tests, revue, documentation"),
+        title: fr("L'enchaînement des paiements"),
+        body: fr(
+          "Le moteur encaisse par carte via Stripe, PayZen, Payzone et Paybox, mais aussi par ANCV et carte cadeau. L'assurance annulation n'est pas payée à l'hébergeur mais à elloha, qui la propose pour tous ses prestataires : le voyageur enchaîne donc deux paiements. Après chaque paiement réussi, il faut traiter le retour du prestataire de paiement, interroger l'API pour vérifier l'état de la réservation et afficher le paiement suivant. J'ai centralisé ces états dans un contexte dédié, avec ses hooks, qui tient le voyageur informé en temps réel.",
+        ),
+      },
+      {
+        title: fr("Un moteur de réservation express pour les activités"),
+        body: fr(
+          "Pour les prestataires qui vendent des activités, le moteur de réservation du backoffice était trop contraignant : un client à renseigner obligatoirement, et aucun encaissement possible quand le plan tarifaire imposait un prépaiement par lien de paiement. J'ai intégré, d'après les maquettes, un moteur express : vente anonyme sans saisie de client, encaissement direct, pavé façon calculatrice pour tablette et téléphone, et liste des arrivées sur la même page, sans navigation.",
+        ),
+      },
+      {
+        title: { fr: "Un socle outillé et documenté" },
+        body: {
+          fr: "Tests, CI, automatisations et documentation font partie de l'application dès sa structure. Des skills Claude Code s'appuient sur la documentation générée pour que chaque développeur fasse évoluer le moteur de la même manière.",
+        },
       },
     ],
     result: todo("résultat concret, sans chiffre inventé"),

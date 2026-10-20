@@ -9,6 +9,7 @@ import type {
   ProjectList,
 } from "@/api/resources/projects";
 import { formatPeriod } from "@/lib/period";
+import { Fait } from "./fait";
 import { NeighbourNav, useNeighbourNavigation } from "./neighbour-nav";
 
 type Open = (id: string) => void;
@@ -214,7 +215,7 @@ export function ProjectView({
     project.period
       ? { term: "Période", value: formatPeriod(project.period) }
       : null,
-    { term: "Mon rôle", value: project.role },
+    { term: "Mon rôle", value: project.role, fact: `${project.id}/role` },
     project.team ? { term: "Équipe", value: project.team } : null,
   ].filter((fact) => fact !== null);
 
@@ -247,10 +248,13 @@ export function ProjectView({
         </p>
         <dl className="m-0 grid gap-4 rounded-2xl bg-page p-5 sm:grid-cols-2 lg:grid-cols-4">
           {facts.map((fact) => (
-            <div key={fact.term}>
+            <Fait
+              key={fact.term}
+              id={fact.fact ?? `${project.id}/${fact.term}`}
+            >
               <dt className="text-sm text-muted">{fact.term}</dt>
               <dd className="m-0 mt-1 font-medium">{fact.value}</dd>
-            </div>
+            </Fait>
           ))}
           <div>
             <dt className="text-sm text-muted">Cadre</dt>
@@ -312,9 +316,13 @@ export function ProjectView({
           <h2 id="project-contribution" className="m-0 mb-3 text-xl font-bold">
             Mon rôle
           </h2>
-          <p className="m-0 text-lg leading-relaxed text-body">
+          <Fait
+            id={`${project.id}/contribution`}
+            as="p"
+            className="m-0 text-lg leading-relaxed text-body"
+          >
             {project.contribution}
-          </p>
+          </Fait>
         </section>
       </div>
 

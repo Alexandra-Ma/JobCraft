@@ -12,6 +12,8 @@ Les ressources sont servies en JSON (par défaut) ou en YAML selon l'en-tête `A
 
 L'interface liste les Routes à gauche et affiche à droite l'Aperçu du vrai appel HTTP : commande `curl`, statut, durée, `Content-Type` et réponse.
 
+En bas à droite, **Gally**, l'Assistant, répond aux questions en langage naturel (« Où as-tu utilisé React ? ») : elle traduit la question en appel d'une Route, fait naviguer l'Aperçu et surligne les Faits qui répondent. Tout ce qu'elle dit du parcours vient de l'API, mot pour mot ; le routage est fait par le code, sans modèle de langage (voir [ADR 0002](docs/adr/0002-assistant-code-d-abord-modele-local.md)).
+
 ## Stack
 
 Next.js 16 (App Router, route handlers) · TypeScript strict · Zod (schéma du Corpus) · zod-to-openapi (spec OpenAPI 3.1 générée) · Tailwind CSS 4 · Shiki · Biome · Vitest · Playwright.
