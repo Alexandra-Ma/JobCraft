@@ -79,7 +79,9 @@ export const projects: CorpusInput["projects"] = [
   {
     id: "refonte-saas-elloha",
     title: fr("Refonte du SaaS elloha"),
-    tagline: fr("Un Saas avec des milliers d'utilisateurs modernisé et évolutif qui embarque des nouvelles features et un accompagnement plus adapté, dopé à l'IA."),
+    tagline: fr(
+      "Un Saas avec des milliers d'utilisateurs modernisé et évolutif qui embarque des nouvelles features et un accompagnement plus adapté, dopé à l'IA.",
+    ),
     status: "live",
     period: { start: "2025-03" },
     role: fr("Développeuse frontend"),
@@ -129,12 +131,18 @@ export const projects: CorpusInput["projects"] = [
     ),
     screenshots: [
       screenshot("elloha.png", { fr: "Ecran de réservation interne" }),
-      screenshot("elloha1.png", { fr: "Moteur de réservation externe et site personnalisé" }),
+      screenshot("elloha1.png", {
+        fr: "Moteur de réservation externe et site personnalisé",
+      }),
       screenshot("elloha2.png", { fr: "Panning et canaux de vente" }),
     ],
     links: [
       { kind: "page", label: "landing page", url: "https://elloha.com" },
-      { kind: "page", label: "Ecran d'authentification", url: "https://admin.elloha.com" },
+      {
+        kind: "page",
+        label: "Ecran d'authentification",
+        url: "https://admin.elloha.com",
+      },
     ],
     draft: true,
   },
@@ -241,14 +249,24 @@ export const projects: CorpusInput["projects"] = [
         ),
       },
     ],
-    result: todo("livrée au client, qui n'a pas encore finalisé et validé la production"),
+    result: todo(
+      "livrée au client, qui n'a pas encore finalisé et validé la production",
+    ),
     screenshots: [
       screenshot("vigies.png", { fr: "Dashboard" }),
       screenshot("vigies1.png", { fr: "Gestion du suivi d'une personne" }),
       screenshot("vigies2.png", { fr: "Liste des maraudes" }),
-      screenshot("vigies3.png", { fr: "Maraude en cours - saisie d'une personne" }),
+      screenshot("vigies3.png", {
+        fr: "Maraude en cours - saisie d'une personne",
+      }),
     ],
-    links: [{ kind: "page", label: "Ecran d'authentification", url: "https://vigies.mv-dev.fr/" }],
+    links: [
+      {
+        kind: "page",
+        label: "Ecran d'authentification",
+        url: "https://vigies.mv-dev.fr/",
+      },
+    ],
     draft: true,
   },
 ];

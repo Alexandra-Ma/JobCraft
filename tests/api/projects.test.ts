@@ -33,12 +33,12 @@ describe("GET /api/v1/projects", () => {
   });
 
   it("filtre par statut", async () => {
-    const body = await list("?status=delivered");
+    const body = await list("?status=live");
 
-    expect(body.meta).toMatchObject({ status: "delivered", count: 2 });
+    expect(body.meta).toMatchObject({ status: "live", count: 2 });
     expect(body.data.map((project) => project.id)).toEqual([
+      "refonte-saas-elloha",
       "generateur-sites-agents",
-      "suivi-maraudes",
     ]);
   });
 

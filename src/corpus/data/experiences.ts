@@ -5,7 +5,11 @@ export const experiences: CorpusInput["experiences"] = [
   {
     id: "elloha",
     title: fr("Développeuse web et mobile frontend"),
-    employer: { name: "elloha", location: "Perpignan", icon: image("employers/elloha.png", fr("logo elloha")) },
+    employer: {
+      name: "elloha",
+      location: "Perpignan",
+      icon: image("employers/elloha.png", fr("logo elloha")),
+    },
     period: { start: "2025-03" },
     domain: "tech",
     missions: [
@@ -37,7 +41,11 @@ export const experiences: CorpusInput["experiences"] = [
   {
     id: "gdd-keller-williams",
     title: fr("Développeuse web fullstack et mobile"),
-    employer: { name: "GDD – Keller Williams", location: "Perpignan", icon: image("employers/kw.png", fr("logo keller williams")) },
+    employer: {
+      name: "GDD – Keller Williams",
+      location: "Perpignan",
+      icon: image("employers/kw.png", fr("logo keller williams")),
+    },
     period: { start: "2023-02", end: "2025-02" },
     domain: "tech",
     missions: [
@@ -70,7 +78,11 @@ export const experiences: CorpusInput["experiences"] = [
   {
     id: "pret-a-tourner",
     title: fr("Développeuse web frontend (stage)"),
-    employer: { name: "Prêt à Tourner", location: "Le Soler", icon: image("employers/pat.jpg", fr("logo Prêt-à-Tourner")) },
+    employer: {
+      name: "Prêt à Tourner",
+      location: "Le Soler",
+      icon: image("employers/pat.jpg", fr("logo Prêt-à-Tourner")),
+    },
     period: { start: "2022-09", end: "2022-11" },
     domain: "tech",
     missions: [
@@ -88,7 +100,7 @@ export const experiences: CorpusInput["experiences"] = [
     employer: {
       name: "Agence du Soleil / Société Catalane de Gestion",
       location: "Perpignan, Saint-Cyprien, Canet, Le Barcarès",
-      icon: image("employers/ads.jpg", fr("logo Agence du Soleil"))
+      icon: image("employers/ads.jpg", fr("logo Agence du Soleil")),
     },
     period: { start: "2017-06", end: "2021-07" },
     domain: "real-estate",
@@ -108,7 +120,11 @@ export const experiences: CorpusInput["experiences"] = [
   {
     id: "media-wave-store",
     title: fr("Assistante administrative et service clientèle"),
-    employer: { name: "Media Wave Store", location: "Perpignan", icon: image("employers/mws.png", fr("logo Media Wave Store")) },
+    employer: {
+      name: "Media Wave Store",
+      location: "Perpignan",
+      icon: image("employers/mws.png", fr("logo Media Wave Store")),
+    },
     period: { start: "2016-07", end: "2017-05" },
     domain: "retail",
     context: fr("Dans une entreprise italienne de e-commerce."),
@@ -127,7 +143,11 @@ export const experiences: CorpusInput["experiences"] = [
     title: fr(
       "Auxiliaire administrative et juridique au service de la publicité foncière",
     ),
-    employer: { name: "DGFIP", location: "Perpignan", icon: image("employers/dgfip.png", fr("logo DGFIP")) },
+    employer: {
+      name: "DGFIP",
+      location: "Perpignan",
+      icon: image("employers/dgfip.png", fr("logo DGFIP")),
+    },
     period: { start: "2015-08", end: "2015-08" },
     domain: "legal",
     missions: [
@@ -142,7 +162,11 @@ export const experiences: CorpusInput["experiences"] = [
     title: fr(
       "Assistante administrative au Pôle local pour l'insertion et l'emploi",
     ),
-    employer: { name: "Communauté Urbaine Toulouse Métropole", location: "Toulouse", icon: image("employers/cutm.jpg", fr("logo Toulouse Métropole")) },
+    employer: {
+      name: "Communauté Urbaine Toulouse Métropole",
+      location: "Toulouse",
+      icon: image("employers/cutm.jpg", fr("logo Toulouse Métropole")),
+    },
     period: { start: "2013-05", end: "2014-02" },
     domain: "admin",
     missions: [
