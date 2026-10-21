@@ -27,6 +27,8 @@ import { Gally } from "./gally/gally";
 import { HighlightContext } from "./human/fait";
 import { HumanView, humanRoutes } from "./human/human-view";
 import { ParametersPanel } from "./parameters-panel";
+import { PortfolioBanner } from "./portfolio/portfolio-banner";
+import { PortfolioNav } from "./portfolio/portfolio-nav";
 import { type Rendu, RenduSwitch, rendus } from "./rendu-switch";
 import { type Exchange, RequestBar } from "./request-bar";
 import { RouteNav } from "./route-nav";
@@ -337,20 +339,46 @@ export function ApiExplorer({
     return () => controller.abort();
   }, [selected, path, shown, urlPending, dataVersion]);
 
+  // La langue des libellés du Portfolio suit le paramètre `lang` de la vue.
+  const lang: Lang = values.lang === "en" ? "en" : "fr";
+
   return (
-    <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-12 sm:px-10 md:flex-row print:p-0">
-      <RouteNav
-        routes={routes}
-        selected={selected}
-        onSelect={(next) => navigate(next)}
-      />
+    <div
+      className={`flex flex-1 flex-col pb-12 print:p-0 ${
+        portfolio ? "" : "gap-6 px-4 pt-2 sm:px-10 md:flex-row"
+      }`}
+    >
+      {portfolio ? (
+        <>
+          <PortfolioBanner
+            dataVersion={dataVersion}
+            onContact={() => navigate("/contact")}
+            onResume={() => navigate("/resume")}
+          />
+          <PortfolioNav
+            route={selected}
+            lang={lang}
+            onSelect={(next) => navigate(next)}
+          />
+        </>
+      ) : (
+        <RouteNav
+          routes={routes}
+          selected={selected}
+          onSelect={(next) => navigate(next)}
+        />
+      )}
 
       <main
         id="apercu"
         tabIndex={-1}
         aria-label="Aperçu"
         aria-busy={!exchange || exchange.url !== new URL(path, origin).href}
-        className="flex min-w-0 flex-1 flex-col gap-4 focus:outline-none"
+        className={`flex min-w-0 flex-1 flex-col gap-4 focus:outline-none ${
+          portfolio
+            ? "mx-auto w-full max-w-[1180px] px-4 pt-10 sm:px-10 sm:pt-14 print:pt-0"
+            : ""
+        }`}
       >
         {/* Annonce chaque nouvelle réponse aux lecteurs d'écran. */}
         <output className="sr-only">
@@ -394,6 +422,7 @@ export function ApiExplorer({
                   raw={prettify(exchange)}
                   availableRoutes={routes.map((candidate) => candidate.path)}
                   navigate={navigate}
+                  portfolio={portfolio}
                 />
               </HighlightContext>
             ) : (

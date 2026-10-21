@@ -168,10 +168,10 @@ test("un lien partagé impose l'Habillage sans l'enregistrer", async ({
 
   // Le lien garde son Habillage tant que le visiteur navigue.
   await page
-    .getByRole("navigation", { name: "Routes" })
-    .getByRole("button", { name: /\/education/ })
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("button", { name: "Formation" })
     .click();
-  await expect(page).toHaveURL(/habillage=portfolio/);
+  await expect(page).toHaveURL(/route=%2Feducation.*habillage=portfolio/);
 
   // Un choix du visiteur remplace celui du lien, et l'enregistre.
   await habillageButton(page, "API").click();
@@ -195,12 +195,79 @@ test("en Portfolio, une Route sans Rendu Humain ramène au profil", async ({
 }) => {
   await page.goto("/?route=/openapi.json&habillage=portfolio");
   await expect(
-    preview(page).getByRole("heading", {
-      level: 1,
-      name: "Alexandra Masvidal",
-    }),
+    preview(page).getByRole("heading", { level: 1, name: "À propos" }),
   ).toBeVisible();
   await expect(page).toHaveURL(/route=%2Fprofile/);
+});
+
+const sections = (page: Page) =>
+  page.getByRole("navigation", { name: "Sections" });
+const banner = (page: Page) =>
+  page.getByRole("region", { name: "Présentation" });
+
+test("le Portfolio a une bannière et un menu en français, sans méthode ni chemin", async ({
+  page,
+}) => {
+  await page.goto("/?habillage=portfolio");
+  await expect(banner(page)).toContainText("Alexandra Masvidal");
+  await expect(banner(page)).toContainText(
+    "Je fais le lien entre besoins métier et solutions techniques.",
+  );
+  await expect(sections(page).getByRole("button")).toHaveText([
+    "À propos",
+    "Projets",
+    "Parcours",
+    "Compétences",
+    "Formation",
+    "Contact",
+  ]);
+  await expect(sections(page)).not.toContainText("GET");
+  await expect(page.getByRole("navigation", { name: "Routes" })).toHaveCount(0);
+
+  await sections(page).getByRole("button", { name: "Parcours" }).click();
+  await expect(
+    sections(page).getByRole("button", { name: "Parcours" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/route=%2Fexperiences/);
+
+  await banner(page).getByRole("button", { name: "Me contacter" }).click();
+  await expect(page).toHaveURL(/route=%2Fcontact/);
+  await expect(
+    sections(page).getByRole("button", { name: "Contact" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("une page de détail garde son entrée parente active", async ({ page }) => {
+  await page.goto("/?habillage=portfolio&route=/projects/refonte-saas-elloha");
+  await expect(
+    sections(page).getByRole("button", { name: "Projets" }),
+  ).toHaveAttribute("aria-current", "page");
+  await preview(page)
+    .getByRole("button", { name: /Tous les projets/ })
+    .click();
+  await expect(page).toHaveURL(/route=%2Fprojects&/);
+});
+
+test("au défilement, la bannière se replie et l'identité apparaît dans l'en-tête", async ({
+  page,
+}) => {
+  await page.goto("/?habillage=portfolio&route=/experiences");
+  await expect(banner(page)).toHaveAttribute("aria-busy", "false");
+  // La page doit être assez longue pour défiler : on attend les Expériences.
+  await expect(preview(page)).toContainText("DGFIP");
+  const identity = page.locator(".site-identity");
+  await expect(identity).toBeHidden();
+
+  await page.evaluate(() => window.scrollTo(0, 1200));
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-banniere",
+    "repliee",
+  );
+  await expect(identity).toBeVisible();
+  await expect(sections(page)).toBeInViewport();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator("html")).not.toHaveAttribute("data-banniere");
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -237,6 +304,22 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test.describe("sur téléphone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  test("le Portfolio tient dans l'écran et passe l'audit axe", async ({
+    page,
+  }) => {
+    await page.goto("/?habillage=portfolio&route=/projects");
+    await expectPortfolio(page);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+  });
 
   test("l'écran de choix tient dans l'écran et passe l'audit axe", async ({
     page,

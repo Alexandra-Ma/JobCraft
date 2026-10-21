@@ -8,11 +8,27 @@ export function ProfileView({
   profile,
   primary,
   secondary,
+  portfolio = false,
 }: {
   profile: Profile;
   primary?: ProfileAction;
   secondary?: ProfileAction;
+  /** En Habillage Portfolio, la bannière montre déjà la photo, le nom et les actions. */
+  portfolio?: boolean;
 }) {
+  if (portfolio) {
+    return (
+      <article className="flex flex-col gap-5">
+        <h1 className="m-0 font-mono text-[13px] font-medium tracking-[0.08em] text-accent uppercase">
+          À propos
+        </h1>
+        <p className="m-0 max-w-[40ch] text-[clamp(1.5rem,1.1rem+1.5vw,2.25rem)] leading-[1.4] font-medium tracking-[-0.015em] text-ink">
+          {profile.summary}
+        </p>
+      </article>
+    );
+  }
+
   return (
     <article className="flex flex-col gap-10 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
       <div className="flex flex-wrap items-center gap-6 sm:gap-10">

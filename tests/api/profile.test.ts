@@ -16,6 +16,7 @@ describe("GET /api/v1/profile", () => {
       name: "Alexandra Masvidal",
       title: "Développeuse frontend",
       location: "Perpignan",
+      tagline: "Je fais le lien entre besoins métier et solutions techniques.",
     });
   });
 

@@ -47,6 +47,7 @@ export function HumanView({
   raw,
   availableRoutes,
   navigate,
+  portfolio = false,
 }: {
   route: string;
   status: number;
@@ -54,6 +55,8 @@ export function HumanView({
   raw: string;
   availableRoutes: string[];
   navigate: Navigate;
+  /** En Habillage Portfolio, certaines vues laissent à la bannière ce qu'elle montre déjà. */
+  portfolio?: boolean;
 }) {
   // Le Rendu Humain ne met en forme qu'une réponse JSON ; sinon, la réponse brute.
   if (data === null || typeof data !== "object") {
@@ -85,6 +88,7 @@ export function HumanView({
       return (
         <ProfileView
           profile={data as Profile}
+          portfolio={portfolio}
           primary={action("/resume", "Imprimer / enregistrer en PDF")}
           secondary={action("/contact", "Me contacter")}
         />

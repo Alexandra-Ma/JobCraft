@@ -9,6 +9,7 @@ export const profileSchema = z
     location: z.string(),
     photo: z.object({ url: z.string(), alt: z.string() }),
     summary: z.string(),
+    tagline: z.string(),
   })
   .meta({ id: "Profile", description: "Identité et accroche." });
 
@@ -26,5 +27,6 @@ function toProfile(corpus: Corpus, lang: Lang): Profile {
     location: profile.location,
     photo: { url: profile.photo.src, alt: localize(profile.photo.alt, lang) },
     summary: localize(profile.summary, lang),
+    tagline: localize(profile.tagline, lang),
   };
 }

@@ -31,8 +31,9 @@ export default function Home() {
       >
         Aller à l'Aperçu
       </a>
-      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-4 sm:px-10 print:hidden">
-        <div className="flex items-center gap-3">
+      <header className="site-header flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-4 sm:px-10 print:hidden">
+        {/* En Portfolio, l'identité n'apparaît qu'une fois la bannière repliée. */}
+        <div className="site-identity flex items-center gap-3">
           {/* Décorative : le nom suit juste à côté. */}
           <Image
             src={corpus.profile.photo.src}
@@ -42,7 +43,9 @@ export default function Home() {
             preload
             className="size-8 rounded-full bg-neutral object-cover"
           />
-          <span className="text-lg font-semibold">Alexandra Masvidal</span>
+          <span className="site-name text-lg font-semibold">
+            Alexandra Masvidal
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <HabillageSwitch />

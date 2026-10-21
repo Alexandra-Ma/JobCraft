@@ -15,6 +15,8 @@ export const profileEntrySchema = z.object({
     alt: localizedSchema,
   }),
   summary: localizedSchema,
+  /** Une phrase d'accroche, affichée dans la bannière du Portfolio. */
+  tagline: localizedSchema,
 });
 
 export const skillCategories = [
