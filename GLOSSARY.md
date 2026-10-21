@@ -49,6 +49,13 @@ destinés aux développeurs, et **Humain**, mis en forme et illustré pour un le
 non technique.
 _Avoid_: format, vue, mode
 
+**Habillage**:
+La présentation de tout le site, choisie par le visiteur. Il en existe deux : **API**,
+façon documentation d'API (commande `curl`, paramètres, choix du Rendu), et
+**Portfolio**, façon site vitrine (bannière, menu en français, toujours en Rendu Humain).
+À ne pas confondre avec un Rendu, qui ne concerne que l'Aperçu.
+_Avoid_: style, mode, vue, profil, humain/technique
+
 **Assistant**:
 La fonction qui répond aux questions des visiteurs en pilotant l'API : il traduit la
 question en appel d'une Route, fait naviguer l'Aperçu et surligne les Faits qui
