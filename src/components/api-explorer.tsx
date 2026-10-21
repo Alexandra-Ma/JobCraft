@@ -126,9 +126,9 @@ export function ApiExplorer({
   // Comment reporter le prochain changement d'état dans l'historique du navigateur.
   const historyMode = useRef<"push" | "replace" | null>(null);
   const [assisted, setAssisted] = useState<Assisted | null>(null);
-  // `null` avant l'hydratation, ou sans choix enregistré : l'Habillage API.
+  // `null` avant l'hydratation, ou tant que l'écran de choix attend : le Portfolio, derrière lui.
   const chosenHabillage = useHabillage();
-  const habillage = chosenHabillage ?? "api";
+  const habillage = chosenHabillage ?? "portfolio";
   const portfolio = habillage === "portfolio";
   // L'Habillage imposé par un lien partagé reste dans l'URL tant que le visiteur n'en change pas.
   const urlHabillage = useRef<ReturnType<typeof habillageFromUrl>>(null);

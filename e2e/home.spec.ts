@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("à l'ouverture, le Profil s'affiche en Rendu Humain après un vrai appel à l'API", async ({
   page,

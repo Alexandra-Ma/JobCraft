@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("changer un paramètre relance l'appel et met à jour la commande curl", async ({
   page,

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./fixtures";
 
 const preview = (page: Page) => page.getByRole("main", { name: "Aperçu" });
 const renduButton = (page: Page, name: string) =>

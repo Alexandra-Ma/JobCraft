@@ -1,15 +1,34 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { type Habillage, parseHabillage, storeHabillage } from "./habillage";
+import {
+  choiceSkippedKey,
+  type Habillage,
+  parseHabillage,
+  storeHabillage,
+} from "./habillage";
 
 const changeEvent = "cv:habillage";
 
+function apply(habillage: Habillage) {
+  document.documentElement.dataset.habillage = habillage;
+  window.dispatchEvent(new Event(changeEvent));
+}
+
 /** Applique un Habillage choisi par le visiteur : il est mémorisé et prévient les composants abonnés. */
 export function chooseHabillage(habillage: Habillage) {
-  document.documentElement.dataset.habillage = habillage;
   storeHabillage(habillage);
-  window.dispatchEvent(new Event(changeEvent));
+  apply(habillage);
+}
+
+/** « Passer » l'écran de choix : le Portfolio pour la session, sans rien mémoriser. */
+export function skipHabillageChoice() {
+  try {
+    sessionStorage.setItem(choiceSkippedKey, "1");
+  } catch {
+    // Stockage indisponible : l'écran reviendra au prochain chargement.
+  }
+  apply("portfolio");
 }
 
 function subscribe(onChange: () => void) {

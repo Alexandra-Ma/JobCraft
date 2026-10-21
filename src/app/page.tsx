@@ -1,6 +1,7 @@
 import { Code } from "lucide-react";
 import Image from "next/image";
 import { ApiExplorer } from "@/components/api-explorer";
+import { HabillageChoice } from "@/components/habillage-choice";
 import { HabillageSwitch } from "@/components/habillage-switch";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { corpus } from "@/corpus";
@@ -56,6 +57,7 @@ export default function Home() {
         </div>
       </header>
       <ApiExplorer dataVersion={corpusVersion()} />
+      <HabillageChoice photo={corpus.profile.photo.src} />
     </div>
   );
 }

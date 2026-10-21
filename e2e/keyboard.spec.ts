@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "./fixtures";
 
 /** Appuie sur Tab jusqu'à ce que l'élément ait le focus, comme un visiteur au clavier. */
 async function tabTo(page: Page, target: Locator, max = 60) {

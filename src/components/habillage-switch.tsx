@@ -11,9 +11,9 @@ const options: { value: Habillage; label: string; Icon: typeof Braces }[] = [
   { value: "api", label: "API", Icon: Braces },
 ];
 
-/** Sélecteur d'Habillage de l'en-tête ; sans choix enregistré, c'est l'Habillage API qui est affiché. */
+/** Sélecteur d'Habillage de l'en-tête ; sans choix enregistré, c'est le Portfolio qui est affiché. */
 export function HabillageSwitch() {
-  const value = useHabillage() ?? "api";
+  const value = useHabillage() ?? "portfolio";
   // Annoncé seulement après un choix, pas au chargement de la page.
   const [announce, setAnnounce] = useState("");
 

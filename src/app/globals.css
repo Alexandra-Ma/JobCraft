@@ -28,6 +28,50 @@
   --code-meta: #b7c2d6;
   --status: #17325c;
 
+  /* Habillage Portfolio (maquette, P9-variables). */
+  --portfolio-hero: linear-gradient(
+    135deg,
+    #1b3bb8 0%,
+    #2547d0 46%,
+    #5b3fd0 100%
+  );
+  --portfolio-hero-ink: #ffffff;
+  --portfolio-hero-muted: #dfe5ff;
+  --portfolio-hero-line: rgba(255, 255, 255, 0.7);
+  --portfolio-hero-deco: rgba(255, 255, 255, 0.16);
+  --portfolio-halo: radial-gradient(
+    closest-side,
+    rgba(176, 193, 255, 0.95),
+    rgba(176, 193, 255, 0.35) 55%,
+    rgba(176, 193, 255, 0) 100%
+  );
+  --portfolio-glass: rgba(245, 247, 251, 0.72);
+  --portfolio-glass-line: rgba(217, 223, 234, 0.9);
+  --portfolio-shadow-1:
+    0 1px 2px rgba(11, 27, 51, 0.06), 0 1px 1px rgba(11, 27, 51, 0.04);
+  --portfolio-shadow-2:
+    0 2px 4px rgba(11, 27, 51, 0.04), 0 8px 24px rgba(11, 27, 51, 0.08);
+  --portfolio-shadow-3:
+    0 4px 8px rgba(11, 27, 51, 0.06), 0 24px 56px rgba(11, 27, 51, 0.16);
+  --portfolio-accent-fill: #2547d0;
+  --portfolio-on-accent: #ffffff;
+  --portfolio-hover: #dde4f2;
+  --portfolio-thumb: #ffffff;
+  --portfolio-scrim: rgba(11, 27, 51, 0.55);
+  --portfolio-live-bg: #ddf5ee;
+  --portfolio-live-ink: #0b5c49;
+  --portfolio-wip-bg: #fff1dc;
+  --portfolio-wip-ink: #8a4b00;
+  --portfolio-radius-card: 28px;
+  --portfolio-radius-panel: 36px;
+  --portfolio-radius-hero: 40px;
+  --portfolio-space-section: clamp(3rem, 2rem + 4vw, 5rem);
+  --portfolio-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --portfolio-ease-out: cubic-bezier(0.4, 0, 1, 1);
+  --portfolio-dur-switch: 300ms;
+  --portfolio-dur-skin: 900ms;
+  --portfolio-stagger: 50ms;
+
   color-scheme: light;
 }
 
@@ -53,6 +97,38 @@
   --code-border: #263757;
   --code-meta: #a3b1c8;
   --status: #10324a;
+
+  --portfolio-hero: linear-gradient(
+    135deg,
+    #12245f 0%,
+    #1c3aa6 50%,
+    #3d2b92 100%
+  );
+  --portfolio-hero-muted: #d3dcff;
+  --portfolio-hero-line: rgba(255, 255, 255, 0.6);
+  --portfolio-hero-deco: rgba(255, 255, 255, 0.12);
+  --portfolio-halo: radial-gradient(
+    closest-side,
+    rgba(143, 166, 255, 0.7),
+    rgba(143, 166, 255, 0.22) 55%,
+    rgba(143, 166, 255, 0) 100%
+  );
+  --portfolio-glass: rgba(10, 20, 38, 0.72);
+  --portfolio-glass-line: rgba(38, 55, 87, 0.9);
+  --portfolio-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --portfolio-shadow-2:
+    0 0 0 1px rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --portfolio-shadow-3:
+    0 0 0 1px rgba(255, 255, 255, 0.05), 0 24px 56px rgba(0, 0, 0, 0.5);
+  --portfolio-accent-fill: #8fa6ff;
+  --portfolio-on-accent: #0a1426;
+  --portfolio-hover: #1f3152;
+  --portfolio-thumb: #24375f;
+  --portfolio-scrim: rgba(3, 8, 18, 0.7);
+  --portfolio-live-bg: #0f3a32;
+  --portfolio-live-ink: #8fe6c9;
+  --portfolio-wip-bg: #3d2a0f;
+  --portfolio-wip-ink: #ffc98a;
 
   color-scheme: dark;
 }
@@ -231,3 +307,40 @@ body {
   }
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: fin de la préférence de mouvement réduit */
+
+/*
+ * Écran de choix de l'Habillage : une boîte de dialogue modale au-dessus du site flouté.
+ * Elle entre en fondu, sauf si le visiteur préfère réduire les animations.
+ */
+.habillage-choice::backdrop {
+  background: var(--portfolio-scrim);
+  backdrop-filter: blur(10px);
+}
+
+.habillage-choice[open] {
+  animation: habillage-choice-in 400ms var(--portfolio-ease) both;
+}
+
+.habillage-choice[open]::backdrop {
+  animation: habillage-choice-fade 400ms var(--portfolio-ease) both;
+}
+
+@keyframes habillage-choice-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+@keyframes habillage-choice-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .habillage-choice[open],
+  .habillage-choice[open]::backdrop {
+    animation: none;
+  }
+}

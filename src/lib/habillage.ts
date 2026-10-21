@@ -2,6 +2,8 @@ export const habillages = ["portfolio", "api"] as const;
 export type Habillage = (typeof habillages)[number];
 
 export const habillageStorageKey = "cv:habillage";
+/** « Passer » l'écran de choix vaut pour la session : le Portfolio, sans rien mémoriser. */
+export const choiceSkippedKey = "cv:habillage-passe";
 const urlKey = "habillage";
 
 export function parseHabillage(
@@ -18,14 +20,17 @@ export function habillageFromUrl(search: string): Habillage | null {
 
 /**
  * Script exécuté avant le premier rendu : pose `data-habillage` sur <html> d'après l'URL,
- * sinon d'après le choix mémorisé. Sans l'un ni l'autre, l'attribut reste absent.
+ * sinon d'après le choix mémorisé, sinon Portfolio si l'écran de choix a été passé dans la session.
+ * Sans aucun des trois, l'attribut reste absent : l'écran de choix s'affichera.
  */
 export const habillageScript = `(() => {
   const valid = ${JSON.stringify(habillages)};
   const fromUrl = new URLSearchParams(location.search).get("${urlKey}")?.toLowerCase();
   let stored = null;
+  let skipped = false;
   try { stored = localStorage.getItem("${habillageStorageKey}"); } catch {}
-  const habillage = valid.includes(fromUrl) ? fromUrl : valid.includes(stored) ? stored : null;
+  try { skipped = sessionStorage.getItem("${choiceSkippedKey}") === "1"; } catch {}
+  const habillage = valid.includes(fromUrl) ? fromUrl : valid.includes(stored) ? stored : skipped ? "portfolio" : null;
   if (habillage) document.documentElement.dataset.habillage = habillage;
 })();`;
 
