@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import Script from "next/script";
+import { habillageScript } from "@/lib/habillage";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
@@ -30,13 +31,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="fr"
       className={`${schibsted.variable} ${plexMono.variable} antialiased`}
-      // `data-theme` est posé par le script ci-dessous avant l'hydratation.
+      // `data-theme` et `data-habillage` sont posés par les scripts ci-dessous avant l'hydratation.
       suppressHydrationWarning
     >
       <head>
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: script statique, sans donnée externe
           dangerouslySetInnerHTML={{ __html: themeScript }}
+        />
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: script statique, sans donnée externe
+          dangerouslySetInnerHTML={{ __html: habillageScript }}
         />
       </head>
       <body className="min-h-dvh font-sans">

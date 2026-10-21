@@ -5,6 +5,7 @@ import { apiBasePath } from "@/api/openapi";
 import { factsToHighlight } from "@/assistant/highlight";
 import type { AssistantView, Lang } from "@/assistant/router";
 import { track } from "@/lib/analytics";
+import { habillageFromUrl, parseHabillage } from "@/lib/habillage";
 import { readStoredRendu, storeRendu } from "@/lib/rendu-storage";
 import {
   initialValues,
@@ -20,6 +21,7 @@ import {
   urlFromView,
   viewFromUrl,
 } from "@/lib/url-state";
+import { useHabillage } from "@/lib/use-habillage";
 import { CodeView } from "./code-view";
 import { Gally } from "./gally/gally";
 import { HighlightContext } from "./human/fait";
@@ -124,18 +126,32 @@ export function ApiExplorer({
   // Comment reporter le prochain changement d'état dans l'historique du navigateur.
   const historyMode = useRef<"push" | "replace" | null>(null);
   const [assisted, setAssisted] = useState<Assisted | null>(null);
+  // `null` avant l'hydratation, ou sans choix enregistré : l'Habillage API.
+  const chosenHabillage = useHabillage();
+  const habillage = chosenHabillage ?? "api";
+  const portfolio = habillage === "portfolio";
+  // L'Habillage imposé par un lien partagé reste dans l'URL tant que le visiteur n'en change pas.
+  const urlHabillage = useRef<ReturnType<typeof habillageFromUrl>>(null);
+  const previousHabillage = useRef<typeof chosenHabillage>(null);
 
   const route = routes.find((candidate) => candidate.path === selected);
   const origin = useOrigin();
-  // Le Rendu affiché : celui choisi, ou JSON si la Route ne le propose pas.
+  // Le Rendu affiché : Humain en Portfolio, sinon celui choisi, ou JSON si la Route ne le propose pas.
   const options = availableRendus(route);
+  const wanted = portfolio ? "Humain" : rendu;
   const shown: Rendu | null =
-    rendu && (options.includes(rendu) ? rendu : (options[0] ?? "JSON"));
+    rendu &&
+    wanted &&
+    (options.includes(wanted) ? wanted : (options[0] ?? "JSON"));
   // Avant le chargement de la spec, seule la Route par défaut (sans paramètre obligatoire) est appelée.
   const path = route ? requestPath(route, values) : `${apiBasePath}${selected}`;
 
   // L'URL prime sur le Rendu mémorisé.
   useEffect(() => {
+    urlHabillage.current = habillageFromUrl(window.location.search);
+    previousHabillage.current = parseHabillage(
+      document.documentElement.dataset.habillage,
+    );
     setRendu(
       renduFromUrl(window.location.search) ?? readStoredRendu() ?? defaultRendu,
     );
@@ -182,15 +198,37 @@ export function ApiExplorer({
     window.history.replaceState({ rendu }, "", window.location.href);
   }, [rendu, urlPending]);
 
+  // Changer d'Habillage garde la Route courante ; l'URL ne retient plus celui du lien partagé.
+  // `null` est la valeur du rendu serveur, avant l'hydratation : ce n'est pas un choix.
+  useEffect(() => {
+    if (chosenHabillage === null) return;
+    const previous = previousHabillage.current;
+    previousHabillage.current = chosenHabillage;
+    if (previous === chosenHabillage) return;
+    urlHabillage.current = null;
+    historyMode.current = "replace";
+  }, [chosenHabillage]);
+
   // Après une action du visiteur, l'URL suit la vue (lien partageable).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `habillage` met l'URL à jour quand il change
   useEffect(() => {
     const mode = historyMode.current;
     if (!mode || !route || !rendu || !shown) return;
     historyMode.current = null;
-    const url = urlFromView(route, values, shown);
+    const url = urlFromView(route, values, shown, urlHabillage.current);
     if (mode === "push") window.history.pushState({ rendu }, "", url);
     else window.history.replaceState({ rendu }, "", url);
-  }, [route, values, rendu, shown]);
+  }, [route, values, rendu, shown, habillage]);
+
+  // En Portfolio, une Route sans Rendu Humain ramène au profil.
+  // Déclaré après l'effet d'URL, qui reportera la nouvelle Route au rendu suivant.
+  const hasHuman = options.includes("Humain");
+  useEffect(() => {
+    if (!portfolio || !route || hasHuman) return;
+    historyMode.current = "replace";
+    setSelected(defaultRoute);
+    setValues({});
+  }, [portfolio, route, hasHuman]);
 
   function chooseRendu(next: Rendu) {
     historyMode.current = "push";
@@ -328,21 +366,25 @@ export function ApiExplorer({
         {/* Une réponse obtenue dans un autre format que le Rendu courant n'est pas affichée. */}
         {exchange && shown && exchange.accept === acceptFor[shown] ? (
           <>
-            <RequestBar exchange={exchange} />
-            {route ? (
-              <ParametersPanel
-                parameters={route.parameters}
-                values={values}
-                onChange={changeValue}
-              />
-            ) : null}
-            <div className="flex justify-end print:hidden">
-              <RenduSwitch
-                value={shown}
-                options={options}
-                onChange={chooseRendu}
-              />
-            </div>
+            {portfolio ? null : (
+              <>
+                <RequestBar exchange={exchange} />
+                {route ? (
+                  <ParametersPanel
+                    parameters={route.parameters}
+                    values={values}
+                    onChange={changeValue}
+                  />
+                ) : null}
+                <div className="flex justify-end print:hidden">
+                  <RenduSwitch
+                    value={shown}
+                    options={options}
+                    onChange={chooseRendu}
+                  />
+                </div>
+              </>
+            )}
             {shown === "Humain" ? (
               <HighlightContext value={highlighted}>
                 <HumanView

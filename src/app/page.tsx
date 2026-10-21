@@ -1,6 +1,7 @@
 import { Code } from "lucide-react";
 import Image from "next/image";
 import { ApiExplorer } from "@/components/api-explorer";
+import { HabillageSwitch } from "@/components/habillage-switch";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { corpus } from "@/corpus";
 import { repositoryUrl } from "@/site";
@@ -43,6 +44,7 @@ export default function Home() {
           <span className="text-lg font-semibold">Alexandra Masvidal</span>
         </div>
         <div className="flex items-center gap-2">
+          <HabillageSwitch />
           <a
             href={repositoryUrl}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-surface px-3 text-sm font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] sm:px-[18px]"

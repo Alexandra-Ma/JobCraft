@@ -1,10 +1,12 @@
 import { type Rendu, rendus } from "@/components/rendu-switch";
+import type { Habillage } from "./habillage";
 import type { ParameterValues, RouteInfo } from "./routes";
 
 /**
  * L'état partageable de l'explorateur, dans l'URL du site :
  * `?route=/experiences/elloha&lang=en&rendu=humain`.
  * `route` est le chemin réellement appelé sous `/api/v1` ; les paramètres de requête suivent.
+ * `habillage`, quand un lien partagé l'impose, est conservé tant que le visiteur n'en change pas.
  */
 export type ViewState = { route: string; values: ParameterValues };
 
@@ -60,6 +62,7 @@ export function urlFromView(
   route: RouteInfo,
   values: ParameterValues,
   rendu: Rendu,
+  habillage?: Habillage | null,
 ): string {
   let concrete = route.path;
   const params = new URLSearchParams();
@@ -78,5 +81,6 @@ export function urlFromView(
     if (parameter.in === "query" && value) params.set(parameter.name, value);
   }
   params.set(renduKey, rendu.toLowerCase());
+  if (habillage) params.set("habillage", habillage);
   return `?${params.toString()}`;
 }

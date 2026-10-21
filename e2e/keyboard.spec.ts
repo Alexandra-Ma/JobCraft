@@ -78,9 +78,9 @@ test("tout le parcours se fait au clavier seul", async ({ page }) => {
 test("les réponses sont annoncées aux lecteurs d'écran", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("status")).toHaveText(
-    "Réponse 200 OK de /profile",
-  );
+  await expect(
+    page.getByRole("main", { name: "Aperçu" }).getByRole("status"),
+  ).toHaveText("Réponse 200 OK de /profile");
 });
 
 test.describe("sur téléphone", () => {
