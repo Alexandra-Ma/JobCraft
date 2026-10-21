@@ -14,14 +14,20 @@ stages: [check, e2e]
 lint:
   stage: check
   script: pnpm lint
+  tags:
+    - next
 
 typecheck:
   stage: check
   script: pnpm typecheck
+  tags:
+    - next
 
 test:
   stage: check
   script: pnpm test
+  tags:
+    - next
 
 e2e:
   stage: e2e
