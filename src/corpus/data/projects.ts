@@ -1,12 +1,9 @@
 import { repositoryUrl } from "@/site";
 import type { CorpusInput, Localized } from "../schema";
-import { fr, image, placeholderImage } from "./helpers";
+import { fr, image } from "./helpers";
 
 /** Texte à écrire par Alexandra : affiché tel quel, entre crochets. */
 const todo = (hint: string) => fr(`[À rédiger : ${hint}]`);
-
-const placeholderScreenshot = (what: string) =>
-  placeholderImage(`Capture à venir : ${what}`);
 
 const screenshot = (filename: string, what: Localized) =>
   image(`projects/${filename}`, what);
@@ -202,7 +199,54 @@ export const projects: CorpusInput["projects"] = [
       "Plus de 3 000 sites d'agents, plus ceux des agences, ont tourné sur la même application. Un nouveau commercial avait son site en ligne, référencé et rempli de biens en trois clics, compris dans ses frais de franchise. C'était un avantage que n'offraient pas les réseaux concurrents.",
     ),
     screenshots: [
-      placeholderScreenshot("un site généré, sur données fictives"),
+      screenshot("kw8.png", {
+        fr: "Site agent - bannière de la page d'accueil avec chat intégré (mock datas)",
+      }),
+      screenshot("kw7.png", {
+        fr: "Site agent - accueil avec derniers biens et derniers posts (mock datas)",
+      }),
+      screenshot("kw6.png", {
+        fr: "Site agent - détail d'une annonce (mock datas)",
+      }),
+      screenshot("kw14.png", {
+        fr: "Site agent - estimateur de bien immobilier (mock datas)",
+      }),
+      screenshot("kw15.png", {
+        fr: "Dashboard agent - stats et derniers propects",
+      }),
+      screenshot("kw9.png", {
+        fr: "Dashboard agent - performances / vues des annonces (mock datas)",
+      }),
+      screenshot("kw10.png", {
+        fr: "Dashboard agent - paramétrage du partage des annonces (mock datas)",
+      }),
+      screenshot("kw11.png", {
+        fr: "Dashboard agent - choix du style d'estimateur (mock datas)",
+      }),
+      screenshot("kw12.png", {
+        fr: "Dashboard agent - propection (mock datas)",
+      }),
+      screenshot("kw13.png", {
+        fr: "Dashboard agent - paramétrages du site agent (mock datas)",
+      }),
+      screenshot("kw5.png", {
+        fr: "GDD dashboard - stats (mock datas)",
+      }),
+      screenshot("kw2.png", {
+        fr: "GDD dashboard - liste de tous les agents KW de France (mock datas)",
+      }),
+      screenshot("kw3.png", {
+        fr: "GDD dashboard - suivi de la génération de lead par market center (mock datas)",
+      }),
+      screenshot("kw4.png", {
+        fr: "GDD dashboard - liste de tous les market center de France (mock datas)",
+      }),
+      screenshot("kw1.png", {
+        fr: "GDD dashboard - gestion de la suppression des données RGPD (mock datas)",
+      }),
+      screenshot("kw.png", {
+        fr: "GDD dashboard - gestion des super utilisateurs (mock datas)",
+      }),
     ],
     links: [],
     draft: undefined,
