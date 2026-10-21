@@ -71,7 +71,7 @@ export function PortfolioBanner({
       ref={banner}
       aria-label="Présentation"
       aria-busy={!profile}
-      className="relative mx-4 mt-1 overflow-hidden rounded-[32px] bg-(image:--portfolio-hero) px-6 pt-9 pb-14 text-(--portfolio-hero-ink) shadow-(--portfolio-shadow-2) sm:mx-6 sm:mt-2 sm:rounded-(--portfolio-radius-hero) sm:px-[88px] sm:pt-[88px] sm:pb-24 print:mx-0 print:bg-none print:p-0 print:text-ink print:shadow-none"
+      className="vt-banniere relative mx-4 mt-1 overflow-hidden rounded-[32px] bg-(image:--portfolio-hero) px-6 pt-9 pb-14 text-(--portfolio-hero-ink) shadow-(--portfolio-shadow-2) sm:mx-6 sm:mt-2 sm:rounded-(--portfolio-radius-hero) sm:px-[88px] sm:pt-[88px] sm:pb-24 print:mx-0 print:bg-none print:p-0 print:text-ink print:shadow-none"
     >
       {/* Décor : deux cercles concentriques et un semis de points. */}
       <svg

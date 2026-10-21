@@ -1,0 +1,139 @@
+/*
+ * Changement d'Habillage, animation « compilation » (900 ms au plus). Les noms de transition
+ * ne sont posés que pendant l'animation, dont le sens est donné par `data-transition-habillage`.
+ * API → Portfolio : le code se dissout, puis la bannière descend, le menu et l'Aperçu montent.
+ * Portfolio → API : la bannière remonte, la requête s'écrit, puis la réponse se déroule.
+ */
+html[data-transition-habillage] .site-header {
+  view-transition-name: entete;
+}
+html[data-transition-habillage] .vt-banniere {
+  view-transition-name: banniere;
+}
+html[data-transition-habillage] .portfolio-nav {
+  view-transition-name: menu;
+}
+html[data-transition-habillage] .vt-routes {
+  view-transition-name: routes;
+}
+html[data-transition-habillage] .vt-requete {
+  view-transition-name: requete;
+}
+html[data-transition-habillage] #apercu {
+  view-transition-name: apercu;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 300ms;
+}
+
+/* L'en-tête ne bouge pas : seul l'indicateur du switch glisse. */
+::view-transition-group(entete),
+::view-transition-new(entete) {
+  animation: none;
+}
+::view-transition-old(entete) {
+  display: none;
+}
+
+/* L'Aperçu glisse de sa place à la nouvelle, pendant que l'ancien contenu se dissout. */
+::view-transition-group(apercu) {
+  animation-duration: 500ms;
+  animation-timing-function: var(--portfolio-ease);
+}
+
+html[data-transition-habillage="vers-portfolio"]::view-transition-old(apercu),
+html[data-transition-habillage="vers-portfolio"]::view-transition-old(routes),
+html[data-transition-habillage="vers-portfolio"]::view-transition-old(requete) {
+  animation: vt-dissoudre 350ms var(--portfolio-ease-out) both;
+}
+html[data-transition-habillage="vers-portfolio"]::view-transition-new(
+    banniere
+  ) {
+  animation: vt-descendre 500ms var(--portfolio-ease) 150ms both;
+}
+html[data-transition-habillage="vers-portfolio"]::view-transition-new(menu) {
+  animation: vt-monter 400ms var(--portfolio-ease) 300ms both;
+}
+html[data-transition-habillage="vers-portfolio"]::view-transition-new(apercu) {
+  animation: vt-monter 450ms var(--portfolio-ease) 400ms both;
+}
+
+html[data-transition-habillage="vers-api"]::view-transition-old(banniere) {
+  animation: vt-remonter 400ms var(--portfolio-ease-out) both;
+}
+html[data-transition-habillage="vers-api"]::view-transition-old(menu),
+html[data-transition-habillage="vers-api"]::view-transition-old(apercu) {
+  animation: vt-dissoudre 350ms var(--portfolio-ease-out) both;
+}
+html[data-transition-habillage="vers-api"]::view-transition-new(routes) {
+  animation: vt-glisser 400ms var(--portfolio-ease) 200ms both;
+}
+html[data-transition-habillage="vers-api"]::view-transition-new(requete) {
+  animation: vt-taper 500ms steps(28, end) 250ms both;
+}
+html[data-transition-habillage="vers-api"]::view-transition-new(apercu) {
+  animation: vt-derouler 450ms var(--portfolio-ease) 450ms both;
+}
+
+@keyframes vt-dissoudre {
+  40% {
+    filter: blur(2px);
+    transform: translateX(-3px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+  to {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(1.02);
+  }
+}
+
+@keyframes vt-descendre {
+  from {
+    opacity: 0;
+    transform: translateY(-48px);
+  }
+}
+
+@keyframes vt-remonter {
+  to {
+    opacity: 0;
+    transform: translateY(-48px);
+  }
+}
+
+@keyframes vt-monter {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+
+@keyframes vt-glisser {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes vt-taper {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes vt-derouler {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}

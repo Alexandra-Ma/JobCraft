@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import {
   choiceSkippedKey,
   type Habillage,
@@ -15,10 +16,74 @@ function apply(habillage: Habillage) {
   window.dispatchEvent(new Event(changeEvent));
 }
 
-/** Applique un Habillage choisi par le visiteur : il est mémorisé et prévient les composants abonnés. */
-export function chooseHabillage(habillage: Habillage) {
+/** La transition en cours : une nouvelle, lancée pendant l'animation, interrompt la précédente. */
+let latest: ViewTransition | null = null;
+
+/** L'Aperçu a reçu sa réponse, ou le délai est passé : l'animation peut partir. */
+function previewSettled(timeout: number): Promise<void> {
+  return new Promise((resolve) => {
+    const preview = document.getElementById("apercu");
+    if (!preview || preview.getAttribute("aria-busy") !== "true") {
+      resolve();
+      return;
+    }
+    const done = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      resolve();
+    };
+    const observer = new MutationObserver(() => {
+      if (preview.getAttribute("aria-busy") !== "true") done();
+    });
+    observer.observe(preview, {
+      attributes: true,
+      attributeFilter: ["aria-busy"],
+    });
+    const timer = setTimeout(done, timeout);
+  });
+}
+
+/**
+ * Change d'Habillage avec l'animation « compilation » (View Transitions) : le sens est posé
+ * sur <html> (`data-transition-habillage`), le CSS fait le reste. Sans l'API, un fondu ;
+ * avec `prefers-reduced-motion`, aucun mouvement. Résolue une fois le nouvel Habillage rendu.
+ */
+function animate(habillage: Habillage): Promise<void> {
+  const root = document.documentElement;
+  // Sans Habillage posé, c'est le Portfolio qui est affiché.
+  const shown = parseHabillage(root.dataset.habillage) ?? "portfolio";
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (shown === habillage || reduced) {
+    apply(habillage);
+    return Promise.resolve();
+  }
+  if (!document.startViewTransition) {
+    apply(habillage);
+    root.dataset.fonduHabillage = "";
+    setTimeout(() => delete root.dataset.fonduHabillage, 200);
+    return Promise.resolve();
+  }
+  root.dataset.transitionHabillage = `vers-${habillage}`;
+  const transition = document.startViewTransition(async () => {
+    flushSync(() => apply(habillage));
+    await previewSettled(600);
+  });
+  latest = transition;
+  transition.finished.finally(() => {
+    if (latest !== transition) return;
+    latest = null;
+    delete root.dataset.transitionHabillage;
+  });
+  return transition.updateCallbackDone;
+}
+
+/**
+ * Applique un Habillage choisi par le visiteur : il est mémorisé et prévient les composants
+ * abonnés. Résolue une fois le nouvel Habillage rendu (après la mise à jour animée).
+ */
+export function chooseHabillage(habillage: Habillage): Promise<void> {
   storeHabillage(habillage);
-  apply(habillage);
+  return animate(habillage);
 }
 
 /** « Passer » l'écran de choix : le Portfolio pour la session, sans rien mémoriser. */

@@ -129,9 +129,9 @@ export function HabillageChoice({ photo }: { photo: string }) {
   if (!open) return null;
 
   function choose(next: Habillage) {
-    chooseHabillage(next);
     track("Habillage choisi", { habillage: next, origine: "ecran" });
-    focusPreview();
+    // La boîte de dialogue se ferme avec la mise à jour : le focus ne peut partir qu'après.
+    chooseHabillage(next).then(focusPreview);
   }
 
   function skip() {

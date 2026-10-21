@@ -40,6 +40,16 @@
       "react": "recommended"
     }
   },
+  "overrides": [
+    {
+      "includes": ["src/app/view-transitions.css"],
+      "linter": {
+        "rules": {
+          "correctness": { "noUnknownTypeSelector": "off" }
+        }
+      }
+    }
+  ],
   "assist": {
     "actions": {
       "source": {

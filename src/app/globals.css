@@ -411,3 +411,9 @@ html[data-banniere="repliee"] .portfolio-nav {
     scrollbar-width: none;
   }
 }
+
+/* Sans View Transitions : un simple fondu. */
+html[data-fondu-habillage] main,
+html[data-fondu-habillage] .vt-banniere {
+  animation: habillage-choice-fade 200ms ease-out both;
+}

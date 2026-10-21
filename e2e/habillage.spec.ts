@@ -354,6 +354,47 @@ test("en Portfolio, le Parcours se filtre par domaine", async ({ page }) => {
   await expect(page).not.toHaveURL(/domain=/);
 });
 
+test("changer d'Habillage joue l'animation « compilation », puis le switch reste utilisable", async ({
+  page,
+}) => {
+  await returning(page, "portfolio");
+  await page.goto("/?route=/projects");
+  await expectPortfolio(page);
+  const html = page.locator("html");
+
+  await habillageButton(page, "API").click();
+  await expect(html).toHaveAttribute("data-transition-habillage", "vers-api");
+  await expect(html).not.toHaveAttribute("data-transition-habillage", {
+    timeout: 3000,
+  });
+  await expect(request(page).getByTestId("curl-command")).toBeVisible();
+
+  await habillageButton(page, "Portfolio").click();
+  await expect(html).toHaveAttribute(
+    "data-transition-habillage",
+    "vers-portfolio",
+  );
+  await expect(html).not.toHaveAttribute("data-transition-habillage", {
+    timeout: 3000,
+  });
+  await expectPortfolio(page);
+});
+
+test("avec prefers-reduced-motion, le changement d'Habillage est immédiat", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await returning(page, "api");
+  await page.goto("/?route=/projects");
+  await expect(request(page).getByTestId("curl-command")).toBeVisible();
+
+  await habillageButton(page, "Portfolio").click();
+  expect(
+    await page.locator("html").getAttribute("data-transition-habillage"),
+  ).toBeNull();
+  await expect(request(page)).toHaveCount(0);
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   for (const route of [
     "/profile",

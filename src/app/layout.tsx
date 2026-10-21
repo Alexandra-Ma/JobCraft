@@ -4,6 +4,8 @@ import Script from "next/script";
 import { habillageScript } from "@/lib/habillage";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
+// Le changement d'Habillage animé : Biome ne connaît pas les pseudo-éléments `::view-transition-*`.
+import "./view-transitions.css";
 
 const schibsted = Schibsted_Grotesk({
   variable: "--font-schibsted",
