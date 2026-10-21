@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { apiBasePath } from "@/api/openapi";
 import { factsToHighlight } from "@/assistant/highlight";
 import type { AssistantView, Lang } from "@/assistant/router";
@@ -27,6 +28,7 @@ import { Gally } from "./gally/gally";
 import { HighlightContext } from "./human/fait";
 import { HumanView, humanRoutes } from "./human/human-view";
 import { ParametersPanel } from "./parameters-panel";
+import { LangSwitch } from "./portfolio/lang-switch";
 import { PortfolioBanner } from "./portfolio/portfolio-banner";
 import { PortfolioNav } from "./portfolio/portfolio-nav";
 import { type Rendu, RenduSwitch, rendus } from "./rendu-switch";
@@ -135,6 +137,8 @@ export function ApiExplorer({
   // L'Habillage imposé par un lien partagé reste dans l'URL tant que le visiteur n'en change pas.
   const urlHabillage = useRef<ReturnType<typeof habillageFromUrl>>(null);
   const previousHabillage = useRef<typeof chosenHabillage>(null);
+  // La langue choisie en Portfolio, appliquée au paramètre `lang` de chaque Route qui l'accepte.
+  const [portfolioLang, setPortfolioLang] = useState<Lang>("fr");
 
   const route = routes.find((candidate) => candidate.path === selected);
   const origin = useOrigin();
@@ -165,6 +169,7 @@ export function ApiExplorer({
     const view = viewFromUrl(window.location.search, knownRoutes);
     setSelected(view?.route ?? defaultRoute);
     setValues(view?.values ?? {});
+    setPortfolioLang(view?.values.lang === "en" ? "en" : "fr");
     const urlRendu = renduFromUrl(window.location.search);
     if (urlRendu) setRendu(urlRendu);
   }, []);
@@ -258,14 +263,36 @@ export function ApiExplorer({
     setValues((current) => ({ ...current, [name]: value }));
   }, []);
 
+  // En Portfolio, chaque Route qui accepte `lang` est appelée dans la langue choisie.
+  const acceptsLang = route?.parameters.some((p) => p.name === "lang") ?? false;
+  useEffect(() => {
+    if (!portfolio || !acceptsLang) return;
+    const current = values.lang === "en" ? "en" : "fr";
+    if (current === portfolioLang) return;
+    historyMode.current = "replace";
+    setValues(({ lang: _, ...rest }) =>
+      portfolioLang === "en" ? { ...rest, lang: "en" } : rest,
+    );
+  }, [portfolio, acceptsLang, values.lang, portfolioLang]);
+
+  function chooseLang(next: Lang) {
+    setPortfolioLang(next);
+    track("Langue choisie", { lang: next });
+  }
+
+  // Le sélecteur de langue s'affiche dans l'en-tête, à côté du switch d'Habillage.
+  const [langSlot, setLangSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setLangSlot(document.getElementById("header-lang")), []);
+
   /** Gally fait naviguer l'Aperçu ; renvoie l'appel effectué. */
   const navigateFromAssistant = useCallback(
     (view: AssistantView, lang: Lang, question: string) => {
       const target = routes.find((candidate) => candidate.path === view.route);
       const nextValues = { ...view.values };
-      if (lang === "en" && target?.parameters.some((p) => p.name === "lang")) {
-        nextValues.lang = "en";
-      }
+      const acceptsLang = target?.parameters.some((p) => p.name === "lang");
+      if (lang === "en" && acceptsLang) nextValues.lang = "en";
+      // En Portfolio, une question posée dans une langue fait passer le site dans cette langue.
+      if (acceptsLang) setPortfolioLang(lang);
       navigate(view.route, nextValues);
       const nextPath = target
         ? requestPath(target, nextValues)
@@ -339,9 +366,6 @@ export function ApiExplorer({
     return () => controller.abort();
   }, [selected, path, shown, urlPending, dataVersion]);
 
-  // La langue des libellés du Portfolio suit le paramètre `lang` de la vue.
-  const lang: Lang = values.lang === "en" ? "en" : "fr";
-
   return (
     <div
       className={`flex flex-1 flex-col pb-12 print:p-0 ${
@@ -350,14 +374,21 @@ export function ApiExplorer({
     >
       {portfolio ? (
         <>
+          {langSlot
+            ? createPortal(
+                <LangSwitch value={portfolioLang} onChange={chooseLang} />,
+                langSlot,
+              )
+            : null}
           <PortfolioBanner
             dataVersion={dataVersion}
+            lang={portfolioLang}
             onContact={() => navigate("/contact")}
             onResume={() => navigate("/resume")}
           />
           <PortfolioNav
             route={selected}
-            lang={lang}
+            lang={portfolioLang}
             onSelect={(next) => navigate(next)}
           />
         </>

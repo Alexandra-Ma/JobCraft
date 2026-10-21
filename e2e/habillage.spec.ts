@@ -270,6 +270,56 @@ test("au défilement, la bannière se replie et l'identité apparaît dans l'en-
   await expect(page.locator("html")).not.toHaveAttribute("data-banniere");
 });
 
+test("en Portfolio, FR / EN pilote la langue des appels et du menu", async ({
+  page,
+}) => {
+  await page.goto("/?habillage=portfolio&route=/experiences");
+  const langs = page.getByRole("group", { name: "Langue", exact: true });
+  await expect(sections(page).getByRole("button").first()).toHaveText(
+    "À propos",
+  );
+
+  const english = page.waitForRequest((req) =>
+    req.url().endsWith("/api/v1/experiences?lang=en"),
+  );
+  await langs.getByRole("button", { name: /English/ }).click();
+  await english;
+  await expect(page).toHaveURL(/lang=en/);
+  await expect(langs.getByRole("button", { name: /English/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(sections(page).getByRole("button").first()).toHaveText("About");
+  await expect(
+    banner(page).getByRole("button", { name: "Contact me" }),
+  ).toBeVisible();
+
+  // La langue suit les navigations.
+  const projects = page.waitForRequest((req) =>
+    req.url().endsWith("/api/v1/projects?lang=en"),
+  );
+  await sections(page).getByRole("button", { name: "Projects" }).click();
+  await projects;
+
+  // Et elle se retrouve en rechargeant la page.
+  await page.reload();
+  await expect(sections(page).getByRole("button").first()).toHaveText("About");
+
+  await langs.getByRole("button", { name: /Français/ }).click();
+  await expect(page).not.toHaveURL(/lang=/);
+  await expect(sections(page).getByRole("button").first()).toHaveText(
+    "À propos",
+  );
+});
+
+test("le sélecteur de langue n'existe qu'en Portfolio", async ({ page }) => {
+  await page.goto("/?habillage=api");
+  await expect(request(page).getByTestId("curl-command")).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: "Langue", exact: true }),
+  ).toHaveCount(0);
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`axe, écran de choix, thème ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });

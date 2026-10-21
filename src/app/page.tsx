@@ -49,6 +49,8 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2">
           <HabillageSwitch />
+          {/* Le sélecteur de langue du Portfolio, rendu ici par l'explorateur. */}
+          <div id="header-lang" className="contents" />
           <a
             href={repositoryUrl}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-surface px-3 text-sm font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] sm:px-[18px]"

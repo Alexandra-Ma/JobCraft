@@ -5,6 +5,12 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { apiBasePath } from "@/api/openapi";
 import type { Profile } from "@/api/resources/profile";
+import type { Lang } from "@/assistant/router";
+
+const actions: Record<Lang, { contact: string; resume: string }> = {
+  fr: { contact: "Me contacter", resume: "Voir mon CV" },
+  en: { contact: "Contact me", resume: "View my resume" },
+};
 
 /**
  * Bannière du Portfolio : identité, accroche et deux actions, d'après la réponse de `/profile`
@@ -13,10 +19,12 @@ import type { Profile } from "@/api/resources/profile";
  */
 export function PortfolioBanner({
   dataVersion,
+  lang,
   onContact,
   onResume,
 }: {
   dataVersion?: string;
+  lang: Lang;
   onContact: () => void;
   onResume: () => void;
 }) {
@@ -26,7 +34,7 @@ export function PortfolioBanner({
   // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` relance l'appel quand le Corpus change
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`${apiBasePath}/profile`, {
+    fetch(`${apiBasePath}/profile${lang === "en" ? "?lang=en" : ""}`, {
       headers: { Accept: "application/json" },
       signal: controller.signal,
     })
@@ -36,7 +44,7 @@ export function PortfolioBanner({
         // Sans profil, la bannière reste vide : l'Aperçu affiche l'erreur s'il y en a une.
       });
     return () => controller.abort();
-  }, [dataVersion]);
+  }, [dataVersion, lang]);
 
   useEffect(() => {
     const element = banner.current;
@@ -139,7 +147,7 @@ export function PortfolioBanner({
               className="inline-flex min-h-13 flex-[1_1_100%] cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 bg-white px-[26px] text-base font-bold text-[#0b1b33] transition-[transform,box-shadow] duration-200 hover:-translate-y-px hover:shadow-(--portfolio-shadow-2) focus-visible:outline-white sm:flex-none motion-reduce:transition-none"
             >
               <Mail aria-hidden="true" size={18} strokeWidth={1.8} />
-              Me contacter
+              {actions[lang].contact}
             </button>
             <button
               type="button"
@@ -147,7 +155,7 @@ export function PortfolioBanner({
               className="inline-flex min-h-13 flex-[1_1_100%] cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 bg-white/10 px-[26px] text-base font-semibold text-white shadow-[inset_0_0_0_1.5px_var(--portfolio-hero-line)] hover:bg-white/16 focus-visible:outline-white sm:flex-none"
             >
               <FileText aria-hidden="true" size={18} strokeWidth={1.8} />
-              Voir mon CV
+              {actions[lang].resume}
             </button>
           </div>
         </div>
