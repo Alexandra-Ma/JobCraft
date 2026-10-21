@@ -2,10 +2,11 @@
 
 import { FileText, Mail, MapPin } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { apiBasePath } from "@/api/openapi";
+import { useEffect, useRef } from "react";
 import type { Profile } from "@/api/resources/profile";
 import type { Lang } from "@/assistant/router";
+import { useHeaderHeight } from "@/lib/site-header";
+import { useApi, withLang } from "@/lib/use-api";
 
 const actions: Record<Lang, { contact: string; resume: string }> = {
   fr: { contact: "Me contacter", resume: "Voir mon CV" },
@@ -28,43 +29,28 @@ export function PortfolioBanner({
   onContact: () => void;
   onResume: () => void;
 }) {
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const profile = useApi<Profile>(withLang("/profile", lang), dataVersion);
   const banner = useRef<HTMLElement>(null);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` relance l'appel quand le Corpus change
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${apiBasePath}/profile${lang === "en" ? "?lang=en" : ""}`, {
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    })
-      .then((response) => response.json() as Promise<Profile>)
-      .then(setProfile)
-      .catch(() => {
-        // Sans profil, la bannière reste vide : l'Aperçu affiche l'erreur s'il y en a une.
-      });
-    return () => controller.abort();
-  }, [dataVersion, lang]);
+  const headerHeight = useHeaderHeight();
 
   useEffect(() => {
     const element = banner.current;
     if (!element) return;
     const root = document.documentElement;
     // Cachée sous l'en-tête collant, la bannière compte déjà comme repliée.
-    const header = document.querySelector<HTMLElement>(".site-header");
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) delete root.dataset.banniere;
         else root.dataset.banniere = "repliee";
       },
-      { rootMargin: `-${header?.offsetHeight ?? 0}px 0px 0px 0px` },
+      { rootMargin: `-${headerHeight}px 0px 0px 0px` },
     );
     observer.observe(element);
     return () => {
       observer.disconnect();
       delete root.dataset.banniere;
     };
-  }, []);
+  }, [headerHeight]);
 
   return (
     <section
@@ -143,6 +129,7 @@ export function PortfolioBanner({
           <div className="mt-6 flex flex-wrap gap-3 sm:mt-9 print:hidden">
             <button
               type="button"
+              lang={lang}
               onClick={onContact}
               className="inline-flex min-h-13 flex-[1_1_100%] cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 bg-white px-[26px] text-base font-bold text-[#0b1b33] transition-[transform,box-shadow] duration-200 hover:-translate-y-px hover:shadow-(--portfolio-shadow-2) focus-visible:outline-white sm:flex-none motion-reduce:transition-none"
             >
@@ -151,6 +138,7 @@ export function PortfolioBanner({
             </button>
             <button
               type="button"
+              lang={lang}
               onClick={onResume}
               className="inline-flex min-h-13 flex-[1_1_100%] cursor-pointer items-center justify-center gap-2.5 rounded-full border-0 bg-white/10 px-[26px] text-base font-semibold text-white shadow-[inset_0_0_0_1.5px_var(--portfolio-hero-line)] hover:bg-white/16 focus-visible:outline-white sm:flex-none"
             >

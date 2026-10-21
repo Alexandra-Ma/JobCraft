@@ -3,14 +3,21 @@
 import { ArrowRight, ArrowUpRight, Braces, Paintbrush } from "lucide-react";
 import Image from "next/image";
 import { type ReactElement, useEffect, useRef, useState } from "react";
+import type { Profile } from "@/api/resources/profile";
 import { track } from "@/lib/analytics";
 import type { Habillage } from "@/lib/habillage";
+import { useApi } from "@/lib/use-api";
 import {
   chooseHabillage,
   skipHabillageChoice,
   useHabillage,
 } from "@/lib/use-habillage";
 import { GallySprite } from "./gally/gally-sprite";
+
+/** « Développeuse frontend » en milieu de phrase. */
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
 
 /** Après le choix, le focus va à l'Aperçu plutôt que de retomber sur <body>. */
 function focusPreview() {
@@ -52,13 +59,15 @@ function PortfolioThumbnail() {
   );
 }
 
-/** Aperçu miniature de l'API : un appel et sa réponse JSON. */
-function ApiThumbnail() {
-  const lines: [string, string][] = [
-    ["name", "Alexandra Masvidal"],
-    ["title", "Développeuse frontend"],
-    ["location", "Perpignan"],
-  ];
+/** Aperçu miniature de l'API : un appel et le début de sa vraie réponse JSON. */
+function ApiThumbnail({ profile }: { profile: Profile | null }) {
+  const lines: [string, string][] = profile
+    ? [
+        ["name", profile.name],
+        ["title", profile.title],
+        ["location", profile.location],
+      ]
+    : [];
   return (
     <span
       aria-hidden="true"
@@ -88,7 +97,7 @@ const choices: {
   title: string;
   description: string;
   Icon: typeof Braces;
-  Thumbnail: () => ReactElement;
+  Thumbnail: (props: { profile: Profile | null }) => ReactElement;
 }[] = [
   {
     habillage: "portfolio",
@@ -110,11 +119,13 @@ const choices: {
  * Écran de choix de l'Habillage, à la première visite : ni choix mémorisé, ni lien qui
  * l'impose, ni « Passer » dans la session. Il n'apparaît qu'après l'hydratation.
  */
-export function HabillageChoice({ photo }: { photo: string }) {
+export function HabillageChoice() {
   const habillage = useHabillage();
   const [mounted, setMounted] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const open = mounted && habillage === null;
+  // Le Profil n'est demandé à l'API que si l'écran s'affiche.
+  const profile = useApi<Profile>(open ? "/profile" : null);
 
   useEffect(() => setMounted(true), []);
 
@@ -152,21 +163,25 @@ export function HabillageChoice({ photo }: { photo: string }) {
       className="habillage-choice m-auto w-[calc(100%-32px)] max-w-[940px] overflow-visible bg-transparent p-0 text-body backdrop:bg-transparent"
     >
       <div className="relative mt-[104px] flex max-h-[calc(100dvh-136px)] flex-col gap-5 overflow-y-auto rounded-[28px] bg-surface p-6 shadow-(--portfolio-shadow-3) sm:gap-7 sm:rounded-(--portfolio-radius-panel) sm:p-12 sm:pt-11">
-        <div className="flex items-center gap-4">
-          <Image
-            src={photo}
-            alt=""
-            width={64}
-            height={64}
-            className="size-16 flex-none rounded-full border-2 border-surface bg-neutral object-cover"
-          />
-          <p className="m-0 text-lg leading-snug">
-            Bonjour, je suis{" "}
-            <strong className="font-extrabold text-ink">
-              Alexandra Masvidal
-            </strong>
-            , développeuse frontend
-          </p>
+        <div className="flex min-h-16 items-center gap-4">
+          {profile ? (
+            <>
+              <Image
+                src={profile.photo.url}
+                alt=""
+                width={64}
+                height={64}
+                className="size-16 flex-none rounded-full border-2 border-surface bg-neutral object-cover"
+              />
+              <p className="m-0 text-lg leading-snug">
+                Bonjour, je suis{" "}
+                <strong className="font-extrabold text-ink">
+                  {profile.name}
+                </strong>
+                , {lowerFirst(profile.title)}
+              </p>
+            </>
+          ) : null}
         </div>
         <h2
           id="habillage-choice-title"
@@ -183,7 +198,7 @@ export function HabillageChoice({ photo }: { photo: string }) {
                 onClick={() => choose(value)}
                 className="flex w-full cursor-pointer flex-col gap-5 rounded-(--portfolio-radius-card) border-0 bg-surface p-[18px] text-left shadow-[0_0_0_1px_var(--line),var(--portfolio-shadow-2)] transition-[transform,box-shadow] duration-200 hover:-translate-y-[3px] hover:shadow-[0_0_0_2px_var(--accent),var(--portfolio-shadow-3)] focus-visible:outline-offset-4 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
-                <Thumbnail />
+                <Thumbnail profile={profile} />
                 <span className="flex items-center gap-3.5 px-1.5 pb-1.5">
                   <span className="inline-flex size-11 flex-none items-center justify-center rounded-[14px] bg-accent-soft text-accent">
                     <Icon aria-hidden="true" size={22} strokeWidth={1.8} />

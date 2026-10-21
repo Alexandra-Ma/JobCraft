@@ -380,6 +380,71 @@ test("changer d'Habillage joue l'animation « compilation », puis le switch res
   await expectPortfolio(page);
 });
 
+test("le premier choix, sur l'écran, s'anime et s'annonce", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(choice(page)).toBeVisible();
+  await choice(page)
+    .getByRole("button", { name: /Version portfolio/ })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-transition-habillage",
+    "vers-portfolio",
+  );
+  await expect(page.getByText("Habillage Portfolio activé")).toBeAttached();
+});
+
+test("après un rechargement en Portfolio, l'API rend le Rendu mémorisé", async ({
+  page,
+}) => {
+  await returning(page, "api");
+  await page.goto("/?route=/projects");
+  // Le Rendu choisi par le visiteur est mémorisé.
+  await renduButton(page, "JSON").click();
+  await expect(renduButton(page, "JSON")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await habillageButton(page, "Portfolio").click();
+  await expectPortfolio(page);
+  await expect(page).not.toHaveURL(/rendu=/);
+
+  await page.reload();
+  await expectPortfolio(page);
+  await habillageButton(page, "API").click();
+  await expect(renduButton(page, "JSON")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("en EN, une navigation n'appelle l'API qu'une fois, en anglais", async ({
+  page,
+}) => {
+  await page.goto("/?habillage=portfolio&route=/experiences&lang=en");
+  await expect(sections(page).getByRole("button").first()).toHaveText("About");
+  const calls: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/api/v1/projects")) calls.push(req.url());
+  });
+  await sections(page).getByRole("button", { name: "Projects" }).click();
+  await expect(preview(page).getByRole("heading", { level: 1 })).toBeVisible();
+  expect(calls.filter((url) => !url.includes("lang=en"))).toEqual([]);
+  await expect(sections(page).locator("ul")).toHaveAttribute("lang", "en");
+});
+
+test("à l'impression, l'Habillage API prend la mise en forme du Portfolio", async ({
+  page,
+}) => {
+  await returning(page, "api");
+  await page.goto("/?route=/projects&rendu=humain");
+  const caseStudy = preview(page).getByText("Voir l'étude de cas").first();
+  await expect(caseStudy).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(caseStudy).toBeVisible();
+});
+
 test("avec prefers-reduced-motion, le changement d'Habillage est immédiat", async ({
   page,
 }) => {

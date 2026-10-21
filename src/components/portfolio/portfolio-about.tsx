@@ -1,14 +1,14 @@
 "use client";
 
 import { ArrowRight, Quote } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
-import { apiBasePath } from "@/api/openapi";
+import type { ReactNode } from "react";
 import type { ExperienceList } from "@/api/resources/experiences";
 import type { Profile } from "@/api/resources/profile";
 import type { ProjectList } from "@/api/resources/projects";
 import type { Lang } from "@/assistant/router";
 import { currentExperience, projectCounts, techYears } from "@/lib/key-figures";
 import { formatPeriod } from "@/lib/period";
+import { useApi, withLang } from "@/lib/use-api";
 import { EmployerLogo } from "../human/experiences-view";
 import { StatusBadge } from "../human/projects-view";
 
@@ -36,27 +36,6 @@ const texts = {
     seeProject: "See the project",
   },
 } as const;
-
-/** Un appel à l'API, comme le reste de l'interface (ADR 0001) ; `null` tant qu'il n'a pas répondu. */
-function useApi<T>(path: string): T | null {
-  const [data, setData] = useState<T | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${apiBasePath}${path}`, {
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    })
-      .then((response) =>
-        response.ok ? (response.json() as Promise<T>) : null,
-      )
-      .then(setData)
-      .catch(() => {
-        // Sans réponse, la carte correspondante n'est simplement pas affichée.
-      });
-    return () => controller.abort();
-  }, [path]);
-  return data;
-}
 
 function currentMonth(): string {
   const now = new Date();
@@ -128,9 +107,8 @@ export function PortfolioAbout({
   onOpenExperience: (id: string) => void;
   onOpenProject: (id: string) => void;
 }) {
-  const query = lang === "en" ? "?lang=en" : "";
-  const experiences = useApi<ExperienceList>(`/experiences${query}`);
-  const projects = useApi<ProjectList>(`/projects${query}`);
+  const experiences = useApi<ExperienceList>(withLang("/experiences", lang));
+  const projects = useApi<ProjectList>(withLang("/projects", lang));
   const t = texts[lang];
 
   const years = experiences

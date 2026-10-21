@@ -5,7 +5,7 @@ import { HabillageChoice } from "@/components/habillage-choice";
 import { HabillageSwitch } from "@/components/habillage-switch";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { corpus } from "@/corpus";
-import { repositoryUrl } from "@/site";
+import { repositoryUrl, siteHeaderClass } from "@/site";
 
 /**
  * En développement, une empreinte du Corpus : la modifier re-rend cette page,
@@ -31,7 +31,9 @@ export default function Home() {
       >
         Aller à l'Aperçu
       </a>
-      <header className="site-header flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-4 sm:px-10 print:hidden">
+      <header
+        className={`${siteHeaderClass} flex min-h-[72px] flex-wrap items-center justify-between gap-4 px-4 sm:px-10 print:hidden`}
+      >
         {/* En Portfolio, l'identité n'apparaît qu'une fois la bannière repliée. */}
         <div className="site-identity flex items-center gap-3">
           {/* Décorative : le nom suit juste à côté. */}
@@ -62,7 +64,7 @@ export default function Home() {
         </div>
       </header>
       <ApiExplorer dataVersion={corpusVersion()} />
-      <HabillageChoice photo={corpus.profile.photo.src} />
+      <HabillageChoice />
     </div>
   );
 }

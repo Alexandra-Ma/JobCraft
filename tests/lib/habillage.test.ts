@@ -62,12 +62,14 @@ describe("urlFromView", () => {
   const route = { path: "/skills", parameters: [] } as unknown as RouteInfo;
 
   it("conserve l'Habillage d'un lien partagé", () => {
-    expect(urlFromView(route, {}, "Humain", "portfolio")).toBe(
-      "?route=%2Fskills&rendu=humain&habillage=portfolio",
+    expect(urlFromView(route, {}, null, "portfolio")).toBe(
+      "?route=%2Fskills&habillage=portfolio",
     );
   });
 
   it("n'ajoute rien quand aucun Habillage n'est imposé", () => {
-    expect(urlFromView(route, {}, "JSON")).toBe("?route=%2Fskills&rendu=json");
+    expect(urlFromView(route, {}, "JSON", null)).toBe(
+      "?route=%2Fskills&rendu=json",
+    );
   });
 });

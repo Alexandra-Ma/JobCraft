@@ -2,9 +2,17 @@
 
 /*
  * `portfolio:` : un style propre à l'Habillage Portfolio, qui est aussi celui affiché tant
- * qu'aucun Habillage n'est posé. Les vues Humain s'enrichissent ainsi sans être dupliquées.
+ * qu'aucun Habillage n'est posé, et celui de l'impression, quel que soit l'Habillage.
+ * Les vues Humain s'enrichissent ainsi sans être dupliquées.
  */
-@custom-variant portfolio (html:not([data-habillage="api"]) &);
+@custom-variant portfolio {
+  html:not([data-habillage="api"]) & {
+    @slot;
+  }
+  @media print {
+    @slot;
+  }
+}
 
 /*
  * Charte « Atelier » : chaque couleur est une variable, redéfinie par le thème sombre.

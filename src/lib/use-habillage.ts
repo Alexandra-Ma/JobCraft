@@ -50,10 +50,10 @@ function previewSettled(timeout: number): Promise<void> {
  */
 function animate(habillage: Habillage): Promise<void> {
   const root = document.documentElement;
-  // Sans Habillage posé, c'est le Portfolio qui est affiché.
-  const shown = parseHabillage(root.dataset.habillage) ?? "portfolio";
+  // Le premier choix, sur l'écran d'accueil, s'anime aussi : aucun Habillage n'est encore posé.
+  const posed = parseHabillage(root.dataset.habillage);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (shown === habillage || reduced) {
+  if (posed === habillage || reduced) {
     apply(habillage);
     return Promise.resolve();
   }

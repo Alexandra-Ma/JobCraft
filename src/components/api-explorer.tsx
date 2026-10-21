@@ -222,10 +222,16 @@ export function ApiExplorer({
     const mode = historyMode.current;
     if (!mode || !route || !rendu || !shown) return;
     historyMode.current = null;
-    const url = urlFromView(route, values, shown, urlHabillage.current);
+    // En Portfolio, le Rendu est imposé : l'URL ne le retient pas, pour rendre le Rendu mémorisé.
+    const url = urlFromView(
+      route,
+      values,
+      portfolio ? null : shown,
+      urlHabillage.current,
+    );
     if (mode === "push") window.history.pushState({ rendu }, "", url);
     else window.history.replaceState({ rendu }, "", url);
-  }, [route, values, rendu, shown, habillage]);
+  }, [route, values, rendu, shown, habillage, portfolio]);
 
   // En Portfolio, une Route sans Rendu Humain ramène au profil.
   // Déclaré après l'effet d'URL, qui reportera la nouvelle Route au rendu suivant.
@@ -252,9 +258,16 @@ export function ApiExplorer({
       setAssisted(null);
       setSelected(nextPath);
       track("Route consultée", { route: nextPath });
-      setValues(nextValues ?? (nextRoute ? initialValues(nextRoute) : {}));
+      const values = nextValues ?? (nextRoute ? initialValues(nextRoute) : {});
+      // En Portfolio, la langue choisie part dès le premier appel (sans appel en français d'abord).
+      const acceptsLang = nextRoute?.parameters.some((p) => p.name === "lang");
+      if (portfolio && portfolioLang === "en" && acceptsLang && !values.lang) {
+        setValues({ ...values, lang: "en" });
+      } else {
+        setValues(values);
+      }
     },
-    [routes],
+    [routes, portfolio, portfolioLang],
   );
 
   const changeValue = useCallback((name: string, value: string) => {

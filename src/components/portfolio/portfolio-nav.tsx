@@ -1,21 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Lang } from "@/api/lang";
 import { activeMenuPath, portfolioMenu } from "@/lib/portfolio-menu";
-
-/** La hauteur de l'en-tête du site, sous lequel le menu reste collé. */
-function useHeaderHeight(): number {
-  const [height, setHeight] = useState(72);
-  useEffect(() => {
-    const header = document.querySelector<HTMLElement>(".site-header");
-    if (!header) return;
-    const observer = new ResizeObserver(() => setHeight(header.offsetHeight));
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
-  return height;
-}
+import { useHeaderHeight } from "@/lib/site-header";
 
 /**
  * Menu du Portfolio : des boutons arrondis en français, sans méthode ni chemin.
@@ -67,6 +55,7 @@ export function PortfolioNav({
     >
       <ul
         ref={list}
+        lang={lang}
         className="portfolio-nav-list relative m-0 flex max-w-full list-none gap-2 overflow-x-auto px-4 py-2 sm:gap-1 sm:rounded-full sm:bg-surface sm:p-1.5 sm:shadow-[0_0_0_1px_var(--line),var(--portfolio-shadow-2)]"
       >
         {indicator ? (

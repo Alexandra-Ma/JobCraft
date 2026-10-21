@@ -1,5 +1,5 @@
 import { type Rendu, rendus } from "@/components/rendu-switch";
-import type { Habillage } from "./habillage";
+import { type Habillage, habillageUrlKey } from "./habillage";
 import type { ParameterValues, RouteInfo } from "./routes";
 
 /**
@@ -61,8 +61,10 @@ export function viewFromUrl(
 export function urlFromView(
   route: RouteInfo,
   values: ParameterValues,
-  rendu: Rendu,
-  habillage?: Habillage | null,
+  /** Absent en Portfolio, où le Rendu est imposé : c'est alors le Rendu mémorisé qui vaut. */
+  rendu: Rendu | null,
+  /** L'Habillage d'un lien partagé, conservé tant que le visiteur n'en change pas. */
+  habillage: Habillage | null,
 ): string {
   let concrete = route.path;
   const params = new URLSearchParams();
@@ -80,7 +82,7 @@ export function urlFromView(
     const value = values[parameter.name] ?? "";
     if (parameter.in === "query" && value) params.set(parameter.name, value);
   }
-  params.set(renduKey, rendu.toLowerCase());
-  if (habillage) params.set("habillage", habillage);
+  if (rendu) params.set(renduKey, rendu.toLowerCase());
+  if (habillage) params.set(habillageUrlKey, habillage);
   return `?${params.toString()}`;
 }
