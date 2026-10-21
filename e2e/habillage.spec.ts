@@ -320,7 +320,73 @@ test("le sélecteur de langue n'existe qu'en Portfolio", async ({ page }) => {
   ).toHaveCount(0);
 });
 
+test("« À propos » montre des chiffres calculés, le poste actuel et le Projet phare", async ({
+  page,
+}) => {
+  await page.goto("/?habillage=portfolio");
+  await expect(
+    preview(page).getByRole("heading", { level: 1, name: "À propos" }),
+  ).toBeVisible();
+  await expect(preview(page)).toContainText(
+    "projets présentés, dont 2 en ligne",
+  );
+  await expect(preview(page)).toContainText(
+    "ans d'expérience en développement web et mobile",
+  );
+  await expect(preview(page)).toContainText("En ce moment");
+  await expect(preview(page)).toContainText("Projet phare");
+
+  await preview(page).getByRole("button", { name: "Voir le projet" }).click();
+  await expect(page).toHaveURL(/route=%2Fprojects%2Frefonte-saas-elloha/);
+});
+
+test("en Portfolio, le Parcours se filtre par domaine", async ({ page }) => {
+  await page.goto("/?habillage=portfolio&route=/experiences");
+  const filter = preview(page).getByRole("group", { name: "Domaine" });
+  await filter.getByRole("button", { name: "Juridique" }).click();
+  await expect(page).toHaveURL(/domain=legal/);
+  await expect(
+    filter.getByRole("button", { name: "Juridique" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(preview(page)).toContainText("DGFIP");
+
+  await filter.getByRole("button", { name: "Tout" }).click();
+  await expect(page).not.toHaveURL(/domain=/);
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
+  for (const route of [
+    "/profile",
+    "/projects/refonte-saas-elloha",
+    "/experiences",
+    "/skills",
+    "/education",
+    "/contact",
+  ]) {
+    test(`axe, Portfolio ${route}, thème ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto(
+        `/?habillage=portfolio&route=${encodeURIComponent(route)}`,
+      );
+      await expect(preview(page)).toHaveAttribute("aria-busy", "false");
+      await expect(
+        preview(page).getByRole("heading", { level: 1 }),
+      ).toBeVisible();
+
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(
+        results.violations.map((violation) => ({
+          id: violation.id,
+          nodes: violation.nodes
+            .map((node) => node.target.join(" "))
+            .slice(0, 3),
+        })),
+      ).toEqual([]);
+    });
+  }
+
   test(`axe, écran de choix, thème ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto("/");

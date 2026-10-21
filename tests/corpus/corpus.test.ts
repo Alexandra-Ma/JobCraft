@@ -21,6 +21,23 @@ describe("Corpus", () => {
   });
 });
 
+describe("Corpus : Projets", () => {
+  it("refuse deux Projets mis en avant", () => {
+    const result = corpusSchema.safeParse({
+      ...rawCorpus,
+      projects: rawCorpus.projects.map((project) => ({
+        ...project,
+        featured: true,
+      })),
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(
+      "un seul Projet peut être mis en avant",
+    );
+  });
+});
+
 describe("Corpus : Expériences", () => {
   it("refuse une Expérience qui cite une Compétence inexistante", () => {
     const [first, ...rest] = rawCorpus.experiences;

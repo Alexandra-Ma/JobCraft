@@ -60,8 +60,8 @@ export function SkillsView({
     .filter((group) => group.skills.length > 0);
 
   return (
-    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
-      <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px]">
+    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
+      <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px] portfolio:text-[clamp(2.375rem,1.7rem+2.6vw,4.5rem)] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.045em]">
         Compétences
       </h1>
 
@@ -85,7 +85,7 @@ export function SkillsView({
               </span>
               <h2
                 id={`skills-${group.category}`}
-                className="m-0 text-xl font-bold"
+                className="m-0 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
               >
                 {group.label}
               </h2>
@@ -114,7 +114,7 @@ export function SkillView({
   onOpenProject: (id: string) => void;
 }) {
   return (
-    <article className="flex flex-col gap-6 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
+    <article className="flex flex-col gap-6 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
       <button
         type="button"
         onClick={onBack}

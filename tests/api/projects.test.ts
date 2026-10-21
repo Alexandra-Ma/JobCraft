@@ -104,6 +104,13 @@ describe("GET /api/v1/projects/{id}", () => {
     expect(body.draft).toBe(true);
   });
 
+  it("signale le Projet mis en avant", async () => {
+    expect((await (await detail("refonte-saas-elloha")).json()).featured).toBe(
+      true,
+    );
+    expect((await (await detail("ce-site")).json()).featured).toBeUndefined();
+  });
+
   it("répond 404 en listant les Projets existants", async () => {
     const response = await detail("portfolio-2019");
 

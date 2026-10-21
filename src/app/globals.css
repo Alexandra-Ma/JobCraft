@@ -1,6 +1,12 @@
 @import "tailwindcss";
 
 /*
+ * `portfolio:` : un style propre à l'Habillage Portfolio, qui est aussi celui affiché tant
+ * qu'aucun Habillage n'est posé. Les vues Humain s'enrichissent ainsi sans être dupliquées.
+ */
+@custom-variant portfolio (html:not([data-habillage="api"]) &);
+
+/*
  * Charte « Atelier » : chaque couleur est une variable, redéfinie par le thème sombre.
  * `data-theme` est posé sur <html> avant le premier rendu (voir theme-script.ts),
  * d'après le choix mémorisé ou, à défaut, le thème du système.

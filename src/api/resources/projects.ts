@@ -54,6 +54,10 @@ export const projectSchema = z
         url: z.string(),
       }),
     ),
+    featured: z
+      .boolean()
+      .optional()
+      .meta({ description: "Projet mis en avant (« Projet phare »)." }),
     draft: z
       .boolean()
       .optional()
@@ -160,6 +164,7 @@ function toProject(corpus: Corpus, entry: Entry, lang: Lang): Project {
       alt: localize(screenshot.alt, lang),
     })),
     links: entry.links,
+    ...(entry.featured ? { featured: true } : {}),
     ...(entry.draft ? { draft: true } : {}),
   };
 }

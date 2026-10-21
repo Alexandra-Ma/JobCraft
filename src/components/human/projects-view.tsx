@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Maximize2, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Maximize2, X } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
 import type {
@@ -20,6 +20,14 @@ const statusLabels: Record<Project["status"], string> = {
   "in-progress": "En cours",
 };
 
+/** En Portfolio, chaque statut a sa propre couleur de badge. */
+const statusPortfolio: Record<Project["status"], string> = {
+  live: "portfolio:bg-(--portfolio-live-bg) portfolio:text-(--portfolio-live-ink)",
+  delivered: "portfolio:bg-accent-soft portfolio:text-badge-ink",
+  "in-progress":
+    "portfolio:bg-(--portfolio-wip-bg) portfolio:text-(--portfolio-wip-ink)",
+};
+
 const statusDots: Record<Project["status"], string> = {
   live: "bg-[#1f9d6b]",
   delivered: "bg-accent",
@@ -28,7 +36,9 @@ const statusDots: Record<Project["status"], string> = {
 
 export function StatusBadge({ status }: { status: Project["status"] }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-neutral px-3 py-1 text-sm font-medium text-ink">
+    <span
+      className={`inline-flex items-center gap-2 rounded-full bg-neutral px-3 py-1 text-sm font-medium text-ink portfolio:font-bold ${statusPortfolio[status]}`}
+    >
       <span
         aria-hidden="true"
         className={`size-2 rounded-full ${statusDots[status]}`}
@@ -82,8 +92,8 @@ export function ProjectsView({
   onOpen: Open;
 }) {
   return (
-    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
-      <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px]">
+    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
+      <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px] portfolio:text-[clamp(2.375rem,1.7rem+2.6vw,4.5rem)] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.045em]">
         Projets
       </h1>
       {list.data.length === 0 ? (
@@ -95,16 +105,18 @@ export function ProjectsView({
           {list.data.map((project, index) => (
             <li
               key={project.id}
-              className="group relative flex flex-col gap-4 rounded-[20px] bg-page p-5 transition-shadow hover:shadow-[0_0_0_1px_var(--line)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent motion-reduce:transition-none"
+              className="group relative flex flex-col gap-4 rounded-[20px] bg-page p-5 portfolio:p-4 portfolio:pb-6 portfolio:transition-[transform,box-shadow] portfolio:duration-250 portfolio:ease-(--portfolio-ease) portfolio:hover:-translate-y-1.5 portfolio:hover:shadow-[0_0_0_1px_var(--line),var(--portfolio-shadow-3)] motion-reduce:portfolio:hover:translate-y-0 portfolio:rounded-(--portfolio-radius-card) portfolio:bg-surface portfolio:shadow-[0_0_0_1px_var(--line),var(--portfolio-shadow-2)] transition-shadow hover:shadow-[0_0_0_1px_var(--line)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent motion-reduce:transition-none"
             >
               {project.screenshots[0] ? (
-                <Screenshot
-                  screenshot={project.screenshots[0]}
-                  sizes="(min-width: 1024px) 40vw, 90vw"
-                  // Les deux premières cartes, côte à côte sur grand écran.
-                  eager={index < 2}
-                  className="aspect-3/2 object-top"
-                />
+                <div className="overflow-hidden rounded-2xl">
+                  <Screenshot
+                    screenshot={project.screenshots[0]}
+                    sizes="(min-width: 1024px) 40vw, 90vw"
+                    // Les deux premières cartes, côte à côte sur grand écran.
+                    eager={index < 2}
+                    className="aspect-3/2 object-top portfolio:transition-transform portfolio:duration-400 portfolio:ease-(--portfolio-ease) portfolio:group-hover:scale-[1.03] motion-reduce:transition-none"
+                  />
+                </div>
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={project.status} />
@@ -120,7 +132,33 @@ export function ProjectsView({
                   {project.title}
                 </button>
               </h2>
+              <p className="m-0 hidden text-sm font-medium text-muted portfolio:block">
+                {project.period ? `${formatPeriod(project.period)} · ` : ""}
+                {project.role}
+              </p>
               <p className="m-0 text-body">{project.tagline}</p>
+              {project.skills.length > 0 ? (
+                <ul
+                  aria-label="Compétences"
+                  className="m-0 hidden list-none flex-wrap gap-1.5 p-0 portfolio:flex"
+                >
+                  {project.skills.map((skill) => (
+                    <li
+                      key={skill.id}
+                      className="rounded-full bg-neutral px-2.5 py-1 text-[13px] font-medium text-badge-ink"
+                    >
+                      {skill.label}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <span
+                aria-hidden="true"
+                className="mt-auto hidden items-center gap-2 font-semibold text-accent portfolio:inline-flex"
+              >
+                Voir l'étude de cas
+                <ArrowRight size={18} strokeWidth={1.8} />
+              </span>
             </li>
           ))}
         </ul>
@@ -181,7 +219,10 @@ function Gallery({ screenshots }: { screenshots: Project["screenshots"] }) {
 
   return (
     <section aria-labelledby="project-gallery" className="flex flex-col gap-4">
-      <h2 id="project-gallery" className="m-0 text-xl font-bold">
+      <h2
+        id="project-gallery"
+        className="m-0 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
+      >
         Galerie
       </h2>
       <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -233,7 +274,7 @@ export function ProjectView({
   return (
     <article
       ref={article}
-      className="flex scroll-mt-4 flex-col gap-10 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14"
+      className="flex scroll-mt-4 flex-col gap-10 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none"
     >
       <div className="flex flex-col gap-4">
         <button
@@ -247,17 +288,17 @@ export function ProjectView({
           <h1
             ref={heading}
             tabIndex={-1}
-            className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] focus:outline-none sm:text-5xl"
+            className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] focus:outline-none sm:text-5xl portfolio:text-[clamp(2.375rem,1.7rem+2.6vw,4.5rem)] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.045em]"
           >
             {project.title}
           </h1>
           <StatusBadge status={project.status} />
           <DraftBadge draft={project.draft} />
         </div>
-        <p className="m-0 max-w-[60ch] text-xl leading-relaxed text-body">
+        <p className="m-0 max-w-[60ch] text-xl leading-relaxed text-body portfolio:text-[clamp(1.0625rem,0.95rem+0.5vw,1.25rem)] portfolio:text-muted">
           {project.tagline}
         </p>
-        <dl className="m-0 grid gap-4 rounded-2xl bg-page p-5 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="m-0 grid gap-4 rounded-2xl bg-page p-5 sm:grid-cols-2 lg:grid-cols-4 portfolio:mt-4 portfolio:p-7 portfolio:rounded-(--portfolio-radius-card) portfolio:bg-surface portfolio:shadow-[0_0_0_1px_var(--line),var(--portfolio-shadow-2)]">
           {facts.map((fact) => (
             <Fait
               key={fact.term}
@@ -317,7 +358,10 @@ export function ProjectView({
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="project-context">
-          <h2 id="project-context" className="m-0 mb-3 text-xl font-bold">
+          <h2
+            id="project-context"
+            className="m-0 mb-3 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
+          >
             Contexte
           </h2>
           <p className="m-0 text-lg leading-relaxed text-body">
@@ -325,7 +369,10 @@ export function ProjectView({
           </p>
         </section>
         <section aria-labelledby="project-contribution">
-          <h2 id="project-contribution" className="m-0 mb-3 text-xl font-bold">
+          <h2
+            id="project-contribution"
+            className="m-0 mb-3 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
+          >
             Mon rôle
           </h2>
           <Fait
@@ -340,7 +387,10 @@ export function ProjectView({
 
       {project.skills.length > 0 ? (
         <section aria-labelledby="project-skills">
-          <h2 id="project-skills" className="m-0 mb-3 text-xl font-bold">
+          <h2
+            id="project-skills"
+            className="m-0 mb-3 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
+          >
             Compétences mobilisées
           </h2>
           <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
@@ -361,18 +411,21 @@ export function ProjectView({
 
       {project.challenges.length > 0 ? (
         <section aria-labelledby="project-challenges">
-          <h2 id="project-challenges" className="m-0 mb-4 text-xl font-bold">
+          <h2
+            id="project-challenges"
+            className="m-0 mb-4 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
+          >
             Défis et choix
           </h2>
           <ol className="m-0 grid list-none gap-4 p-0 lg:grid-cols-3">
             {project.challenges.map((challenge, index) => (
               <li
                 key={challenge.title}
-                className="flex flex-col gap-2 rounded-[20px] bg-page p-6"
+                className="flex flex-col gap-2 rounded-[20px] bg-page p-6 portfolio:p-7 portfolio:rounded-(--portfolio-radius-card) portfolio:bg-surface portfolio:shadow-[0_0_0_1px_var(--line),var(--portfolio-shadow-2)]"
               >
                 <span
                   aria-hidden="true"
-                  className="font-mono text-sm font-medium text-accent"
+                  className="font-mono text-sm font-medium text-accent portfolio:font-sans portfolio:text-[40px] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.04em]"
                 >
                   {String(index + 1).padStart(2, "0")}
                 </span>
@@ -388,13 +441,16 @@ export function ProjectView({
 
       <section
         aria-labelledby="project-result"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[20px] bg-accent-soft p-6"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-[20px] bg-accent-soft p-6 portfolio:rounded-(--portfolio-radius-panel) portfolio:bg-(image:--portfolio-hero) portfolio:p-8 portfolio:text-(--portfolio-hero-ink) sm:portfolio:p-12 print:bg-none print:text-ink"
       >
         <div className="max-w-[60ch]">
-          <h2 id="project-result" className="m-0 mb-2 text-xl font-bold">
+          <h2
+            id="project-result"
+            className="m-0 mb-2 text-xl font-bold portfolio:mb-4 portfolio:font-mono portfolio:text-[13px] portfolio:font-medium portfolio:tracking-[0.08em] portfolio:text-(--portfolio-hero-muted) portfolio:uppercase"
+          >
             Résultat et statut
           </h2>
-          <p className="m-0 text-lg leading-relaxed text-body">
+          <p className="m-0 text-lg leading-relaxed text-body portfolio:text-[clamp(1.25rem,1rem+1vw,1.75rem)] portfolio:leading-snug portfolio:font-semibold portfolio:text-(--portfolio-hero-ink) print:text-body">
             {project.result}
           </p>
         </div>

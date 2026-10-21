@@ -24,7 +24,7 @@ export function ProblemView({
       ? problem.available.filter((id): id is string => typeof id === "string")
       : [];
   return (
-    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
+    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
       <div className="flex flex-wrap items-start gap-6 sm:gap-8">
         <span
           aria-hidden="true"

@@ -9,8 +9,10 @@ import type { Profile } from "@/api/resources/profile";
 import type { ProjectDetail, ProjectList } from "@/api/resources/projects";
 import type { Resume } from "@/api/resources/resume";
 import type { SkillDetail, SkillList } from "@/api/resources/skills";
+import type { Lang } from "@/assistant/router";
 import type { ParameterValues } from "@/lib/routes";
 import { CodeView } from "../code-view";
+import { PortfolioAbout } from "../portfolio/portfolio-about";
 import { ContactView } from "./contact-view";
 import { EducationView } from "./education-view";
 import { ExperiencesView, ExperienceView } from "./experiences-view";
@@ -48,6 +50,7 @@ export function HumanView({
   availableRoutes,
   navigate,
   portfolio = false,
+  lang = "fr",
 }: {
   route: string;
   status: number;
@@ -57,6 +60,8 @@ export function HumanView({
   navigate: Navigate;
   /** En Habillage Portfolio, certaines vues laissent à la bannière ce qu'elle montre déjà. */
   portfolio?: boolean;
+  /** La langue des libellés propres au Portfolio. */
+  lang?: Lang;
 }) {
   // Le Rendu Humain ne met en forme qu'une réponse JSON ; sinon, la réponse brute.
   if (data === null || typeof data !== "object") {
@@ -85,10 +90,16 @@ export function HumanView({
 
   switch (route) {
     case "/profile":
-      return (
+      return portfolio ? (
+        <PortfolioAbout
+          profile={data as Profile}
+          lang={lang}
+          onOpenExperience={openExperience}
+          onOpenProject={(id) => navigate("/projects/{id}", { id })}
+        />
+      ) : (
         <ProfileView
           profile={data as Profile}
-          portfolio={portfolio}
           primary={action("/resume", "Imprimer / enregistrer en PDF")}
           secondary={action("/contact", "Me contacter")}
         />
@@ -99,6 +110,12 @@ export function HumanView({
           list={data as ExperienceList}
           onOpen={openExperience}
           onOpenSkill={openSkill}
+          onFilter={
+            portfolio
+              ? (domain) =>
+                  navigate("/experiences", domain ? { domain } : undefined)
+              : undefined
+          }
         />
       );
     case "/experiences/{id}":

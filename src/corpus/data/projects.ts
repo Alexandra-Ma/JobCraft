@@ -75,6 +75,7 @@ export const projects: CorpusInput["projects"] = [
   },
   {
     id: "refonte-saas-elloha",
+    featured: true,
     title: fr("Refonte du SaaS elloha"),
     tagline: fr(
       "Un Saas avec des milliers d'utilisateurs modernisé et évolutif qui embarque des nouvelles features et un accompagnement plus adapté, dopé à l'IA.",

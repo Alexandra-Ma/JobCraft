@@ -142,6 +142,8 @@ export const projectEntrySchema = z
     ),
     /** Contenu provisoire, à remplacer avant la mise en ligne. */
     draft: z.literal(true).optional(),
+    /** Le Projet mis en avant sur la page « À propos » du Portfolio. */
+    featured: z.literal(true).optional(),
   })
   .refine(
     ({ period }) => !period?.end || period.end >= period.start,
@@ -170,7 +172,14 @@ export const corpusSchema = z
     experiences: z.array(experienceEntrySchema).superRefine(uniqueIds),
     education: z.array(educationEntrySchema).superRefine(uniqueIds),
     contact: contactEntrySchema,
-    projects: z.array(projectEntrySchema).superRefine(uniqueIds),
+    projects: z
+      .array(projectEntrySchema)
+      .superRefine(uniqueIds)
+      .refine(
+        (projects) =>
+          projects.filter((project) => project.featured).length <= 1,
+        "un seul Projet peut être mis en avant",
+      ),
   })
   .superRefine((corpus, ctx) => {
     // Une Expérience ou un Projet ne cite que des Compétences et des Expériences qui existent.

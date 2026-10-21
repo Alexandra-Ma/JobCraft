@@ -454,6 +454,7 @@ export function ApiExplorer({
                   availableRoutes={routes.map((candidate) => candidate.path)}
                   navigate={navigate}
                   portfolio={portfolio}
+                  lang={portfolioLang}
                 />
               </HighlightContext>
             ) : (

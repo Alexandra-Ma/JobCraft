@@ -87,10 +87,25 @@ function DetailedItem({
   onOpenSkill: OpenSkill;
 }) {
   return (
-    <li className="flex flex-col gap-4 rounded-[20px] bg-page p-6 sm:flex-row sm:gap-5">
+    <li className="relative flex flex-col gap-4 rounded-[20px] bg-page p-6 sm:flex-row portfolio:p-7 portfolio:rounded-(--portfolio-radius-card) portfolio:bg-surface portfolio:shadow-[0_0_0_1px_var(--line),var(--portfolio-shadow-2)] sm:gap-5">
+      {/* En Portfolio, un point sur la frise chronologique. */}
+      <span
+        aria-hidden="true"
+        className="absolute top-9 -left-[27px] hidden size-3 rounded-full bg-accent ring-4 ring-page portfolio:block"
+      />
       <EmployerLogo employer={experience.employer} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div>
+          <p className="m-0 mb-2 hidden flex-wrap items-center gap-2 portfolio:flex">
+            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[13px] font-bold text-badge-ink">
+              {domainLabels[experience.domain]}
+            </span>
+            {experience.period.end === null ? (
+              <span className="text-[13px] font-semibold text-accent">
+                Poste actuel
+              </span>
+            ) : null}
+          </p>
           <h3 className="m-0 text-lg leading-snug font-semibold">
             <button
               type="button"
@@ -132,10 +147,13 @@ function ExperienceSection({
   if (experiences.length === 0) return null;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4">
-      <h2 id={id} className="m-0 text-xl font-bold">
+      <h2
+        id={id}
+        className="m-0 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
+      >
         {title}
       </h2>
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      <ul className="m-0 flex list-none flex-col gap-3 p-0 portfolio:relative portfolio:gap-5 portfolio:pl-8 portfolio:before:absolute portfolio:before:inset-y-4 portfolio:before:left-[11px] portfolio:before:w-0.5 portfolio:before:rounded-full portfolio:before:bg-line">
         {experiences.map((experience) => (
           <DetailedItem
             key={experience.id}
@@ -153,14 +171,56 @@ function ExperienceSection({
  * Le parcours tech, puis le parcours antérieur, dans deux sections.
  * Quand un domaine est demandé explicitement, une seule section le présente.
  */
+/** Filtre par domaine, en boutons arrondis : en Portfolio, il remplace le panneau de paramètres. */
+function DomainFilter({
+  current,
+  onFilter,
+}: {
+  current?: Experience["domain"];
+  onFilter: (domain?: Experience["domain"]) => void;
+}) {
+  const options: [Experience["domain"] | undefined, string][] = [
+    [undefined, "Tout"],
+    ...(Object.entries(domainLabels) as [Experience["domain"], string][]),
+  ];
+  return (
+    <fieldset className="m-0 hidden border-0 p-0 portfolio:block print:hidden">
+      <legend className="sr-only">Domaine</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([domain, label]) => {
+          const active = domain === current;
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onFilter(domain)}
+              className={`min-h-11 cursor-pointer rounded-full border-0 px-4 text-[15px] ${
+                active
+                  ? "bg-(--portfolio-accent-fill) font-bold text-(--portfolio-on-accent)"
+                  : "bg-surface font-medium text-body shadow-[inset_0_0_0_1px_var(--line)] hover:bg-(--portfolio-hover)"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 export function ExperiencesView({
   list,
   onOpen,
   onOpenSkill,
+  onFilter,
 }: {
   list: ExperienceList;
   onOpen: OpenExperience;
   onOpenSkill: OpenSkill;
+  /** Filtre la liste par domaine (affiché en Portfolio seulement). */
+  onFilter?: (domain?: Experience["domain"]) => void;
 }) {
   const explicit = Boolean(list.meta.domain);
   const main = list.data.filter(
@@ -171,10 +231,13 @@ export function ExperiencesView({
   );
 
   return (
-    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14">
-      <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px]">
+    <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
+      <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px] portfolio:text-[clamp(2.375rem,1.7rem+2.6vw,4.5rem)] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.045em]">
         Parcours
       </h1>
+      {onFilter ? (
+        <DomainFilter current={list.meta.domain} onFilter={onFilter} />
+      ) : null}
 
       <ExperienceSection
         id="experiences-main"
@@ -223,7 +286,7 @@ export function ExperienceView({
   return (
     <article
       ref={article}
-      className="flex scroll-mt-4 flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14"
+      className="flex scroll-mt-4 flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none"
     >
       <button
         type="button"
