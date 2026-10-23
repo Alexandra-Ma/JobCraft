@@ -49,12 +49,12 @@ describe("GET /api/v1/profile", () => {
     assertConformsToSpec("/profile", 200, "application/yaml", yaml);
   });
 
-  it("accepte le paramètre lang, avec repli sur le français", async () => {
+  it("traduit le Profil avec le paramètre lang", async () => {
     const response = GET(apiRequest("/profile?lang=en"));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
-      title: "Développeuse frontend",
+      title: "Frontend developer",
     });
   });
 
