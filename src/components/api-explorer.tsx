@@ -22,6 +22,7 @@ import {
   urlFromView,
   viewFromUrl,
 } from "@/lib/url-state";
+import { preloadApi, withLang } from "@/lib/use-api";
 import { useHabillage } from "@/lib/use-habillage";
 import { CodeView } from "./code-view";
 import { Gally } from "./gally/gally";
@@ -293,6 +294,12 @@ export function ApiExplorer({
     track("Langue choisie", { lang: next });
   }
 
+  // En API, la bannière du Portfolio est préparée : passer au Portfolio l'affiche aussitôt remplie.
+  useEffect(() => {
+    if (!portfolio)
+      preloadApi(withLang("/profile", portfolioLang), dataVersion);
+  }, [portfolio, portfolioLang, dataVersion]);
+
   // Le sélecteur de langue s'affiche dans l'en-tête, à côté du switch d'Habillage.
   const [langSlot, setLangSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setLangSlot(document.getElementById("header-lang")), []);
@@ -420,7 +427,8 @@ export function ApiExplorer({
         aria-busy={!exchange || exchange.url !== new URL(path, origin).href}
         className={`flex min-w-0 flex-1 flex-col gap-4 focus:outline-none ${
           portfolio
-            ? "mx-auto w-full max-w-[1180px] px-4 pt-10 sm:px-10 sm:pt-14 print:pt-0"
+            ? // Au moins un écran de haut, sans ancrage du défilement : changer de page ne fait pas sauter la vue.
+              "mx-auto min-h-dvh w-full max-w-[1180px] px-4 pt-10 [overflow-anchor:none] sm:px-10 sm:pt-14 print:min-h-0 print:pt-0"
             : ""
         }`}
       >

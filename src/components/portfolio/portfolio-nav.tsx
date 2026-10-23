@@ -20,6 +20,7 @@ export function PortfolioNav({
 }) {
   const top = useHeaderHeight();
   const active = activeMenuPath(route);
+  const nav = useRef<HTMLElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [indicator, setIndicator] = useState<{ left: number; width: number }>();
 
@@ -47,8 +48,32 @@ export function PortfolioNav({
     return () => observer.disconnect();
   }, [active, lang]);
 
+  /** Bannière repliée, la nouvelle page commence en haut, juste sous l'en-tête et le menu collés. */
+  function select(path: string) {
+    onSelect(path);
+    const preview = document.getElementById("apercu");
+    if (
+      document.documentElement.dataset.banniere !== "repliee" ||
+      !preview ||
+      !nav.current
+    )
+      return;
+    const contentTop =
+      preview.getBoundingClientRect().top -
+      nav.current.getBoundingClientRect().bottom;
+    // Le bas de la bannière, glissé sous le menu, doit passer sous l'en-tête : elle reste repliée.
+    const bannerBottom =
+      (document.querySelector(".vt-banniere")?.getBoundingClientRect().bottom ??
+        0) - top;
+    window.scrollTo({
+      top: window.scrollY + Math.max(contentTop, bannerBottom),
+      behavior: "instant",
+    });
+  }
+
   return (
     <nav
+      ref={nav}
       aria-label="Sections"
       style={{ top }}
       className="portfolio-nav sticky z-20 mt-2 flex justify-center px-0 py-2 sm:-mt-[30px] sm:px-6 print:hidden"
@@ -72,7 +97,7 @@ export function PortfolioNav({
               <button
                 type="button"
                 aria-current={current ? "page" : undefined}
-                onClick={() => onSelect(entry.path)}
+                onClick={() => select(entry.path)}
                 className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border-0 px-4 text-[15px] whitespace-nowrap transition-colors sm:px-5 ${
                   current
                     ? "bg-transparent font-bold text-(--portfolio-on-accent)"

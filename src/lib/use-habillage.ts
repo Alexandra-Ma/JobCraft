@@ -19,11 +19,17 @@ function apply(habillage: Habillage) {
 /** La transition en cours : une nouvelle, lancée pendant l'animation, interrompt la précédente. */
 let latest: ViewTransition | null = null;
 
-/** L'Aperçu a reçu sa réponse, ou le délai est passé : l'animation peut partir. */
-function previewSettled(timeout: number): Promise<void> {
+/** Ce que l'animation montre et qui attend une réponse de l'API : l'Aperçu, la bannière. */
+const busySelector =
+  '#apercu[aria-busy="true"], .vt-banniere[aria-busy="true"]';
+
+/**
+ * L'Aperçu et la bannière ont reçu leurs réponses, ou le délai est passé : l'animation peut
+ * partir. Sinon le nouvel état serait capturé vide, puis grandirait sous les yeux du visiteur.
+ */
+function contentSettled(timeout: number): Promise<void> {
   return new Promise((resolve) => {
-    const preview = document.getElementById("apercu");
-    if (!preview || preview.getAttribute("aria-busy") !== "true") {
+    if (!document.querySelector(busySelector)) {
       resolve();
       return;
     }
@@ -33,9 +39,11 @@ function previewSettled(timeout: number): Promise<void> {
       resolve();
     };
     const observer = new MutationObserver(() => {
-      if (preview.getAttribute("aria-busy") !== "true") done();
+      if (!document.querySelector(busySelector)) done();
     });
-    observer.observe(preview, {
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
       attributes: true,
       attributeFilter: ["aria-busy"],
     });
@@ -66,7 +74,7 @@ function animate(habillage: Habillage): Promise<void> {
   root.dataset.transitionHabillage = `vers-${habillage}`;
   const transition = document.startViewTransition(async () => {
     flushSync(() => apply(habillage));
-    await previewSettled(600);
+    await contentSettled(600);
   });
   latest = transition;
   transition.finished.finally(() => {
