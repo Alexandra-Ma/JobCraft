@@ -428,7 +428,7 @@ export function ApiExplorer({
         className={`flex min-w-0 flex-1 flex-col gap-4 focus:outline-none ${
           portfolio
             ? // Au moins un écran de haut, sans ancrage du défilement : changer de page ne fait pas sauter la vue.
-              "mx-auto min-h-dvh w-full max-w-[1180px] px-4 pt-10 [overflow-anchor:none] sm:px-10 sm:pt-14 print:min-h-0 print:pt-0"
+              "mx-auto min-h-dvh w-full max-w-[1180px] px-4 pt-10 [overflow-anchor:none] sm:px-10 sm:pt-14 print:min-h-0 print:px-0 print:pt-0"
             : ""
         }`}
       >
