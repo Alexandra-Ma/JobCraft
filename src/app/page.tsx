@@ -64,6 +64,32 @@ export default function Home() {
         </div>
       </header>
       <ApiExplorer dataVersion={corpusVersion()} />
+      {/* Transparence : la source d'inspiration et l'outil qui a aidé à construire le site. */}
+      <footer className="border-t border-line-soft px-4 py-6 text-center text-sm text-muted sm:px-10 print:hidden">
+        <p className="m-0">
+          Inspiré du CV en ligne de{" "}
+          <a
+            href="https://pierreburel.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-muted underline underline-offset-2 hover:text-ink"
+          >
+            Pierre Burel
+            <span className="sr-only"> (nouvel onglet)</span>
+          </a>
+          , construit en collaboration avec{" "}
+          <a
+            href="https://claude.com/claude-code"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-muted underline underline-offset-2 hover:text-ink"
+          >
+            Claude Code
+            <span className="sr-only"> (nouvel onglet)</span>
+          </a>
+          .
+        </p>
+      </footer>
       <HabillageChoice />
     </div>
   );

@@ -61,3 +61,7 @@ pnpm test:e2e          # Playwright : build de production puis tests navigateur
 ```
 
 La CI GitLab exécute ces mêmes commandes à chaque push.
+
+## Crédits
+
+Ce site s'inspire du CV en ligne de [Pierre Burel](https://pierreburel.com/). Le site a été construit en collaboration avec [Claude Code](https://claude.com/claude-code).
