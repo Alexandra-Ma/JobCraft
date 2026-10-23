@@ -21,7 +21,7 @@ test("le parcours tech, puis le parcours antérieur, tous deux détaillés", asy
   await expect(tech).toContainText("Mise en place des tests E2E", {
     ignoreCase: true,
   });
-  await expect(before.getByRole("heading", { level: 3 })).toHaveCount(5);
+  await expect(before.getByRole("heading", { level: 3 })).toHaveCount(6);
   await expect(before).toContainText("Agent de production agroalimentaire");
   await expect(before).toContainText("tablettes de chocolat");
 });

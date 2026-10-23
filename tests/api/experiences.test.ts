@@ -28,13 +28,14 @@ describe("GET /api/v1/experiences", () => {
       "elloha",
       "gdd-keller-williams",
       "pret-a-tourner",
+      "socagest",
       "agence-du-soleil",
       "media-wave-store",
       "dgfip",
       "toulouse-metropole",
       "cemoi",
     ]);
-    expect(body.meta).toEqual({ lang: "fr", count: 8 });
+    expect(body.meta).toEqual({ lang: "fr", count: 9 });
   });
 
   it("marque l'Expérience en cours d'une fin à null", async () => {
@@ -53,11 +54,11 @@ describe("GET /api/v1/experiences", () => {
   });
 
   it("filtre par Compétence", async () => {
-    const body = await list("?skill=legal");
+    const body = await list("?skill=customer-relations");
 
     expect(body.data.map((experience) => experience.id)).toEqual([
       "agence-du-soleil",
-      "dgfip",
+      "media-wave-store",
     ]);
   });
 

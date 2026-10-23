@@ -45,8 +45,19 @@ describe("GET /api/v1/skills", () => {
 
     expect(body.data.map((skill) => skill.label)).toEqual([
       "Juridique",
-      "Gestion immobilière",
+      "Droit de l'Union européenne",
+      "Droit public",
       "Relation client",
+      "Gestion administrative et financière de copropriétés",
+      "Droit de la copropriété",
+      "Organisation d'assemblées générales",
+      "Coordination de travaux",
+      "Gestion des sinistres",
+      "Gestion locative saisonnière",
+      "Gestion des réservations et encaissements",
+      "Veille de marché et tarification dynamique",
+      "Automatisation des processus",
+      "Relations propriétaires et locataires",
     ]);
   });
 

@@ -14,6 +14,7 @@ export const skills: CorpusInput["skills"] = [
   tech("frontend", "react-native", "React Native"),
   tech("frontend", "typescript", "TypeScript"),
   tech("frontend", "javascript", "JavaScript (ES6+)"),
+  tech("frontend", "jquery", "jQuery"),
   tech("frontend", "html", "HTML5"),
   tech("frontend", "css", "CSS3"),
   tech("frontend", "sass", "Sass"),
@@ -94,13 +95,89 @@ export const skills: CorpusInput["skills"] = [
     category: "business",
   },
   {
-    id: "property-management",
-    label: { fr: "Gestion immobilière", en: "Property management" },
+    id: "eu-law",
+    label: { fr: "Droit de l'Union européenne", en: "European Union law" },
+    category: "business",
+  },
+  {
+    id: "public-law",
+    label: { fr: "Droit public", en: "Public law" },
     category: "business",
   },
   {
     id: "customer-relations",
     label: { fr: "Relation client", en: "Customer relations" },
+    category: "business",
+  },
+  {
+    id: "co-ownership-management",
+    label: {
+      fr: "Gestion administrative et financière de copropriétés",
+      en: "Co-ownership administration and finance",
+    },
+    category: "business",
+  },
+  {
+    id: "co-ownership-law",
+    label: { fr: "Droit de la copropriété", en: "Co-ownership law" },
+    category: "business",
+  },
+  {
+    id: "general-meetings",
+    label: {
+      fr: "Organisation d'assemblées générales",
+      en: "General meeting organization",
+    },
+    category: "business",
+  },
+  {
+    id: "works-coordination",
+    label: { fr: "Coordination de travaux", en: "Works coordination" },
+    category: "business",
+  },
+  {
+    id: "claims-management",
+    label: { fr: "Gestion des sinistres", en: "Insurance claims management" },
+    category: "business",
+  },
+  {
+    id: "seasonal-rental-management",
+    label: {
+      fr: "Gestion locative saisonnière",
+      en: "Seasonal rental management",
+    },
+    category: "business",
+  },
+  {
+    id: "booking-management",
+    label: {
+      fr: "Gestion des réservations et encaissements",
+      en: "Booking and payment management",
+    },
+    category: "business",
+  },
+  {
+    id: "dynamic-pricing",
+    label: {
+      fr: "Veille de marché et tarification dynamique",
+      en: "Market watch and dynamic pricing",
+    },
+    category: "business",
+  },
+  {
+    id: "process-automation",
+    label: {
+      fr: "Automatisation des processus",
+      en: "Process automation",
+    },
+    category: "business",
+  },
+  {
+    id: "owner-tenant-relations",
+    label: {
+      fr: "Relations propriétaires et locataires",
+      en: "Owner and tenant relations",
+    },
     category: "business",
   },
 ];

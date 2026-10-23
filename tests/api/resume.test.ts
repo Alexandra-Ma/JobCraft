@@ -24,7 +24,7 @@ describe("GET /api/v1/resume", () => {
       "contact",
     ]);
     expect(body.profile.name).toBe("Alexandra Masvidal");
-    expect(body.experiences).toHaveLength(8);
+    expect(body.experiences).toHaveLength(9);
     expect(body.education).toHaveLength(2);
     expect(body.projects).toHaveLength(4);
     expect(body.contact.email).toBe("contact@mv-dev.com");

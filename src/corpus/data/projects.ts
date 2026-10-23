@@ -132,10 +132,10 @@ export const projects: CorpusInput["projects"] = [
       screenshot("elloha1.png", {
         fr: "Moteur de réservation externe et site personnalisé",
       }),
-      screenshot("elloha2.png", { fr: "Panning et canaux de vente" }),
+      screenshot("elloha2.png", { fr: "Planning et canaux de vente" }),
     ],
     links: [
-      { kind: "page", label: "landing page", url: "https://elloha.com" },
+      { kind: "page", label: "Landing page", url: "https://elloha.com" },
       {
         kind: "page",
         label: "Ecran d'authentification",
@@ -158,7 +158,7 @@ export const projects: CorpusInput["projects"] = [
       "Les agents de la franchise Keller Williams gèrent leur activité dans une solution métier fournie par le réseau : leurs informations, leurs mandats, les photos et descriptions de leurs biens, leurs clients. Il leur manquait un site vitrine. Un nouveau commercial indépendant devait pouvoir être visible en ligne dès son arrivée, sans compétence technique et sans coût en plus de sa franchise. Les agences avaient besoin du même outil.",
     ),
     contribution: fr(
-      "Au sein d'une équipe de 3 à 4 développeurs, j'ai participé à la création d'une API Symfony avec une base MongoDB, branchée sur celle de la solution métier, et d'une application Next.js qui servait à la fois le backoffice et les sites publics, le tout sous Docker avec Traefik. Nous avons aussi développé un backoffice interne pour suivre les demandes des agents et les statistiques du service : nombre de sites créés, nombre de biens en publicité. Depuis son backoffice, l'agent personnalisait son site (bannières, titres des sections, couleurs, présentation de l'agence), y ajoutait des widgets et des outils de suivi, et choisissait de partager ou non ses offres. Les sites comprenaient des pages imposées (accueil, recherche de biens, à propos, agence, estimateur), un formulaire de contact présenté comme un chatbot sur toutes les pages, et des fonctionnalités payantes comme le blog.",
+      "Au sein d'une équipe de 3 à 4 développeurs, j'ai participé à la création d'une API Symfony avec une base de données MongoDB, branchée sur celle de la solution métier, et d'une application Next.js qui servait à la fois le backoffice et les sites publics, le tout sous Docker avec Traefik. Nous avons aussi développé un backoffice interne pour suivre les demandes des agents et les statistiques du service : nombre de sites créés, nombre de biens en publicité. Depuis son backoffice, l'agent personnalisait son site (bannières, titres des sections, couleurs, présentation de l'agence), y ajoutait des widgets et des outils de suivi, et choisissait de partager ou non ses offres. Les sites comprenaient des pages imposées (accueil, recherche de biens, à propos, agence, estimateur), un formulaire de contact présenté comme un chatbot sur toutes les pages, et des fonctionnalités payantes comme le blog.",
     ),
     skills: [
       "nextjs",
@@ -178,7 +178,9 @@ export const projects: CorpusInput["projects"] = [
         ),
       },
       {
-        title: fr("Un backoffice sans nouveau mot de passe"),
+        title: fr(
+          "Un backoffice sans nouveau mot de passe et un site créé en trois clics",
+        ),
         body: fr(
           "Les pages authentifiées de l'application utilisaient la route d'authentification de la solution métier de Keller Williams : l'agent se connectait avec ses identifiants habituels. Aucun compte à créer, aucun mot de passe de plus à retenir : zéro friction pour des commerciaux qui ne sont pas des techniciens.",
         ),
