@@ -57,7 +57,7 @@ describe("GET /api/v1/resume.json", () => {
       name: "Alexandra Masvidal",
       label: "Développeuse frontend",
       email: "alexandra@mv-dev.fr",
-      url: "https://alexandra.mv-dev.com",
+      url: "https://alexandra.mv-dev.fr",
     });
     expect(body.work[0]).toMatchObject({
       name: "elloha",

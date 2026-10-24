@@ -82,7 +82,7 @@ describe("GET /api/v1/skills", () => {
     const problem = await response.json();
     assertConformsToSpec("/skills", 400, "application/problem+json", problem);
     expect(problem).toMatchObject({
-      type: "https://alexandra.mv-dev.com/problems/invalid-parameter",
+      type: "https://alexandra.mv-dev.fr/problems/invalid-parameter",
       status: 400,
       instance: "/api/v1/skills",
       errors: [

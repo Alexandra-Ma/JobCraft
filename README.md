@@ -1,11 +1,11 @@
-# alexandra.mv-dev.com
+# alexandra.mv-dev.fr
 
 Le CV et portfolio d'Alexandra Masvidal, développeuse frontend, présenté comme une **documentation d'API** : chaque section du CV est une vraie Route, appelable avec `curl`.
 
 ```sh
-curl https://alexandra.mv-dev.com/api/v1/profile
-curl -H "Accept: application/yaml" https://alexandra.mv-dev.com/api/v1/profile
-curl "https://alexandra.mv-dev.com/api/v1/skills?category=language&lang=en"
+curl https://alexandra.mv-dev.fr/api/v1/profile
+curl -H "Accept: application/yaml" https://alexandra.mv-dev.fr/api/v1/profile
+curl "https://alexandra.mv-dev.fr/api/v1/skills?category=language&lang=en"
 ```
 
 Les ressources sont servies en JSON (par défaut) ou en YAML selon l'en-tête `Accept` ; tout autre format renvoie une 406. Les erreurs suivent la RFC 9457 (`application/problem+json`).
