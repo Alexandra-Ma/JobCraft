@@ -27,7 +27,7 @@ describe("GET /api/v1/resume", () => {
     expect(body.experiences).toHaveLength(9);
     expect(body.education).toHaveLength(2);
     expect(body.projects).toHaveLength(4);
-    expect(body.contact.email).toBe("contact@mv-dev.com");
+    expect(body.contact.email).toBe("alexandra@mv-dev.fr");
   });
 
   it("se sert aussi en YAML", async () => {
@@ -56,7 +56,7 @@ describe("GET /api/v1/resume.json", () => {
     expect(body.basics).toMatchObject({
       name: "Alexandra Masvidal",
       label: "Développeuse frontend",
-      email: "contact@mv-dev.com",
+      email: "alexandra@mv-dev.fr",
       url: "https://alexandra.mv-dev.com",
     });
     expect(body.work[0]).toMatchObject({

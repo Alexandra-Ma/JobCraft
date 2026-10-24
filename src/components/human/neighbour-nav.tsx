@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { Lang } from "@/api/lang";
 import type { Neighbour } from "@/api/neighbours";
+
+const texts = {
+  fr: { previous: "← Précédent", next: "Suivant →" },
+  en: { previous: "← Previous", next: "Next →" },
+} as const;
 
 /**
  * Après « Précédent » / « Suivant », remonte en haut de l'élément affiché
@@ -42,11 +48,13 @@ export function NeighbourNav({
   previous,
   next,
   onOpen,
+  lang,
 }: {
   label: string;
   previous: Neighbour;
   next: Neighbour;
   onOpen: (id: string) => void;
+  lang: Lang;
 }) {
   if (!previous && !next) return null;
   return (
@@ -61,7 +69,7 @@ export function NeighbourNav({
           onClick={() => onOpen(previous.id)}
           className="flex min-w-0 cursor-pointer flex-col items-start text-left hover:text-accent"
         >
-          <span className="text-sm text-muted">← Précédent</span>
+          <span className="text-sm text-muted">{texts[lang].previous}</span>
           <span className="font-semibold text-balance break-words">
             {previous.title}
           </span>
@@ -73,7 +81,7 @@ export function NeighbourNav({
           onClick={() => onOpen(next.id)}
           className="flex min-w-0 cursor-pointer flex-col items-end text-right hover:text-accent sm:col-start-2"
         >
-          <span className="text-sm text-muted">Suivant →</span>
+          <span className="text-sm text-muted">{texts[lang].next}</span>
           <span className="font-semibold text-balance break-words">
             {next.title}
           </span>

@@ -165,7 +165,8 @@ export function PortfolioAbout({
                     {current.title}
                   </span>
                   <span className="text-[15px] text-muted">
-                    {current.employer.name} · {formatPeriod(current.period)}
+                    {current.employer.name} ·{" "}
+                    {formatPeriod(current.period, lang)}
                   </span>
                 </span>
               </span>
@@ -177,7 +178,7 @@ export function PortfolioAbout({
               eyebrow={
                 <span className="flex flex-wrap items-center justify-between gap-3">
                   <p className={eyebrowClass}>{t.featured}</p>
-                  <StatusBadge status={featured.status} />
+                  <StatusBadge status={featured.status} lang={lang} />
                 </span>
               }
               action={t.seeProject}

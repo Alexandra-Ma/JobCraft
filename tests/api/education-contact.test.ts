@@ -60,9 +60,10 @@ describe("GET /api/v1/contact", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     assertConformsToSpec("/contact", 200, "application/json", body);
-    expect(body.email).toBe("contact@mv-dev.com");
+    expect(body.email).toBe("alexandra@mv-dev.fr");
     expect(body.links.map((link: { id: string }) => link.id)).toEqual([
       "gitlab",
+      "github",
       "linkedin",
     ]);
   });
@@ -72,6 +73,6 @@ describe("GET /api/v1/contact", () => {
       apiRequest("/contact", { Accept: "application/yaml" }),
     );
 
-    expect(await response.text()).toContain("email: contact@mv-dev.com");
+    expect(await response.text()).toContain("email: alexandra@mv-dev.fr");
   });
 });

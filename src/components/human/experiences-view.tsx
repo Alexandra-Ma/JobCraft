@@ -1,3 +1,4 @@
+import type { Lang } from "@/api/lang";
 import type {
   Experience,
   ExperienceDetail,
@@ -10,14 +11,58 @@ import { NeighbourNav, useNeighbourNavigation } from "./neighbour-nav";
 export type OpenExperience = (id: string) => void;
 export type OpenSkill = (id: string) => void;
 
-export const domainLabels: Record<Experience["domain"], string> = {
-  tech: "Tech",
-  legal: "Juridique",
-  "real-estate": "Immobilier",
-  admin: "Administratif",
-  retail: "Commerce",
-  industry: "Industrie",
+export const domainLabels: Record<
+  Lang,
+  Record<Experience["domain"], string>
+> = {
+  fr: {
+    tech: "Tech",
+    legal: "Juridique",
+    "real-estate": "Immobilier",
+    admin: "Administratif",
+    retail: "Commerce",
+    industry: "Industrie",
+  },
+  en: {
+    tech: "Tech",
+    legal: "Legal",
+    "real-estate": "Real estate",
+    admin: "Administration",
+    retail: "Retail",
+    industry: "Industry",
+  },
 };
+
+const texts = {
+  fr: {
+    skills: "Compétences",
+    current: "Poste actuel",
+    all: "Tout",
+    domain: "Domaine",
+    title: "Parcours",
+    main: "Développement",
+    before: "Avant le code",
+    empty: "Aucune Expérience ne correspond à ces filtres.",
+    back: "← Tout le parcours",
+    missions: "Missions",
+    skillsUsed: "Compétences mobilisées",
+    others: "Autres expériences",
+  },
+  en: {
+    skills: "Skills",
+    current: "Current role",
+    all: "All",
+    domain: "Domain",
+    title: "Experience",
+    main: "Development",
+    before: "Before code",
+    empty: "No Experience matches these filters.",
+    back: "← All experience",
+    missions: "Responsibilities",
+    skillsUsed: "Skills used",
+    others: "Other experiences",
+  },
+} as const;
 
 /** L'icône de l'employeur, à défaut ses initiales. */
 export function EmployerLogo({
@@ -52,14 +97,16 @@ export function EmployerLogo({
 export function SkillLinks({
   skills,
   onOpenSkill,
+  lang,
 }: {
   skills: Experience["skills"];
   onOpenSkill: OpenSkill;
+  lang: Lang;
 }) {
   if (skills.length === 0) return null;
   return (
     <ul
-      aria-label="Compétences"
+      aria-label={texts[lang].skills}
       className="m-0 flex list-none flex-wrap gap-1.5 p-0"
     >
       {skills.map((skill) => (
@@ -81,10 +128,12 @@ function DetailedItem({
   experience,
   onOpen,
   onOpenSkill,
+  lang,
 }: {
   experience: Experience;
   onOpen: OpenExperience;
   onOpenSkill: OpenSkill;
+  lang: Lang;
 }) {
   return (
     <li className="relative flex flex-col gap-4 rounded-[20px] bg-page p-6 sm:flex-row portfolio:p-7 portfolio:rounded-(--portfolio-radius-card) portfolio:bg-surface portfolio:shadow-[0_0_0_1px_var(--line),var(--portfolio-shadow-2)] sm:gap-5">
@@ -98,11 +147,11 @@ function DetailedItem({
         <div>
           <p className="m-0 mb-2 hidden flex-wrap items-center gap-2 portfolio:flex">
             <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[13px] font-bold text-badge-ink">
-              {domainLabels[experience.domain]}
+              {domainLabels[lang][experience.domain]}
             </span>
             {experience.period.end === null ? (
               <span className="text-[13px] font-semibold text-accent">
-                Poste actuel
+                {texts[lang].current}
               </span>
             ) : null}
           </p>
@@ -117,7 +166,7 @@ function DetailedItem({
           </h3>
           <p className="m-0 mt-1 text-sm text-muted">
             {experience.employer.name} · {experience.employer.location} ·{" "}
-            {formatPeriod(experience.period)}
+            {formatPeriod(experience.period, lang)}
           </p>
         </div>
         <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-body marker:text-muted">
@@ -125,7 +174,11 @@ function DetailedItem({
             <li key={mission}>{mission}</li>
           ))}
         </ul>
-        <SkillLinks skills={experience.skills} onOpenSkill={onOpenSkill} />
+        <SkillLinks
+          skills={experience.skills}
+          onOpenSkill={onOpenSkill}
+          lang={lang}
+        />
       </div>
     </li>
   );
@@ -137,12 +190,14 @@ function ExperienceSection({
   experiences,
   onOpen,
   onOpenSkill,
+  lang,
 }: {
   id: string;
   title: string;
   experiences: Experience[];
   onOpen: OpenExperience;
   onOpenSkill: OpenSkill;
+  lang: Lang;
 }) {
   if (experiences.length === 0) return null;
   return (
@@ -160,6 +215,7 @@ function ExperienceSection({
             experience={experience}
             onOpen={onOpen}
             onOpenSkill={onOpenSkill}
+            lang={lang}
           />
         ))}
       </ul>
@@ -175,17 +231,19 @@ function ExperienceSection({
 function DomainFilter({
   current,
   onFilter,
+  lang,
 }: {
   current?: Experience["domain"];
   onFilter: (domain?: Experience["domain"]) => void;
+  lang: Lang;
 }) {
   const options: [Experience["domain"] | undefined, string][] = [
-    [undefined, "Tout"],
-    ...(Object.entries(domainLabels) as [Experience["domain"], string][]),
+    [undefined, texts[lang].all],
+    ...(Object.entries(domainLabels[lang]) as [Experience["domain"], string][]),
   ];
   return (
     <fieldset className="m-0 hidden border-0 p-0 portfolio:block print:hidden">
-      <legend className="sr-only">Domaine</legend>
+      <legend className="sr-only">{texts[lang].domain}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map(([domain, label]) => {
           const active = domain === current;
@@ -215,13 +273,16 @@ export function ExperiencesView({
   onOpen,
   onOpenSkill,
   onFilter,
+  lang,
 }: {
   list: ExperienceList;
   onOpen: OpenExperience;
   onOpenSkill: OpenSkill;
   /** Filtre la liste par domaine (affiché en Portfolio seulement). */
   onFilter?: (domain?: Experience["domain"]) => void;
+  lang: Lang;
 }) {
+  const t = texts[lang];
   const explicit = Boolean(list.meta.domain);
   const main = list.data.filter(
     (experience) => explicit || experience.domain === "tech",
@@ -233,35 +294,39 @@ export function ExperiencesView({
   return (
     <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
       <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px] portfolio:text-[clamp(2.375rem,1.7rem+2.6vw,4.5rem)] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.045em]">
-        Parcours
+        {t.title}
       </h1>
       {onFilter ? (
-        <DomainFilter current={list.meta.domain} onFilter={onFilter} />
+        <DomainFilter
+          current={list.meta.domain}
+          onFilter={onFilter}
+          lang={lang}
+        />
       ) : null}
 
       <ExperienceSection
         id="experiences-main"
         title={
           explicit && list.meta.domain
-            ? domainLabels[list.meta.domain]
-            : "Développement"
+            ? domainLabels[lang][list.meta.domain]
+            : t.main
         }
         experiences={main}
         onOpen={onOpen}
         onOpenSkill={onOpenSkill}
+        lang={lang}
       />
       <ExperienceSection
         id="experiences-before"
-        title="Avant le code"
+        title={t.before}
         experiences={before}
         onOpen={onOpen}
         onOpenSkill={onOpenSkill}
+        lang={lang}
       />
 
       {list.data.length === 0 ? (
-        <p className="m-0 text-muted">
-          Aucune Expérience ne correspond à ces filtres.
-        </p>
+        <p className="m-0 text-muted">{t.empty}</p>
       ) : null}
     </article>
   );
@@ -272,12 +337,15 @@ export function ExperienceView({
   onBack,
   onOpen,
   onOpenSkill,
+  lang,
 }: {
   experience: ExperienceDetail;
   onBack: () => void;
   onOpen: OpenExperience;
   onOpenSkill: OpenSkill;
+  lang: Lang;
 }) {
+  const t = texts[lang];
   const { article, heading, openNeighbour } = useNeighbourNavigation(
     experience.id,
     onOpen,
@@ -293,7 +361,7 @@ export function ExperienceView({
         onClick={onBack}
         className="w-fit cursor-pointer text-sm font-medium text-accent hover:text-accent-hover"
       >
-        ← Tout le parcours
+        {t.back}
       </button>
       <div className="flex flex-wrap items-center gap-5">
         <EmployerLogo employer={experience.employer} size={64} />
@@ -309,8 +377,8 @@ export function ExperienceView({
             {experience.title}
           </h1>
           <p className="m-0 mt-2 text-muted">
-            {formatPeriod(experience.period)} ·{" "}
-            {domainLabels[experience.domain]}
+            {formatPeriod(experience.period, lang)} ·{" "}
+            {domainLabels[lang][experience.domain]}
           </p>
         </div>
       </div>
@@ -319,7 +387,7 @@ export function ExperienceView({
       ) : null}
       <section aria-labelledby="experience-missions">
         <h2 id="experience-missions" className="m-0 mb-3 text-lg font-semibold">
-          Missions
+          {t.missions}
         </h2>
         <ul className="m-0 flex list-disc flex-col gap-2 pl-5 text-lg leading-relaxed text-body marker:text-muted">
           {experience.missions.map((mission) => (
@@ -330,16 +398,21 @@ export function ExperienceView({
       {experience.skills.length > 0 ? (
         <section aria-labelledby="experience-skills">
           <h2 id="experience-skills" className="m-0 mb-3 text-lg font-semibold">
-            Compétences mobilisées
+            {t.skillsUsed}
           </h2>
-          <SkillLinks skills={experience.skills} onOpenSkill={onOpenSkill} />
+          <SkillLinks
+            skills={experience.skills}
+            onOpenSkill={onOpenSkill}
+            lang={lang}
+          />
         </section>
       ) : null}
       <NeighbourNav
-        label="Autres expériences"
+        label={t.others}
         previous={experience.previous}
         next={experience.next}
         onOpen={openNeighbour}
+        lang={lang}
       />
     </article>
   );
