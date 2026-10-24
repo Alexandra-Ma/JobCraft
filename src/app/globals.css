@@ -295,11 +295,48 @@ body {
     --neutral: #e6ebf5;
     --badge-ink: #1a35a3;
     --line-soft: #d9dfea;
+    --accent-soft: #eef2ff;
+    --portfolio-hero: linear-gradient(
+      135deg,
+      #1b3bb8 0%,
+      #2547d0 46%,
+      #5b3fd0 100%
+    );
+    --portfolio-hero-ink: #ffffff;
+    --portfolio-hero-muted: #dfe5ff;
+    --portfolio-hero-deco: rgba(255, 255, 255, 0.16);
+    --portfolio-halo: radial-gradient(
+      closest-side,
+      rgba(176, 193, 255, 0.95),
+      rgba(176, 193, 255, 0.35) 55%,
+      rgba(176, 193, 255, 0) 100%
+    );
+    --portfolio-live-bg: #ddf5ee;
+    --portfolio-live-ink: #0b5c49;
+    --portfolio-wip-bg: #fff1dc;
+    --portfolio-wip-ink: #8a4b00;
     color-scheme: light;
+    /* Sans cela, les navigateurs retirent les fonds : bannière et badges perdraient leurs couleurs. */
+    print-color-adjust: exact;
   }
 
+  /* Le CV porte sa propre bannière : celle du Portfolio ferait doublon. */
+  html:has(.cv-banniere) .vt-banniere {
+    display: none;
+  }
+
+  /*
+   * Sans marge en haut ni en bas, le navigateur n'a plus où écrire ses notes (titre, adresse,
+   * date, numéro de page). La marge est portée par le contenu, répétée sur chaque page.
+   */
   @page {
-    margin: 16mm 14mm;
+    margin: 0 14mm;
+  }
+
+  body {
+    padding-block: 16mm;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
 }
 
