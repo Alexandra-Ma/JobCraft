@@ -11,7 +11,7 @@ describe("Route inconnue sous /api/v1", () => {
       "application/problem+json",
     );
     expect(await response.json()).toEqual({
-      type: "https://alexandra.mv-dev.com/problems/not-found",
+      type: "https://alexandra.mv-dev.fr/problems/not-found",
       title: "Ressource introuvable",
       status: 404,
       detail: "Aucune Route ne correspond à /api/v1/hobbies.",

@@ -27,7 +27,7 @@ describe("Négociation de contenu", () => {
     );
     const problem = await response.json();
     expect(problem).toMatchObject({
-      type: "https://alexandra.mv-dev.com/problems/not-acceptable",
+      type: "https://alexandra.mv-dev.fr/problems/not-acceptable",
       status: 406,
       instance: "/api/v1/profile",
     });

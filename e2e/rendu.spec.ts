@@ -69,7 +69,7 @@ test("une erreur s'affiche en Rendu Humain avec son statut et la réponse brute"
       status: 404,
       contentType: "application/problem+json",
       body: JSON.stringify({
-        type: "https://alexandra.mv-dev.com/problems/not-found",
+        type: "https://alexandra.mv-dev.fr/problems/not-found",
         title: "Ressource introuvable",
         status: 404,
         detail: "Profil indisponible.",

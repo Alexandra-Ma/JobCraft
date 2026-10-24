@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import Script from "next/script";
 import { habillageScript } from "@/lib/habillage";
 import { themeScript } from "@/lib/theme";
+import { siteOrigin } from "@/site";
 import "./globals.css";
 // Le changement d'Habillage animé : Biome ne connaît pas les pseudo-éléments `::view-transition-*`.
 import "./view-transitions.css";
@@ -22,10 +23,24 @@ const plexMono = IBM_Plex_Mono({
 /** Mesure d'audience sans cookie : chargée seulement si un site Umami est configuré. */
 const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
 
+const title = "Alexandra Masvidal — Développeuse frontend";
+const description =
+  "Le CV d'Alexandra Masvidal, développeuse frontend, présenté comme une API documentée et réellement appelable.";
+
+/** The share image comes from `opengraph-image.tsx`; this is the text that goes with it. */
 export const metadata: Metadata = {
-  title: "Alexandra Masvidal — Développeuse frontend",
-  description:
-    "Le CV d'Alexandra Masvidal, développeuse frontend, présenté comme une API documentée et réellement appelable.",
+  metadataBase: new URL(siteOrigin),
+  title,
+  description,
+  openGraph: {
+    type: "profile",
+    locale: "fr_FR",
+    url: "/",
+    siteName: "Alexandra Masvidal",
+    title,
+    description,
+  },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
