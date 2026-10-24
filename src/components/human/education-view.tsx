@@ -1,11 +1,20 @@
+import type { Lang } from "@/api/lang";
 import type { EducationList } from "@/api/resources/education";
 import { monogram } from "@/lib/monogram";
 
-export function EducationView({ list }: { list: EducationList }) {
+const titles: Record<Lang, string> = { fr: "Formation", en: "Education" };
+
+export function EducationView({
+  list,
+  lang,
+}: {
+  list: EducationList;
+  lang: Lang;
+}) {
   return (
     <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
       <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px] portfolio:text-[clamp(2.375rem,1.7rem+2.6vw,4.5rem)] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.045em]">
-        Formation
+        {titles[lang]}
       </h1>
       <ul className="m-0 grid list-none gap-4 p-0 lg:grid-cols-2">
         {list.data.map((entry, index) => (

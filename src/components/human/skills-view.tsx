@@ -1,14 +1,45 @@
+import type { Lang } from "@/api/lang";
 import type { Skill, SkillDetail, SkillList } from "@/api/resources/skills";
 import { Fait } from "./fait";
 import { SkillBadge } from "./skill-icons";
 
-export const categoryLabels: Record<Skill["category"], string> = {
-  frontend: "Frontend",
-  backend: "Backend",
-  tooling: "Outillage",
-  language: "Langues",
-  business: "Métier",
+export const categoryLabels: Record<Lang, Record<Skill["category"], string>> = {
+  fr: {
+    frontend: "Frontend",
+    backend: "Backend",
+    tooling: "Outillage",
+    language: "Langues",
+    business: "Métier",
+  },
+  en: {
+    frontend: "Frontend",
+    backend: "Backend",
+    tooling: "Tooling",
+    language: "Languages",
+    business: "Business",
+  },
 };
+
+const texts = {
+  fr: {
+    title: "Compétences",
+    back: "← Toutes les compétences",
+    level: "Niveau",
+    usedIn: "Mise en œuvre",
+    noExperience: "Aucune Expérience ne la cite pour l'instant.",
+    projects: "Projets",
+    project: "Projet",
+  },
+  en: {
+    title: "Skills",
+    back: "← All skills",
+    level: "Level",
+    usedIn: "Put into practice",
+    noExperience: "No Experience mentions it yet.",
+    projects: "Projects",
+    project: "Project",
+  },
+} as const;
 
 const categoryGlyphs: Record<Skill["category"], string> = {
   frontend: "</>",
@@ -47,11 +78,13 @@ function SkillChip({
 export function SkillsView({
   list,
   onOpen,
+  lang,
 }: {
   list: SkillList;
   onOpen: (id: string) => void;
+  lang: Lang;
 }) {
-  const groups = Object.entries(categoryLabels)
+  const groups = Object.entries(categoryLabels[lang])
     .map(([category, label]) => ({
       category,
       label,
@@ -62,7 +95,7 @@ export function SkillsView({
   return (
     <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
       <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px] portfolio:text-[clamp(2.375rem,1.7rem+2.6vw,4.5rem)] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.045em]">
-        Compétences
+        {texts[lang].title}
       </h1>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -107,12 +140,15 @@ export function SkillView({
   onBack,
   onOpenExperience,
   onOpenProject,
+  lang,
 }: {
   skill: SkillDetail;
   onBack: () => void;
   onOpenExperience: (id: string) => void;
   onOpenProject: (id: string) => void;
+  lang: Lang;
 }) {
+  const t = texts[lang];
   return (
     <article className="flex flex-col gap-6 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
       <button
@@ -120,13 +156,13 @@ export function SkillView({
         onClick={onBack}
         className="w-fit cursor-pointer text-sm font-medium text-accent hover:text-accent-hover"
       >
-        ← Toutes les compétences
+        {t.back}
       </button>
       <div className="flex flex-wrap items-center gap-5">
         <SkillBadge id={skill.id} label={skill.label} size={64} />
         <div>
           <p className="m-0 text-sm font-medium text-accent">
-            {categoryLabels[skill.category]}
+            {categoryLabels[lang][skill.category]}
           </p>
           <h1 className="m-0 mt-1 text-4xl leading-tight font-bold tracking-[-0.03em]">
             {skill.label}
@@ -134,7 +170,7 @@ export function SkillView({
         </div>
         {skill.level ? (
           <span className="rounded-full bg-neutral px-3 py-1 font-mono text-sm text-badge-ink">
-            Niveau {skill.level}
+            {t.level} {skill.level}
           </span>
         ) : null}
       </div>
@@ -143,7 +179,7 @@ export function SkillView({
         className="flex flex-col gap-3"
       >
         <h2 id="skill-experiences" className="m-0 text-lg font-semibold">
-          Mise en œuvre
+          {t.usedIn}
         </h2>
         {skill.experiences.length > 0 ? (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
@@ -167,13 +203,11 @@ export function SkillView({
             ))}
           </ul>
         ) : (
-          <p className="m-0 text-muted">
-            Aucune Expérience ne la cite pour l'instant.
-          </p>
+          <p className="m-0 text-muted">{t.noExperience}</p>
         )}
         {skill.projects.length > 0 ? (
           <ul
-            aria-label="Projets"
+            aria-label={t.projects}
             className="m-0 flex list-none flex-col gap-1 p-0"
           >
             {skill.projects.map((project) => (
@@ -188,7 +222,7 @@ export function SkillView({
                   className="flex w-full cursor-pointer flex-wrap items-baseline gap-x-3 rounded-xl bg-page px-4 py-3 text-left hover:text-accent"
                 >
                   <span className="font-semibold">{project.title}</span>
-                  <span className="text-sm text-muted">Projet</span>
+                  <span className="text-sm text-muted">{t.project}</span>
                 </button>
               </Fait>
             ))}

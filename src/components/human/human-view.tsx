@@ -24,6 +24,20 @@ import { SkillsView, SkillView } from "./skills-view";
 
 type Navigate = (path: string, values?: ParameterValues) => void;
 
+const texts = {
+  fr: {
+    print: "Imprimer / enregistrer en PDF",
+    contact: "Me contacter",
+    noHuman:
+      "Cette Route n'a pas de Rendu Humain : voici sa réponse telle quelle.",
+  },
+  en: {
+    print: "Print / save as PDF",
+    contact: "Contact me",
+    noHuman: "This Route has no Human Rendering: here is its raw response.",
+  },
+} as const;
+
 /** Les Routes qui ont un Rendu Humain ; les autres n'en proposent pas. */
 export const humanRoutes: ReadonlySet<string> = new Set([
   "/profile",
@@ -60,7 +74,7 @@ export function HumanView({
   navigate: Navigate;
   /** En Habillage Portfolio, certaines vues laissent à la bannière ce qu'elle montre déjà. */
   portfolio?: boolean;
-  /** La langue des libellés propres au Portfolio. */
+  /** La langue des libellés de l'interface (celle des données vient de l'API). */
   lang?: Lang;
 }) {
   // Le Rendu Humain ne met en forme qu'une réponse JSON ; sinon, la réponse brute.
@@ -79,6 +93,7 @@ export function HumanView({
     );
   }
 
+  const t = texts[lang];
   const action = (path: string, label: string) =>
     availableRoutes.includes(path)
       ? { label, onSelect: () => navigate(path) }
@@ -100,8 +115,8 @@ export function HumanView({
       ) : (
         <ProfileView
           profile={data as Profile}
-          primary={action("/resume", "Imprimer / enregistrer en PDF")}
-          secondary={action("/contact", "Me contacter")}
+          primary={action("/resume", t.print)}
+          secondary={action("/contact", t.contact)}
         />
       );
     case "/experiences":
@@ -110,6 +125,7 @@ export function HumanView({
           list={data as ExperienceList}
           onOpen={openExperience}
           onOpenSkill={openSkill}
+          lang={lang}
           onFilter={
             portfolio
               ? (domain) =>
@@ -125,10 +141,17 @@ export function HumanView({
           onBack={() => navigate("/experiences")}
           onOpen={openExperience}
           onOpenSkill={openSkill}
+          lang={lang}
         />
       );
     case "/projects":
-      return <ProjectsView list={data as ProjectList} onOpen={openProject} />;
+      return (
+        <ProjectsView
+          list={data as ProjectList}
+          onOpen={openProject}
+          lang={lang}
+        />
+      );
     case "/projects/{id}":
       return (
         <ProjectView
@@ -137,16 +160,19 @@ export function HumanView({
           onOpen={openProject}
           onOpenSkill={openSkill}
           onOpenExperience={openExperience}
+          lang={lang}
         />
       );
     case "/resume":
-      return <ResumeView resume={data as Resume} />;
+      return <ResumeView resume={data as Resume} lang={lang} />;
     case "/education":
-      return <EducationView list={data as EducationList} />;
+      return <EducationView list={data as EducationList} lang={lang} />;
     case "/contact":
-      return <ContactView contact={data as Contact} />;
+      return <ContactView contact={data as Contact} lang={lang} />;
     case "/skills":
-      return <SkillsView list={data as SkillList} onOpen={openSkill} />;
+      return (
+        <SkillsView list={data as SkillList} onOpen={openSkill} lang={lang} />
+      );
     case "/skills/{id}":
       return (
         <SkillView
@@ -154,14 +180,13 @@ export function HumanView({
           onBack={() => navigate("/skills")}
           onOpenExperience={openExperience}
           onOpenProject={openProject}
+          lang={lang}
         />
       );
     default:
       return (
         <div className="flex flex-col gap-4">
-          <p className="m-0 text-muted">
-            Cette Route n'a pas de Rendu Humain : voici sa réponse telle quelle.
-          </p>
+          <p className="m-0 text-muted">{t.noHuman}</p>
           <CodeView code={raw} lang="json" />
         </div>
       );
