@@ -35,11 +35,11 @@ test("le Contact propose d'écrire ou de copier l'adresse, sans téléphone", as
 
   await expect(
     article.getByRole("link", { name: "Écrire un e-mail" }),
-  ).toHaveAttribute("href", "mailto:contact@mv-dev.com");
+  ).toHaveAttribute("href", "mailto:alexandra@mv-dev.fr");
   await article.getByRole("button", { name: "Copier l'adresse" }).click();
   await expect(article).toContainText("Adresse copiée");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "contact@mv-dev.com",
+    "alexandra@mv-dev.fr",
   );
   await expect(article.getByRole("link", { name: /GitLab/ })).toHaveAttribute(
     "href",
