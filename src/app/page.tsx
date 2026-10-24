@@ -1,5 +1,6 @@
 import { Code } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { ApiExplorer } from "@/components/api-explorer";
 import { HabillageChoice } from "@/components/habillage-choice";
 import { HabillageSwitch } from "@/components/habillage-switch";
@@ -88,6 +89,14 @@ export default function Home() {
             <span className="sr-only"> (nouvel onglet)</span>
           </a>
           .
+        </p>
+        <p className="mt-2 mb-0">
+          <Link
+            href="/mentions-legales"
+            className="text-muted underline underline-offset-2 hover:text-ink"
+          >
+            Mentions légales et confidentialité
+          </Link>
         </p>
       </footer>
       <HabillageChoice />
