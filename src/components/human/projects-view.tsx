@@ -3,6 +3,7 @@
 import { ArrowRight, ArrowUpRight, Maximize2, X } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
+import type { Lang } from "@/api/lang";
 import type {
   Project,
   ProjectDetail,
@@ -14,11 +15,65 @@ import { NeighbourNav, useNeighbourNavigation } from "./neighbour-nav";
 
 type Open = (id: string) => void;
 
-const statusLabels: Record<Project["status"], string> = {
-  live: "En ligne",
-  delivered: "Livré, non déployé",
-  "in-progress": "En cours",
+const statusLabels: Record<Lang, Record<Project["status"], string>> = {
+  fr: {
+    live: "En ligne",
+    delivered: "Livré, non déployé",
+    "in-progress": "En cours",
+  },
+  en: {
+    live: "Live",
+    delivered: "Delivered, not deployed",
+    "in-progress": "In progress",
+  },
 };
+
+const texts = {
+  fr: {
+    draft: "Contenu provisoire",
+    title: "Projets",
+    empty: "Aucun Projet ne correspond à ces filtres.",
+    skills: "Compétences",
+    seeCaseStudy: "Voir l'étude de cas",
+    enlarge: "Agrandir",
+    close: "Fermer",
+    gallery: "Galerie",
+    back: "← Tous les projets",
+    period: "Période",
+    role: "Mon rôle",
+    team: "Équipe",
+    setting: "Cadre",
+    link: "Lien",
+    links: "Liens",
+    context: "Contexte",
+    skillsUsed: "Compétences mobilisées",
+    challenges: "Défis et choix",
+    result: "Résultat et statut",
+    others: "Autres projets",
+  },
+  en: {
+    draft: "Draft content",
+    title: "Projects",
+    empty: "No Project matches these filters.",
+    skills: "Skills",
+    seeCaseStudy: "See the case study",
+    enlarge: "Enlarge",
+    close: "Close",
+    gallery: "Gallery",
+    back: "← All projects",
+    period: "Period",
+    role: "My role",
+    team: "Team",
+    setting: "Setting",
+    link: "Link",
+    links: "Links",
+    context: "Context",
+    skillsUsed: "Skills used",
+    challenges: "Challenges and choices",
+    result: "Outcome and status",
+    others: "Other projects",
+  },
+} as const;
 
 /** En Portfolio, chaque statut a sa propre couleur de badge. */
 const statusPortfolio: Record<Project["status"], string> = {
@@ -34,7 +89,13 @@ const statusDots: Record<Project["status"], string> = {
   "in-progress": "bg-[#d98a2b]",
 };
 
-export function StatusBadge({ status }: { status: Project["status"] }) {
+export function StatusBadge({
+  status,
+  lang,
+}: {
+  status: Project["status"];
+  lang: Lang;
+}) {
   return (
     <span
       className={`inline-flex items-center gap-2 rounded-full bg-neutral px-3 py-1 text-sm font-medium text-ink portfolio:font-bold ${statusPortfolio[status]}`}
@@ -43,16 +104,16 @@ export function StatusBadge({ status }: { status: Project["status"] }) {
         aria-hidden="true"
         className={`size-2 rounded-full ${statusDots[status]}`}
       />
-      {statusLabels[status]}
+      {statusLabels[lang][status]}
     </span>
   );
 }
 
-function DraftBadge({ draft }: { draft?: boolean }) {
+function DraftBadge({ draft, lang }: { draft?: boolean; lang: Lang }) {
   if (!draft) return null;
   return (
     <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium text-muted shadow-[inset_0_0_0_1px_var(--line)] [border-style:dashed]">
-      Contenu provisoire
+      {texts[lang].draft}
     </span>
   );
 }
@@ -87,19 +148,20 @@ function Screenshot({
 export function ProjectsView({
   list,
   onOpen,
+  lang,
 }: {
   list: ProjectList;
   onOpen: Open;
+  lang: Lang;
 }) {
+  const t = texts[lang];
   return (
     <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
       <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px] portfolio:text-[clamp(2.375rem,1.7rem+2.6vw,4.5rem)] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.045em]">
-        Projets
+        {t.title}
       </h1>
       {list.data.length === 0 ? (
-        <p className="m-0 text-muted">
-          Aucun Projet ne correspond à ces filtres.
-        </p>
+        <p className="m-0 text-muted">{t.empty}</p>
       ) : (
         <ul className="m-0 grid list-none gap-5 p-0 lg:grid-cols-2">
           {list.data.map((project, index) => (
@@ -119,8 +181,8 @@ export function ProjectsView({
                 </div>
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge status={project.status} />
-                <DraftBadge draft={project.draft} />
+                <StatusBadge status={project.status} lang={lang} />
+                <DraftBadge draft={project.draft} lang={lang} />
               </div>
               <h2 className="m-0 text-xl leading-snug font-bold">
                 <button
@@ -133,13 +195,15 @@ export function ProjectsView({
                 </button>
               </h2>
               <p className="m-0 hidden text-sm font-medium text-muted portfolio:block">
-                {project.period ? `${formatPeriod(project.period)} · ` : ""}
+                {project.period
+                  ? `${formatPeriod(project.period, lang)} · `
+                  : ""}
                 {project.role}
               </p>
               <p className="m-0 text-body">{project.tagline}</p>
               {project.skills.length > 0 ? (
                 <ul
-                  aria-label="Compétences"
+                  aria-label={t.skills}
                   className="m-0 hidden list-none flex-wrap gap-1.5 p-0 portfolio:flex"
                 >
                   {project.skills.map((skill) => (
@@ -156,7 +220,7 @@ export function ProjectsView({
                 aria-hidden="true"
                 className="mt-auto hidden items-center gap-2 font-semibold text-accent portfolio:inline-flex"
               >
-                Voir l'étude de cas
+                {t.seeCaseStudy}
                 <ArrowRight size={18} strokeWidth={1.8} />
               </span>
             </li>
@@ -172,10 +236,12 @@ function ZoomableScreenshot({
   screenshot,
   sizes,
   eager = false,
+  lang,
 }: {
   screenshot: Project["screenshots"][number];
   sizes: string;
   eager?: boolean;
+  lang: Lang;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -183,7 +249,7 @@ function ZoomableScreenshot({
     <>
       <button
         type="button"
-        aria-label={`Agrandir : ${screenshot.alt}`}
+        aria-label={`${texts[lang].enlarge} : ${screenshot.alt}`}
         onClick={() => dialog.current?.showModal()}
         className="group relative block w-full cursor-zoom-in"
       >
@@ -202,7 +268,7 @@ function ZoomableScreenshot({
         <form method="dialog" className="mb-3 flex justify-end">
           <button
             type="submit"
-            aria-label="Fermer"
+            aria-label={texts[lang].close}
             className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-neutral text-ink"
           >
             <X aria-hidden="true" size={18} />
@@ -214,7 +280,13 @@ function ZoomableScreenshot({
   );
 }
 
-function Gallery({ screenshots }: { screenshots: Project["screenshots"] }) {
+function Gallery({
+  screenshots,
+  lang,
+}: {
+  screenshots: Project["screenshots"];
+  lang: Lang;
+}) {
   if (screenshots.length === 0) return null;
 
   return (
@@ -223,7 +295,7 @@ function Gallery({ screenshots }: { screenshots: Project["screenshots"] }) {
         id="project-gallery"
         className="m-0 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
       >
-        Galerie
+        {texts[lang].gallery}
       </h2>
       <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
         {screenshots.map((screenshot) => (
@@ -232,6 +304,7 @@ function Gallery({ screenshots }: { screenshots: Project["screenshots"] }) {
               <ZoomableScreenshot
                 screenshot={screenshot}
                 sizes="(min-width: 1024px) 25vw, 90vw"
+                lang={lang}
               />
               <figcaption className="text-sm text-muted">
                 {screenshot.alt}
@@ -250,13 +323,16 @@ export function ProjectView({
   onOpen,
   onOpenSkill,
   onOpenExperience,
+  lang,
 }: {
   project: ProjectDetail;
   onBack: () => void;
   onOpen: Open;
   onOpenSkill: Open;
   onOpenExperience: Open;
+  lang: Lang;
 }) {
+  const t = texts[lang];
   const [cover, ...gallery] = project.screenshots;
   const { article, heading, openNeighbour } = useNeighbourNavigation(
     project.id,
@@ -265,10 +341,16 @@ export function ProjectView({
 
   const facts = [
     project.period
-      ? { term: "Période", value: formatPeriod(project.period) }
+      ? {
+          term: t.period,
+          value: formatPeriod(project.period, lang),
+          fact: `${project.id}/Période`,
+        }
       : null,
-    { term: "Mon rôle", value: project.role, fact: `${project.id}/role` },
-    project.team ? { term: "Équipe", value: project.team } : null,
+    { term: t.role, value: project.role, fact: `${project.id}/role` },
+    project.team
+      ? { term: t.team, value: project.team, fact: `${project.id}/Équipe` }
+      : null,
   ].filter((fact) => fact !== null);
 
   return (
@@ -282,7 +364,7 @@ export function ProjectView({
           onClick={onBack}
           className="w-fit cursor-pointer text-sm font-medium text-accent hover:text-accent-hover"
         >
-          ← Tous les projets
+          {t.back}
         </button>
         <div className="flex flex-wrap items-center gap-3">
           <h1
@@ -292,24 +374,21 @@ export function ProjectView({
           >
             {project.title}
           </h1>
-          <StatusBadge status={project.status} />
-          <DraftBadge draft={project.draft} />
+          <StatusBadge status={project.status} lang={lang} />
+          <DraftBadge draft={project.draft} lang={lang} />
         </div>
         <p className="m-0 max-w-[60ch] text-xl leading-relaxed text-body portfolio:text-[clamp(1.0625rem,0.95rem+0.5vw,1.25rem)] portfolio:text-muted">
           {project.tagline}
         </p>
         <dl className="m-0 grid gap-4 rounded-2xl bg-page p-5 sm:grid-cols-2 lg:grid-cols-4 portfolio:mt-4 portfolio:p-7 portfolio:rounded-(--portfolio-radius-card) portfolio:bg-surface portfolio:shadow-[0_0_0_1px_var(--line),var(--portfolio-shadow-2)]">
           {facts.map((fact) => (
-            <Fait
-              key={fact.term}
-              id={fact.fact ?? `${project.id}/${fact.term}`}
-            >
+            <Fait key={fact.fact} id={fact.fact}>
               <dt className="text-sm text-muted">{fact.term}</dt>
               <dd className="m-0 mt-1 font-medium">{fact.value}</dd>
             </Fait>
           ))}
           <div>
-            <dt className="text-sm text-muted">Cadre</dt>
+            <dt className="text-sm text-muted">{t.setting}</dt>
             <dd className="m-0 mt-1 font-medium">
               {project.setting.type === "experience" ? (
                 <button
@@ -330,7 +409,7 @@ export function ProjectView({
           {project.links.length > 0 ? (
             <div>
               <dt className="text-sm text-muted">
-                {project.links.length > 1 ? "Liens" : "Lien"}
+                {project.links.length > 1 ? t.links : t.link}
               </dt>
               {project.links.map((link) => (
                 <dd key={link.url} className="m-0 mt-1 font-medium">
@@ -353,6 +432,7 @@ export function ProjectView({
           screenshot={cover}
           sizes="(min-width: 1024px) 60vw, 90vw"
           eager
+          lang={lang}
         />
       ) : null}
 
@@ -362,7 +442,7 @@ export function ProjectView({
             id="project-context"
             className="m-0 mb-3 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
           >
-            Contexte
+            {t.context}
           </h2>
           <p className="m-0 text-lg leading-relaxed text-body">
             {project.context}
@@ -373,7 +453,7 @@ export function ProjectView({
             id="project-contribution"
             className="m-0 mb-3 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
           >
-            Mon rôle
+            {t.role}
           </h2>
           <Fait
             id={`${project.id}/contribution`}
@@ -391,7 +471,7 @@ export function ProjectView({
             id="project-skills"
             className="m-0 mb-3 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
           >
-            Compétences mobilisées
+            {t.skillsUsed}
           </h2>
           <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
             {project.skills.map((skill) => (
@@ -415,7 +495,7 @@ export function ProjectView({
             id="project-challenges"
             className="m-0 mb-4 text-xl font-bold portfolio:text-[clamp(1.625rem,1.3rem+1.2vw,2.25rem)] portfolio:leading-[1.1] portfolio:font-extrabold portfolio:tracking-[-0.03em]"
           >
-            Défis et choix
+            {t.challenges}
           </h2>
           <ol className="m-0 grid list-none gap-4 p-0 lg:grid-cols-3">
             {project.challenges.map((challenge, index) => (
@@ -448,22 +528,23 @@ export function ProjectView({
             id="project-result"
             className="m-0 mb-2 text-xl font-bold portfolio:mb-4 portfolio:font-mono portfolio:text-[13px] portfolio:font-medium portfolio:tracking-[0.08em] portfolio:text-(--portfolio-hero-muted) portfolio:uppercase"
           >
-            Résultat et statut
+            {t.result}
           </h2>
           <p className="m-0 text-lg leading-relaxed text-body portfolio:text-[clamp(1.25rem,1rem+1vw,1.75rem)] portfolio:leading-snug portfolio:font-semibold portfolio:text-(--portfolio-hero-ink) print:text-body">
             {project.result}
           </p>
         </div>
-        <StatusBadge status={project.status} />
+        <StatusBadge status={project.status} lang={lang} />
       </section>
 
-      <Gallery screenshots={gallery} />
+      <Gallery screenshots={gallery} lang={lang} />
 
       <NeighbourNav
-        label="Autres projets"
+        label={t.others}
         previous={project.previous}
         next={project.next}
         onOpen={openNeighbour}
+        lang={lang}
       />
     </article>
   );

@@ -2,6 +2,7 @@
 
 import { Printer } from "lucide-react";
 import Image from "next/image";
+import type { Lang } from "@/api/lang";
 import type { Resume } from "@/api/resources/resume";
 import { formatPeriod } from "@/lib/period";
 import { domainLabels } from "./experiences-view";
@@ -30,12 +31,32 @@ function Section({
   );
 }
 
+const texts = {
+  fr: {
+    print: "Imprimer / enregistrer en PDF",
+    experience: "Expérience",
+    before: "Avant le code",
+    skills: "Compétences",
+    projects: "Projets",
+    education: "Formation",
+  },
+  en: {
+    print: "Print / save as PDF",
+    experience: "Experience",
+    before: "Before code",
+    skills: "Skills",
+    projects: "Projects",
+    education: "Education",
+  },
+} as const;
+
 /** Tout le CV sur une page, pensé pour être lu à l'écran comme imprimé. */
-export function ResumeView({ resume }: { resume: Resume }) {
+export function ResumeView({ resume, lang }: { resume: Resume; lang: Lang }) {
+  const t = texts[lang];
   const { profile, contact } = resume;
   const tech = resume.experiences.filter((e) => e.domain === "tech");
   const before = resume.experiences.filter((e) => e.domain !== "tech");
-  const categories = Object.entries(categoryLabels)
+  const categories = Object.entries(categoryLabels[lang])
     .map(([category, label]) => ({
       label,
       skills: resume.skills.filter((skill) => skill.category === category),
@@ -51,7 +72,7 @@ export function ResumeView({ resume }: { resume: Resume }) {
           className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 font-semibold text-on-accent hover:bg-accent-hover"
         >
           <Printer aria-hidden="true" size={18} strokeWidth={1.8} />
-          Imprimer / enregistrer en PDF
+          {t.print}
         </button>
       </div>
 
@@ -114,7 +135,7 @@ export function ResumeView({ resume }: { resume: Resume }) {
         </p>
       </div>
 
-      <Section id="resume-experiences" title="Expérience">
+      <Section id="resume-experiences" title={t.experience}>
         <ol className="m-0 flex list-none flex-col gap-6 p-0 print:gap-3">
           {tech.map((experience) => (
             <li key={experience.id} className="break-inside-avoid">
@@ -123,7 +144,7 @@ export function ResumeView({ resume }: { resume: Resume }) {
                   {experience.title}
                 </h3>
                 <span className="text-sm text-muted">
-                  {formatPeriod(experience.period)}
+                  {formatPeriod(experience.period, lang)}
                 </span>
               </div>
               <p className="m-0 text-sm text-muted">
@@ -142,7 +163,7 @@ export function ResumeView({ resume }: { resume: Resume }) {
         </ol>
       </Section>
 
-      <Section id="resume-before" title="Avant le code">
+      <Section id="resume-before" title={t.before}>
         <ul className="m-0 flex list-none flex-col gap-2 p-0 print:gap-1 print:text-sm">
           {before.map((experience) => (
             <li
@@ -154,18 +175,18 @@ export function ResumeView({ resume }: { resume: Resume }) {
                 <span className="text-sm text-muted">
                   {" "}
                   · {experience.employer.name} ·{" "}
-                  {domainLabels[experience.domain]}
+                  {domainLabels[lang][experience.domain]}
                 </span>
               </span>
               <span className="text-sm text-muted">
-                {formatPeriod(experience.period)}
+                {formatPeriod(experience.period, lang)}
               </span>
             </li>
           ))}
         </ul>
       </Section>
 
-      <Section id="resume-skills" title="Compétences">
+      <Section id="resume-skills" title={t.skills}>
         <dl className="m-0 grid gap-3 sm:grid-cols-[max-content_1fr] sm:gap-x-6 print:gap-1 print:text-sm">
           {categories.map((group) => (
             <div key={group.label} className="contents break-inside-avoid">
@@ -184,7 +205,7 @@ export function ResumeView({ resume }: { resume: Resume }) {
         </dl>
       </Section>
 
-      <Section id="resume-projects" title="Projets">
+      <Section id="resume-projects" title={t.projects}>
         <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 print:grid-cols-2 print:gap-2">
           {resume.projects.map((project) => (
             <li
@@ -193,7 +214,7 @@ export function ResumeView({ resume }: { resume: Resume }) {
             >
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="m-0 text-base font-semibold">{project.title}</h3>
-                <StatusBadge status={project.status} />
+                <StatusBadge status={project.status} lang={lang} />
               </div>
               <p className="m-0 text-sm leading-relaxed text-body">
                 {project.tagline}
@@ -203,7 +224,7 @@ export function ResumeView({ resume }: { resume: Resume }) {
         </ul>
       </Section>
 
-      <Section id="resume-education" title="Formation">
+      <Section id="resume-education" title={t.education}>
         <ul className="m-0 flex list-none flex-col gap-2 p-0 print:gap-1 print:text-sm">
           {resume.education.map((entry) => (
             <li

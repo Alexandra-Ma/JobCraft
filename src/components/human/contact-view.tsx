@@ -3,12 +3,37 @@
 import { ArrowUpRight, Copy, Mail } from "lucide-react";
 import { useState } from "react";
 import { siGitlab } from "simple-icons";
+import type { Lang } from "@/api/lang";
 import type { Contact } from "@/api/resources/contact";
 import { Fait } from "./fait";
 
 const linkIcons: Record<string, string> = { gitlab: siGitlab.path };
 
-export function ContactView({ contact }: { contact: Contact }) {
+const texts = {
+  fr: {
+    title: "Me contacter",
+    write: "Écrire un e-mail",
+    copied: "Adresse copiée",
+    copy: "Copier l'adresse",
+    elsewhere: "Ailleurs",
+  },
+  en: {
+    title: "Contact me",
+    write: "Send an email",
+    copied: "Address copied",
+    copy: "Copy the address",
+    elsewhere: "Elsewhere",
+  },
+} as const;
+
+export function ContactView({
+  contact,
+  lang,
+}: {
+  contact: Contact;
+  lang: Lang;
+}) {
+  const t = texts[lang];
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -21,7 +46,7 @@ export function ContactView({ contact }: { contact: Contact }) {
     <article className="flex flex-col gap-8 rounded-3xl bg-surface p-6 shadow-[0_0_0_1px_var(--line-soft)] sm:p-14 portfolio:rounded-none portfolio:bg-transparent portfolio:p-0 portfolio:shadow-none">
       <div className="flex flex-col gap-3">
         <h1 className="m-0 text-4xl leading-tight font-bold tracking-[-0.03em] sm:text-[44px] portfolio:text-[clamp(2.375rem,1.7rem+2.6vw,4.5rem)] portfolio:leading-none portfolio:font-extrabold portfolio:tracking-[-0.045em]">
-          Me contacter
+          {t.title}
         </h1>
         <Fait
           id="contact/email"
@@ -38,7 +63,7 @@ export function ContactView({ contact }: { contact: Contact }) {
           className="inline-flex min-h-13 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent no-underline hover:bg-accent-hover"
         >
           <Mail aria-hidden="true" size={18} strokeWidth={1.8} />
-          Écrire un e-mail
+          {t.write}
         </a>
         <button
           type="button"
@@ -46,9 +71,7 @@ export function ContactView({ contact }: { contact: Contact }) {
           className="inline-flex min-h-13 cursor-pointer items-center gap-2 rounded-full bg-neutral px-6 font-semibold text-ink"
         >
           <Copy aria-hidden="true" size={18} strokeWidth={1.8} />
-          <span aria-live="polite">
-            {copied ? "Adresse copiée" : "Copier l'adresse"}
-          </span>
+          <span aria-live="polite">{copied ? t.copied : t.copy}</span>
         </button>
       </div>
 
@@ -58,7 +81,7 @@ export function ContactView({ contact }: { contact: Contact }) {
           className="flex flex-col gap-3"
         >
           <h2 id="contact-links" className="m-0 text-lg font-semibold">
-            Ailleurs
+            {t.elsewhere}
           </h2>
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {contact.links.map((link) => (

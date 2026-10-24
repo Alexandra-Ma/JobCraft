@@ -78,7 +78,7 @@ describe("Corpus : données personnelles", () => {
   it("n'expose que l'adresse e-mail professionnelle", () => {
     const emails = JSON.stringify(rawCorpus).match(/[\w.+-]+@[\w-]+\.[\w.]+/g);
 
-    expect(emails).toEqual(["contact@mv-dev.com"]);
+    expect(emails).toEqual(["alexandra@mv-dev.fr"]);
   });
 });
 
