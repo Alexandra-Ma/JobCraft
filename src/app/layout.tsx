@@ -52,7 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Script
             src="https://cloud.umami.is/script.js"
             data-website-id={umamiWebsiteId}
-            data-domains="alexandra.mv-dev.com"
+            data-domains="alexandra.mv-dev.fr"
             strategy="afterInteractive"
           />
         ) : null}
