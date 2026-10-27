@@ -5,9 +5,9 @@ import { requireSession } from "@/admin/session";
 /** Les pages d'édition du Corpus ; celles sans adresse arrivent avec les tickets suivants. */
 const sections: { label: string; href?: string }[] = [
   { label: "Profil et Contact", href: "/admin/profil-et-contact" },
-  { label: "Expériences" },
-  { label: "Compétences" },
-  { label: "Formation" },
+  { label: "Expériences", href: "/admin/experiences" },
+  { label: "Compétences", href: "/admin/competences" },
+  { label: "Formation", href: "/admin/formation" },
   { label: "Projets" },
 ];
 

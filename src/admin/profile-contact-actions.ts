@@ -23,7 +23,7 @@ async function saveSingle(
     corpusStore().saveSingle(key, values);
   } catch (error) {
     if (!(error instanceof z.ZodError)) throw error;
-    return { submission, values, errors: fieldErrors(error, key) };
+    return { submission, values, errors: fieldErrors(error, [key]) };
   }
   updateTag(corpusCacheTag);
   return { submission, values: corpusStore().readComplete()[key], saved: true };

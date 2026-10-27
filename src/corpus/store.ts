@@ -27,10 +27,23 @@ export type CorpusStore = {
    * Lève l'erreur Zod, dont les chemins commencent par `profile` ou `contact`.
    */
   saveSingle(key: "profile" | "contact", value: unknown): void;
+  /**
+   * Remplace toute une collection, dans l'ordre donné, après validation du Corpus complet
+   * qui en résulte. Lève l'erreur Zod, dont les chemins commencent par la collection.
+   */
+  saveCollection(collection: Collection, entries: unknown[]): void;
   close(): void;
 };
 
-const collections = ["skills", "experiences", "education", "projects"] as const;
+export const collections = [
+  "skills",
+  "experiences",
+  "education",
+  "projects",
+] as const;
+
+/** Les entités du Corpus qui sont des listes ordonnées, avec une Visibilité par élément. */
+export type Collection = (typeof collections)[number];
 
 export function openCorpusStore(path: string): CorpusStore {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
@@ -148,12 +161,55 @@ export function openCorpusStore(path: string): CorpusStore {
     publicOnly = undefined;
   }
 
+  function saveCollection(collection: Collection, entries: unknown[]) {
+    const corpus = corpusSchema.parse({
+      ...readComplete(),
+      [collection]: entries,
+    });
+    const now = new Date().toISOString();
+    const previous = new Map(
+      (
+        db
+          .prepare(`SELECT id, visibility, data, updated_at FROM ${collection}`)
+          .all() as {
+          id: string;
+          visibility: string;
+          data: string;
+          updated_at: string;
+        }[]
+      ).map((row) => [row.id, row]),
+    );
+    transaction(() => {
+      db.exec(`DELETE FROM ${collection}`);
+      const insert = db.prepare(
+        `INSERT INTO ${collection} (id, position, visibility, data, updated_at) VALUES (?, ?, ?, ?, ?)`,
+      );
+      corpus[collection].forEach(({ visibility, ...entry }, position) => {
+        const data = JSON.stringify(entry);
+        const before = previous.get(entry.id);
+        // Un élément seulement déplacé garde sa date de modification.
+        const unchanged =
+          before?.data === data && before.visibility === visibility;
+        insert.run(
+          entry.id,
+          position,
+          visibility,
+          data,
+          unchanged ? before.updated_at : now,
+        );
+      });
+    });
+    complete = undefined;
+    publicOnly = undefined;
+  }
+
   return {
     readComplete,
     readPublic,
     isEmpty,
     seed,
     saveSingle,
+    saveCollection,
     close: () => db.close(),
   };
 }

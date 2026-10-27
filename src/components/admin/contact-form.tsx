@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { type FormState, initialFormState, valueAt } from "@/admin/form";
 import { saveContact } from "@/admin/profile-contact-actions";
 import type { Corpus } from "@/corpus/schema";
 import { FormFooter, TextField } from "./fields";
+import { RowButton, RowControls, useRows } from "./rows";
 
 type Link = { id?: string; label?: string; url?: string };
 
@@ -44,20 +45,9 @@ function ContactFields({
   values: unknown;
   errors: FormState["errors"];
 }) {
-  const initialLinks = (values as { links?: Link[] }).links ?? [];
-  // Chaque ligne garde une clé stable : ses champs suivent quand on la déplace.
-  const [links, setLinks] = useState(() =>
-    initialLinks.map((link, index) => ({ key: index, link })),
+  const { rows, add, remove, move } = useRows(
+    (values as { links?: Link[] }).links ?? [],
   );
-  const [nextKey, setNextKey] = useState(initialLinks.length);
-
-  const move = (from: number, to: number) =>
-    setLinks((current) => {
-      const next = [...current];
-      const [row] = next.splice(from, 1);
-      if (row) next.splice(to, 0, row);
-      return next;
-    });
 
   return (
     <div className="space-y-6">
@@ -88,7 +78,7 @@ function ContactFields({
       </div>
       <fieldset className="space-y-4">
         <legend className="font-semibold">Liens</legend>
-        {links.map(({ key, link }, index) => (
+        {rows.map(({ key, value: link }, index) => (
           <fieldset
             key={key}
             className="space-y-3 rounded-xl bg-surface p-4 shadow-[0_0_0_1px_var(--line)]"
@@ -118,67 +108,17 @@ function ContactFields({
                 required
               />
             </div>
-            <div className="flex flex-wrap gap-2">
-              <RowButton
-                label={`Monter le lien ${index + 1}`}
-                disabled={index === 0}
-                onClick={() => move(index, index - 1)}
-              >
-                Monter
-              </RowButton>
-              <RowButton
-                label={`Descendre le lien ${index + 1}`}
-                disabled={index === links.length - 1}
-                onClick={() => move(index, index + 1)}
-              >
-                Descendre
-              </RowButton>
-              <RowButton
-                label={`Supprimer le lien ${index + 1}`}
-                onClick={() =>
-                  setLinks((current) =>
-                    current.filter((row) => row.key !== key),
-                  )
-                }
-              >
-                Supprimer
-              </RowButton>
-            </div>
+            <RowControls
+              name="le lien"
+              index={index}
+              count={rows.length}
+              onMove={move}
+              onRemove={() => remove(key)}
+            />
           </fieldset>
         ))}
-        <RowButton
-          onClick={() => {
-            setLinks((current) => [...current, { key: nextKey, link: {} }]);
-            setNextKey(nextKey + 1);
-          }}
-        >
-          Ajouter un lien
-        </RowButton>
+        <RowButton onClick={() => add({})}>Ajouter un lien</RowButton>
       </fieldset>
     </div>
-  );
-}
-
-function RowButton({
-  children,
-  label,
-  disabled,
-  onClick,
-}: {
-  children: string;
-  label?: string;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="min-h-11 rounded-full bg-surface px-4 text-sm font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral disabled:opacity-50"
-    >
-      {children}
-    </button>
   );
 }

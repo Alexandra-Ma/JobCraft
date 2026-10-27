@@ -1,0 +1,224 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { deleteEntry, moveSkill, saveEntry } from "@/admin/collection-actions";
+import { initialFormState } from "@/admin/form";
+import { createSessionToken, sessionCookie } from "@/admin/session-token";
+import { corpusStore } from "@/corpus/store";
+
+// Hors d'une requête Next : les cookies de la requête, la redirection et le cache sont simulés.
+const cookieJar = new Map<string, string>();
+const updateTag = vi.fn();
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined,
+  }),
+}));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
+  },
+}));
+vi.mock("next/cache", () => ({
+  updateTag: (tag: string) => updateTag(tag),
+  refresh: () => undefined,
+}));
+
+const form = (fields: Record<string, string>) => {
+  const data = new FormData();
+  for (const [name, value] of Object.entries(fields)) data.set(name, value);
+  return data;
+};
+
+const experienceFields = {
+  id: "freelance",
+  visibility: "public",
+  "title.fr": "Développeuse freelance",
+  "employer.name": "Indépendante",
+  "employer.location": "Perpignan",
+  "period.start": "2026-11",
+  domain: "tech",
+  "missions.0.fr": "Sites vitrines pour des artisans",
+  "skills.0": "react",
+};
+
+const complete = () => corpusStore().readComplete();
+
+const elloha = () => {
+  const experience = complete().experiences.find(
+    (entry) => entry.id === "elloha",
+  );
+  if (!experience) throw new Error("Expérience elloha absente des fixtures");
+  return experience;
+};
+
+/** Les champs du formulaire qui décrivent une Expérience existante. */
+const experienceForm = (experience: ReturnType<typeof elloha>) => ({
+  visibility: experience.visibility,
+  "title.fr": experience.title.fr,
+  "employer.name": experience.employer.name,
+  "employer.location": experience.employer.location,
+  "period.start": experience.period.start,
+  domain: experience.domain,
+  ...Object.fromEntries(
+    experience.missions.map((mission, index) => [
+      `missions.${index}.fr`,
+      mission.fr,
+    ]),
+  ),
+  ...Object.fromEntries(
+    experience.skills.map((skill, index) => [`skills.${index}`, skill]),
+  ),
+});
+
+describe("Server Actions des collections", () => {
+  beforeEach(() => {
+    cookieJar.clear();
+    updateTag.mockClear();
+    vi.stubEnv("SESSION_SECRET", "secret-de-test");
+    cookieJar.set(
+      sessionCookie,
+      createSessionToken(Date.now(), "secret-de-test"),
+    );
+  });
+
+  it("refusent toute écriture sans session", async () => {
+    cookieJar.clear();
+
+    await expect(
+      saveEntry("experiences", null, initialFormState, form(experienceFields)),
+    ).rejects.toThrow("redirect:/admin/connexion");
+    await expect(
+      deleteEntry("education", "master-droit-europeen"),
+    ).rejects.toThrow("redirect:/admin/connexion");
+    expect(complete().experiences.map((entry) => entry.id)).not.toContain(
+      "freelance",
+    );
+  });
+
+  it("créent une Expérience, publiée aussitôt, puis reviennent à la liste", async () => {
+    await expect(
+      saveEntry("experiences", null, initialFormState, form(experienceFields)),
+    ).rejects.toThrow("redirect:/admin/experiences");
+
+    expect(corpusStore().readPublic().experiences.at(-1)).toMatchObject({
+      id: "freelance",
+      title: { fr: "Développeuse freelance" },
+      skills: ["react"],
+    });
+    expect(updateTag).toHaveBeenCalledWith("corpus");
+  });
+
+  it("refusent un identifiant déjà pris, sans rien écrire", async () => {
+    const state = await saveEntry(
+      "experiences",
+      null,
+      initialFormState,
+      form({ ...experienceFields, id: "elloha" }),
+    );
+
+    expect(state.errors?.id).toBe("identifiant en double : elloha");
+    expect(
+      complete().experiences.filter((e) => e.id === "elloha"),
+    ).toHaveLength(1);
+  });
+
+  it("modifient un élément sans jamais changer son identifiant", async () => {
+    const state = await saveEntry(
+      "education",
+      "master-droit-europeen",
+      initialFormState,
+      form({
+        id: "pirate",
+        visibility: "prive",
+        "title.fr": "Master de droit européen",
+        "school.name": "Université de Perpignan",
+        "school.location": "Perpignan",
+        year: "2012",
+      }),
+    );
+
+    expect(state.saved).toBe(true);
+    const entry = complete().education.find(
+      (e) => e.id === "master-droit-europeen",
+    );
+    expect(entry).toMatchObject({ year: 2012, visibility: "prive" });
+    expect(complete().education.map((e) => e.id)).not.toContain("pirate");
+    expect(
+      corpusStore()
+        .readPublic()
+        .education.map((e) => e.id),
+    ).not.toContain("master-droit-europeen");
+  });
+
+  it("signalent les erreurs du champ fautif et gardent la saisie", async () => {
+    const before = elloha().title;
+    const fields = {
+      ...experienceFields,
+      "period.start": "2026-13",
+      "missions.0.fr": "",
+    };
+
+    const state = await saveEntry(
+      "experiences",
+      "elloha",
+      initialFormState,
+      form(fields),
+    );
+
+    expect(state.errors).toMatchObject({
+      "period.start": "mois au format AAAA-MM",
+      missions: "Pas assez d'éléments.",
+    });
+    expect(state.values).toMatchObject({
+      title: { fr: "Développeuse freelance" },
+    });
+    expect(elloha().title).toEqual(before);
+  });
+
+  it("refusent de rendre privée une Expérience qui sert de cadre à un Projet public", async () => {
+    const state = await saveEntry(
+      "experiences",
+      "elloha",
+      initialFormState,
+      form({ ...experienceForm(elloha()), visibility: "prive" }),
+    );
+
+    expect(state.errors?.[""]).toContain(
+      "a pour cadre l'Expérience privée elloha",
+    );
+    expect(elloha().visibility).toBe("public");
+  });
+
+  it("refusent de supprimer une Compétence encore citée, en disant par quoi", async () => {
+    const state = await deleteEntry("skills", "react");
+
+    expect(state.error).toContain("Suppression impossible");
+    expect(state.references).toContain("Projet « Ce site »");
+    expect(complete().skills.map((skill) => skill.id)).toContain("react");
+  });
+
+  it("suppriment un élément que rien ne cite", async () => {
+    await expect(
+      deleteEntry("education", "titre-pro-developpeur-web"),
+    ).rejects.toThrow("redirect:/admin/formation");
+
+    expect(complete().education.map((e) => e.id)).not.toContain(
+      "titre-pro-developpeur-web",
+    );
+  });
+
+  it("réordonnent une Compétence parmi celles de sa catégorie", async () => {
+    const frontend = () =>
+      complete()
+        .skills.filter((skill) => skill.category === "frontend")
+        .map((skill) => skill.id);
+    const [first, second, ...rest] = frontend();
+
+    await moveSkill(second ?? "", -1);
+
+    expect(frontend()).toEqual([second, first, ...rest]);
+    await moveSkill(second ?? "", -1);
+    expect(frontend()).toEqual([second, first, ...rest]);
+  });
+});
