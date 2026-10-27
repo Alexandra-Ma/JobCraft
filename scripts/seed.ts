@@ -1,5 +1,6 @@
 // Charge le Corpus des fixtures dans la base vide désignée par DATABASE_PATH.
 // À lancer une seule fois en production (`pnpm seed`) : le Corpus se modifie ensuite dans le Backoffice.
+import "./load-env.ts";
 import { openCorpusStore } from "../src/corpus/store.ts";
 import { fixtureCorpus } from "../tests/fixtures/corpus/index.ts";
 
