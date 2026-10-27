@@ -88,15 +88,16 @@ export const statusParam = z
   .optional()
   .meta({ description: "Ne garder que les Projets dans ce statut." });
 
-const skillFilterParam = skillIdParam.optional().meta({
-  description: "Ne garder que les Projets qui mobilisent cette Compétence.",
-});
-
-export const projectsQuery = z.object({
+const projectFilters = (corpus: Corpus) => ({
   lang: langParam,
   status: statusParam,
-  skill: skillFilterParam,
+  skill: skillIdParam(corpus).optional().meta({
+    description: "Ne garder que les Projets qui mobilisent cette Compétence.",
+  }),
 });
+
+export const projectsQuery = (corpus: Corpus) =>
+  z.object(projectFilters(corpus));
 
 export const projectIdParams = z.object({
   id: z.string().meta({
@@ -105,17 +106,10 @@ export const projectIdParams = z.object({
   }),
 });
 
-export const projectListSchema = collectionSchema(
-  "ProjectList",
-  projectSchema,
-  {
-    lang: langParam,
-    status: statusParam,
-    skill: skillFilterParam,
-  },
-);
+export const projectListSchema = (corpus: Corpus) =>
+  collectionSchema("ProjectList", projectSchema, projectFilters(corpus));
 
-export type ProjectList = z.infer<typeof projectListSchema>;
+export type ProjectList = z.infer<ReturnType<typeof projectListSchema>>;
 
 type Entry = Corpus["projects"][number];
 

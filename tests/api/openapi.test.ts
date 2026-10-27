@@ -1,10 +1,11 @@
 import { Validator } from "@seriousme/openapi-schema-validator";
 import { describe, expect, it } from "vitest";
 import { GET } from "@/app/api/v1/openapi.json/route";
+import { apiRequest } from "./request";
 
 describe("GET /api/v1/openapi.json", () => {
   it("renvoie une spec OpenAPI 3.1 valide", async () => {
-    const response = GET();
+    const response = GET(apiRequest("/openapi.json"));
     expect(response.status).toBe(200);
     const document = await response.json();
 
@@ -16,7 +17,7 @@ describe("GET /api/v1/openapi.json", () => {
   });
 
   it("décrit la Route /profile, ses deux formats et l'erreur 406", async () => {
-    const document = await GET().json();
+    const document = await GET(apiRequest("/openapi.json")).json();
     const operation = document.paths["/profile"].get;
 
     expect(operation.summary).toBe("Identité et accroche");
@@ -31,7 +32,7 @@ describe("GET /api/v1/openapi.json", () => {
   });
 
   it("décrit les paramètres des Compétences", async () => {
-    const document = await GET().json();
+    const document = await GET(apiRequest("/openapi.json")).json();
     const names = (path: string) =>
       document.paths[path].get.parameters.map(
         (parameter: { name: string; in: string }) =>

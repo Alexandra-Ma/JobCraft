@@ -5,14 +5,15 @@ import { ApiExplorer } from "@/components/api-explorer";
 import { HabillageChoice } from "@/components/habillage-choice";
 import { HabillageSwitch } from "@/components/habillage-switch";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { corpus } from "@/corpus";
+import { getPublicCorpus } from "@/corpus/cached";
+import type { Corpus } from "@/corpus/schema";
 import { repositoryUrl, siteHeaderClass } from "@/site";
 
 /**
  * En développement, une empreinte du Corpus : la modifier re-rend cette page,
  * et l'Aperçu rappelle l'API pour afficher les nouvelles données sans recharger.
  */
-function corpusVersion(): string | undefined {
+function corpusVersion(corpus: Corpus): string | undefined {
   if (process.env.NODE_ENV !== "development") return undefined;
   const text = JSON.stringify(corpus);
   let hash = 0;
@@ -22,7 +23,8 @@ function corpusVersion(): string | undefined {
   return hash.toString(36);
 }
 
-export default function Home() {
+export default async function Home() {
+  const corpus = await getPublicCorpus();
   return (
     // Contenu centré, à la largeur des maquettes : le fond, lui, couvre tout l'écran.
     <div className="mx-auto flex min-h-dvh w-full max-w-360 flex-col">
@@ -64,7 +66,7 @@ export default function Home() {
           <ThemeToggle />
         </div>
       </header>
-      <ApiExplorer dataVersion={corpusVersion()} />
+      <ApiExplorer dataVersion={corpusVersion(corpus)} />
       {/* Transparence : la source d'inspiration et l'outil qui a aidé à construire le site. */}
       <footer className="border-t border-line-soft px-4 py-6 text-center text-sm text-muted sm:px-10 print:hidden">
         <p className="m-0">

@@ -26,7 +26,7 @@ import { apiRequest } from "../api/request";
 let catalog: TriageCatalog;
 beforeAll(async () => {
   const json = (response: Response) => response.json();
-  const doc = await json(await getOpenApi());
+  const doc = await json(getOpenApi(apiRequest("/openapi.json")));
   catalog = triageCatalog(routesFrom(doc), {
     skills: await json(listSkills(apiRequest("/skills"))),
     experiences: await json(listExperiences(apiRequest("/experiences"))),

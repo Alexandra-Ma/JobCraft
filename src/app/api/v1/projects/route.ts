@@ -1,9 +1,10 @@
 import { handle } from "@/api/http";
 import { listProjects, projectsQuery } from "@/api/resources/projects";
-import { corpus } from "@/corpus";
+import { readPublicCorpus } from "@/corpus/store";
 
 export function GET(request: Request) {
-  return handle(request, projectsQuery, (query) => ({
+  const corpus = readPublicCorpus();
+  return handle(request, projectsQuery(corpus), (query) => ({
     body: listProjects(corpus, query),
   }));
 }

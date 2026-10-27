@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { corpus } from "@/corpus";
+import { readPublicCorpus } from "@/corpus/store";
 
-const { profile } = corpus;
+// Read at build time, like the photo: a Profile change only shows after a rebuild.
+const { profile } = readPublicCorpus();
 
 export const alt = `${profile.name}, ${profile.title.fr}`;
 export const size = { width: 1200, height: 630 };

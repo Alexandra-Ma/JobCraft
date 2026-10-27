@@ -1,4 +1,4 @@
-import type { CorpusInput } from "../schema";
+import type { CorpusInput } from "../../../src/corpus/schema.ts";
 
 export const profile: CorpusInput["profile"] = {
   name: "Alexandra Masvidal",

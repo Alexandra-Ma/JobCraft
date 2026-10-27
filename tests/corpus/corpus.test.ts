@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { rawCorpus } from "@/corpus";
 import { corpusSchema } from "@/corpus/schema";
+import { fixtureCorpus as rawCorpus } from "../fixtures/corpus";
 
 describe("Corpus", () => {
   it("respecte son schéma", () => {

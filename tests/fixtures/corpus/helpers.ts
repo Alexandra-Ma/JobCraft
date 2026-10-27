@@ -1,4 +1,4 @@
-import type { CorpusImage, Localized } from "../schema";
+import type { CorpusImage, Localized } from "../../../src/corpus/schema.ts";
 
 /** Texte rédigé en français seulement. */
 export const fr = (text: string): Localized => ({ fr: text });

@@ -1,7 +1,8 @@
 import Ajv2020 from "ajv/dist/2020";
 import { buildOpenApiDocument } from "@/api/openapi";
+import { readPublicCorpus } from "@/corpus/store";
 
-const document = buildOpenApiDocument();
+const document = buildOpenApiDocument(readPublicCorpus());
 const ajv = new Ajv2020({ strict: false, validateSchema: false });
 ajv.addSchema(document, "openapi");
 

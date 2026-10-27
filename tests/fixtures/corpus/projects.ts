@@ -1,6 +1,6 @@
-import { repositoryUrl } from "@/site";
-import type { CorpusInput, Localized } from "../schema";
-import { fr, image } from "./helpers";
+import type { CorpusInput, Localized } from "../../../src/corpus/schema.ts";
+import { repositoryUrl } from "../../../src/site.ts";
+import { fr, image } from "./helpers.ts";
 
 /** Texte à écrire par Alexandra : affiché tel quel, entre crochets. */
 const todo = (hint: string) => fr(`[À rédiger : ${hint}]`);

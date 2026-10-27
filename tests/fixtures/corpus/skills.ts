@@ -1,4 +1,4 @@
-import type { CorpusInput } from "../schema";
+import type { CorpusInput } from "../../../src/corpus/schema.ts";
 
 type Skill = CorpusInput["skills"][number];
 
