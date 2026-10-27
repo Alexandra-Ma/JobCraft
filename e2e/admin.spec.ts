@@ -1,14 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "./fixtures";
-
-// Le mot de passe du Backoffice des tests, dont le hash est dans `playwright.config.ts`.
-const password = "mot-de-passe-e2e";
-
-async function logIn(page: Page, attempt = password) {
-  await page.goto("/admin/connexion");
-  await page.getByLabel("Mot de passe").fill(attempt);
-  await page.getByRole("button", { name: "Se connecter" }).click();
-}
+import { logIn } from "./admin-login";
+import { expect, test } from "./fixtures";
 
 test("une page du Backoffice renvoie vers la connexion sans session", async ({
   page,

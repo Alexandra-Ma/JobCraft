@@ -99,6 +99,32 @@ describe("corpus-store", () => {
     ).toThrow("a pour cadre l'Expérience privée fuite-experience");
   });
 
+  it("enregistre un nouveau Profil, visible aussitôt dans le Corpus public", () => {
+    const store = open();
+    store.seed(fixtureCorpus);
+    const { profile } = store.readComplete();
+
+    store.saveSingle("profile", {
+      ...profile,
+      title: { fr: "Développeuse full-stack" },
+    });
+
+    expect(store.readPublic().profile.title).toEqual({
+      fr: "Développeuse full-stack",
+    });
+  });
+
+  it("refuse un Contact invalide et garde l'ancien", () => {
+    const store = open();
+    store.seed(fixtureCorpus);
+    const { contact } = store.readComplete();
+
+    expect(() =>
+      store.saveSingle("contact", { ...contact, email: "pas-une-adresse" }),
+    ).toThrow();
+    expect(store.readComplete().contact.email).toBe(contact.email);
+  });
+
   it("garde le Corpus d'une ouverture à l'autre", () => {
     const dir = mkdtempSync(join(tmpdir(), "corpus-store-"));
     try {
