@@ -67,15 +67,41 @@ export function valueAt(values: unknown, path: string): string {
   return node === undefined || node === null ? "" : String(node);
 }
 
-/** Les erreurs Zod d'une entité (`profile`, `contact`…), en français, par chemin de champ. */
-export function fieldErrors(error: z.ZodError, entity: string): FieldErrors {
+/**
+ * Les erreurs Zod du Corpus complet, en français, par chemin de champ du formulaire :
+ * `prefix` est le chemin de l'élément édité (`["profile"]`, `["experiences", 3]`).
+ * Une erreur ailleurs dans le Corpus (une référence cassée…) vaut pour le formulaire entier.
+ */
+export function fieldErrors(
+  error: z.ZodError,
+  prefix: (string | number)[],
+): FieldErrors {
   const errors: FieldErrors = {};
   for (const issue of error.issues) {
-    const [root, ...path] = issue.path.map(String);
-    const key = root === entity ? path.join(".") : "";
-    errors[key] ??= frenchMessage(issue);
+    const path = issue.path.map(String);
+    const inside = prefix.every(
+      (segment, index) => path[index] === String(segment),
+    );
+    if (inside) {
+      errors[path.slice(prefix.length).join(".")] ??= frenchMessage(issue);
+    } else {
+      errors[""] ??=
+        issue.code === "custom"
+          ? issue.message
+          : `${path.join(".")} : ${frenchMessage(issue)}`;
+    }
   }
   return errors;
+}
+
+/** Un identifiant en kebab-case proposé à partir d'un titre (« Développeuse React » → `developpeuse-react`). */
+export function slugify(title: string): string {
+  return title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 function frenchMessage(issue: z.core.$ZodIssue): string {

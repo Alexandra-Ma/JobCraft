@@ -1,0 +1,37 @@
+import { notFound } from "next/navigation";
+import { deleteEntry, saveEntry } from "@/admin/collection-actions";
+import { requireSession } from "@/admin/session";
+import { EntryHeader } from "@/components/admin/collection-list";
+import { DeleteForm } from "@/components/admin/delete-form";
+import { SkillForm } from "@/components/admin/skill-form";
+import { corpusStore } from "@/corpus/store";
+
+export default async function ModifierCompetence({
+  params,
+}: PageProps<"/admin/competences/[id]">) {
+  await requireSession();
+  const { id } = await params;
+  const skill = corpusStore()
+    .readComplete()
+    .skills.find((entry) => entry.id === id);
+  if (!skill) notFound();
+
+  return (
+    <main className="space-y-8">
+      <EntryHeader
+        title={skill.label.fr}
+        listPath="/admin/competences"
+        listTitle="Compétences"
+      />
+      <SkillForm
+        action={saveEntry.bind(null, "skills", id)}
+        initial={skill}
+        creating={false}
+      />
+      <DeleteForm
+        action={deleteEntry.bind(null, "skills", id)}
+        name="cette Compétence"
+      />
+    </main>
+  );
+}

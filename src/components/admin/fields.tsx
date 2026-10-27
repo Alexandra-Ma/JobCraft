@@ -23,6 +23,8 @@ type TextFieldProps = {
   required?: boolean;
   privateField?: boolean;
   hint?: string;
+  inputMode?: "numeric";
+  onInput?: (value: string) => void;
 };
 
 /** Un champ et son erreur, juste en dessous ; `name` est le chemin du champ dans l'entité. */
@@ -36,6 +38,8 @@ export function TextField({
   required = false,
   privateField = false,
   hint,
+  inputMode,
+  onInput,
 }: TextFieldProps) {
   const id = `field-${name}`;
   const error = errors?.[name];
@@ -51,6 +55,10 @@ export function TextField({
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy,
     className: inputClass,
+    onInput: onInput
+      ? (event: { currentTarget: { value: string } }) =>
+          onInput(event.currentTarget.value)
+      : undefined,
   };
 
   return (
@@ -67,7 +75,7 @@ export function TextField({
       {multiline ? (
         <textarea rows={4} {...common} />
       ) : (
-        <input type={type} {...common} />
+        <input type={type} inputMode={inputMode} {...common} />
       )}
       {error ? (
         <p id={`${id}-error`} className="text-sm text-error">
@@ -84,6 +92,10 @@ type LocalizedFieldProps = {
   values: { fr: string; en: string };
   errors?: FieldErrors;
   multiline?: boolean;
+  /** Tout le texte est facultatif (le français aussi). */
+  optional?: boolean;
+  privateField?: boolean;
+  onFrenchInput?: (value: string) => void;
 };
 
 /** Un texte localisé : le français, obligatoire, et l'anglais, facultatif, côte à côte. */
@@ -93,10 +105,17 @@ export function LocalizedField({
   values,
   errors,
   multiline,
+  optional = false,
+  privateField = false,
+  onFrenchInput,
 }: LocalizedFieldProps) {
   return (
     <fieldset className="space-y-2">
-      <legend className="font-semibold">{label}</legend>
+      <legend className="font-semibold">
+        {label}
+        {optional ? " (facultatif)" : null}
+        {privateField ? <PrivateBadge /> : null}
+      </legend>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           name={`${name}.fr`}
@@ -104,7 +123,8 @@ export function LocalizedField({
           defaultValue={values.fr}
           errors={errors}
           multiline={multiline}
-          required
+          required={!optional}
+          onInput={onFrenchInput}
         />
         <TextField
           name={`${name}.en`}
@@ -115,6 +135,134 @@ export function LocalizedField({
         />
       </div>
     </fieldset>
+  );
+}
+
+type SelectFieldProps = {
+  name: string;
+  label: string;
+  options: readonly { value: string; label: string }[];
+  defaultValue: string;
+  errors?: FieldErrors;
+};
+
+export function SelectField({
+  name,
+  label,
+  options,
+  defaultValue,
+  errors,
+}: SelectFieldProps) {
+  const id = `field-${name}`;
+  const error = errors?.[name];
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block font-medium">
+        {label}
+      </label>
+      <select
+        id={id}
+        name={name}
+        defaultValue={defaultValue}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={inputClass}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Public ou privé : un élément privé n'est jamais affiché sur le site. */
+export function VisibilityField({
+  defaultValue,
+  errors,
+}: {
+  defaultValue: string;
+  errors?: FieldErrors;
+}) {
+  return (
+    <SelectField
+      name="visibility"
+      label="Visibilité"
+      defaultValue={defaultValue || "public"}
+      errors={errors}
+      options={[
+        { value: "public", label: "Public : affiché sur le site" },
+        {
+          value: "prive",
+          label: "Privé : jamais affiché, réservé aux CV générés",
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * L'identifiant : proposé à la création à partir du titre et modifiable,
+ * puis figé, parce qu'il sert dans les URL publiques.
+ */
+export function IdField({
+  creating,
+  value,
+  onChange,
+  errors,
+}: {
+  creating: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  errors?: FieldErrors;
+}) {
+  if (!creating) {
+    return (
+      <p>
+        <span className="font-medium">Identifiant : </span>
+        <code>{value}</code>
+        <span className="text-sm text-muted">
+          {" "}
+          (figé : il sert dans les adresses publiques)
+        </span>
+      </p>
+    );
+  }
+  const error = errors?.id;
+  return (
+    <div className="space-y-1">
+      <label htmlFor="field-id" className="block font-medium">
+        Identifiant
+      </label>
+      <p id="field-id-hint" className="text-sm text-muted">
+        En kebab-case, proposé à partir du titre. Il ne pourra plus changer : il
+        sert dans les adresses publiques.
+      </p>
+      <input
+        id="field-id"
+        name="id"
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        required
+        aria-invalid={error ? true : undefined}
+        aria-describedby={
+          error ? "field-id-hint field-id-error" : "field-id-hint"
+        }
+        className={inputClass}
+      />
+      {error ? (
+        <p id="field-id-error" className="text-sm text-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

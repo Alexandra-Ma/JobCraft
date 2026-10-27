@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { fieldErrors, formToObject, valueAt } from "@/admin/form";
+import { fieldErrors, formToObject, slugify, valueAt } from "@/admin/form";
 
 const form = (entries: [string, string][]) => {
   const data = new FormData();
@@ -47,10 +47,33 @@ describe("formulaires du Backoffice", () => {
     });
     if (result.success) throw new Error("devait échouer");
 
-    expect(fieldErrors(result.error, "contact")).toEqual({
+    expect(fieldErrors(result.error, ["contact"])).toEqual({
       email: "Adresse e-mail invalide.",
       "links.0.url": "Adresse https:// invalide.",
       name: "Champ obligatoire.",
+    });
+  });
+
+  it("propose un identifiant en kebab-case à partir d'un titre", () => {
+    expect(slugify("Développeuse React – Ça marche !")).toBe(
+      "developpeuse-react-ca-marche",
+    );
+  });
+
+  it("rattache les erreurs d'un élément de liste à ses champs, les autres au formulaire", () => {
+    const schema = z.object({
+      experiences: z.array(z.object({ title: z.string().min(1) })),
+      projects: z.array(z.object({ id: z.string() })),
+    });
+    const result = schema.safeParse({
+      experiences: [{ title: "ok" }, { title: "" }],
+      projects: [{}],
+    });
+    if (result.success) throw new Error("devait échouer");
+
+    expect(fieldErrors(result.error, ["experiences", 1])).toEqual({
+      title: "Champ obligatoire.",
+      "": "projects.0.id : Champ obligatoire.",
     });
   });
 });

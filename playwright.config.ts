@@ -13,7 +13,20 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: /admin-.*\.spec\.ts/,
+    },
+    // Les tests qui écrivent dans le Corpus passent après les autres : la base est partagée.
+    {
+      name: "backoffice",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /admin-.*\.spec\.ts/,
+      dependencies: ["chromium"],
+    },
+  ],
   webServer: {
     // Une base jetable, rechargée depuis les fixtures à chaque lancement.
     command: `rm -rf .e2e && pnpm seed && next build && next start --port ${port}`,

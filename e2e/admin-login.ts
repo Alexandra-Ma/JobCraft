@@ -7,4 +7,6 @@ export async function logIn(page: Page, attempt = adminPassword) {
   await page.goto("/admin/connexion");
   await page.getByLabel("Mot de passe").fill(attempt);
   await page.getByRole("button", { name: "Se connecter" }).click();
+  // Avec le bon mot de passe, attendre la session avant de continuer.
+  if (attempt === adminPassword) await page.waitForURL(/\/admin$/);
 }
