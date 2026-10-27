@@ -7,8 +7,18 @@ Masvidal sous la forme d'une API documentée, dont chaque route est réellement 
 
 **Corpus**:
 L'ensemble des faits vérifiés sur le parcours d'Alexandra, écrits et validés par elle.
-Source unique de vérité : rien n'est exposé par l'application qui ne vienne du Corpus.
+Il contient des éléments publics et des éléments privés. Source unique de vérité : rien
+n'est exposé publiquement qui ne vienne du Corpus public.
 _Avoid_: base de connaissances, contenu, données, CV
+
+**Visibilité**:
+Le caractère public ou privé d'un élément ou d'un champ du Corpus. Ce qui est privé sert
+à Alexandra (et à ses CV générés) mais n'est jamais exposé publiquement.
+_Avoid_: brouillon, caché, draft, masqué
+
+**Backoffice**:
+L'espace privé, réservé à Alexandra, où elle modifie le Corpus.
+_Avoid_: admin, dashboard, CMS, back-office
 
 **Fait**:
 Une unité atomique du Corpus — une mission, une technologie, une date, un résultat —
