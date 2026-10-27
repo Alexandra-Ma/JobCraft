@@ -1,13 +1,14 @@
+import Link from "next/link";
 import { logout } from "@/admin/actions";
 import { requireSession } from "@/admin/session";
 
-/** Les pages d'édition du Corpus, ajoutées une à une par les tickets suivants. */
-const sections = [
-  "Profil et Contact",
-  "Expériences",
-  "Compétences",
-  "Formation",
-  "Projets",
+/** Les pages d'édition du Corpus ; celles sans adresse arrivent avec les tickets suivants. */
+const sections: { label: string; href?: string }[] = [
+  { label: "Profil et Contact", href: "/admin/profil-et-contact" },
+  { label: "Expériences" },
+  { label: "Compétences" },
+  { label: "Formation" },
+  { label: "Projets" },
 ];
 
 export default async function AdminHome() {
@@ -31,13 +32,21 @@ export default async function AdminHome() {
           Le Corpus
         </h2>
         <ul className="divide-y divide-line-soft rounded-xl bg-surface shadow-[0_0_0_1px_var(--line)]">
-          {sections.map((section) => (
+          {sections.map(({ label, href }) => (
             <li
-              key={section}
-              className="flex items-center justify-between px-4 py-3"
+              key={label}
+              className="flex min-h-11 items-center justify-between px-4 py-3"
             >
-              <span>{section}</span>
-              <span className="text-sm text-muted">à venir</span>
+              {href ? (
+                <Link href={href} className="font-medium text-brand">
+                  {label}
+                </Link>
+              ) : (
+                <>
+                  <span>{label}</span>
+                  <span className="text-sm text-muted">à venir</span>
+                </>
+              )}
             </li>
           ))}
         </ul>

@@ -22,6 +22,11 @@ export type CorpusStore = {
   isEmpty(): boolean;
   /** Charge un Corpus complet dans une base vide ; refuse d'écraser une base non vide. */
   seed(input: CorpusInput): void;
+  /**
+   * Remplace le Profil ou le Contact, après validation du Corpus complet qui en résulte.
+   * Lève l'erreur Zod, dont les chemins commencent par `profile` ou `contact`.
+   */
+  saveSingle(key: "profile" | "contact", value: unknown): void;
   close(): void;
 };
 
@@ -133,11 +138,22 @@ export function openCorpusStore(path: string): CorpusStore {
     publicOnly = undefined;
   }
 
+  function saveSingle(key: "profile" | "contact", value: unknown) {
+    const corpus = corpusSchema.parse({ ...readComplete(), [key]: value });
+    db.prepare(`UPDATE ${key} SET data = ?, updated_at = ? WHERE id = 1`).run(
+      JSON.stringify(corpus[key]),
+      new Date().toISOString(),
+    );
+    complete = undefined;
+    publicOnly = undefined;
+  }
+
   return {
     readComplete,
     readPublic,
     isEmpty,
     seed,
+    saveSingle,
     close: () => db.close(),
   };
 }
