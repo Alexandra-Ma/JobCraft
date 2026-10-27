@@ -17,7 +17,13 @@ export default defineConfig({
   webServer: {
     // Une base jetable, rechargée depuis les fixtures à chaque lancement.
     command: `rm -rf .e2e && pnpm seed && next build && next start --port ${port}`,
-    env: { DATABASE_PATH: ".e2e/cv.db" },
+    env: {
+      DATABASE_PATH: ".e2e/cv.db",
+      // Le Backoffice des tests : mot de passe « mot-de-passe-e2e ».
+      ADMIN_PASSWORD_HASH:
+        "scrypt:32768:8:1:luO0kUhS6pTO1rU3tZS53w==:c21Z2dkqKXAwPpjBGgSZz9B2Y8sPuWF13PiREaCnCmA=",
+      SESSION_SECRET: "secret-de-session-e2e",
+    },
     url: `http://localhost:${port}/api/v1/profile`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
