@@ -2,15 +2,23 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrations } from "./migrations.ts";
-import { type Corpus, type CorpusInput, corpusSchema } from "./schema.ts";
+import {
+  type Corpus,
+  type CorpusInput,
+  corpusSchema,
+  type PublicCorpus,
+  toPublicCorpus,
+} from "./schema.ts";
 
 /**
  * Le Corpus en base SQLite (voir l'ADR 0004). C'est le seul module qui parle à la base :
  * `node:sqlite` est encore expérimental, son API pourrait changer.
  */
 export type CorpusStore = {
-  /** Le Corpus public, validé par Zod, mis en cache jusqu'à la prochaine écriture. */
-  readPublic(): Corpus;
+  /** Le Corpus complet, public et privé, validé par Zod. */
+  readComplete(): Corpus;
+  /** Le Corpus public, tiré du Corpus complet. */
+  readPublic(): PublicCorpus;
   isEmpty(): boolean;
   /** Charge un Corpus complet dans une base vide ; refuse d'écraser une base non vide. */
   seed(input: CorpusInput): void;
@@ -49,14 +57,16 @@ export function openCorpusStore(path: string): CorpusStore {
     db.exec(`PRAGMA user_version = ${migrations.length}`);
   });
 
-  let cached: Corpus | undefined;
+  // Les deux lectures sont gardées en mémoire jusqu'à la prochaine écriture.
+  let complete: Corpus | undefined;
+  let publicOnly: PublicCorpus | undefined;
 
   function isEmpty(): boolean {
     return !db.prepare("SELECT 1 FROM profile").get();
   }
 
-  function readPublic(): Corpus {
-    if (cached) return cached;
+  function readComplete(): Corpus {
+    if (complete) return complete;
     if (isEmpty()) {
       throw new Error(
         `La base ${path} ne contient pas de Corpus : lancer \`pnpm seed\`.`,
@@ -67,15 +77,14 @@ export function openCorpusStore(path: string): CorpusStore {
         (db.prepare(`SELECT data FROM ${table}`).get() as { data: string })
           .data,
       );
+    // La Visibilité vit dans sa colonne, pas dans le JSON de l'élément.
     const list = (table: (typeof collections)[number]) =>
       (
         db
-          .prepare(
-            `SELECT data FROM ${table} WHERE visibility = 'public' ORDER BY position`,
-          )
-          .all() as { data: string }[]
-      ).map((row) => JSON.parse(row.data));
-    cached = corpusSchema.parse({
+          .prepare(`SELECT data, visibility FROM ${table} ORDER BY position`)
+          .all() as { data: string; visibility: string }[]
+      ).map((row) => ({ ...JSON.parse(row.data), visibility: row.visibility }));
+    complete = corpusSchema.parse({
       profile: single("profile"),
       contact: single("contact"),
       skills: list("skills"),
@@ -83,7 +92,12 @@ export function openCorpusStore(path: string): CorpusStore {
       education: list("education"),
       projects: list("projects"),
     });
-    return cached;
+    return complete;
+  }
+
+  function readPublic(): PublicCorpus {
+    publicOnly ??= toPublicCorpus(readComplete());
+    return publicOnly;
   }
 
   function seed(input: CorpusInput) {
@@ -102,17 +116,30 @@ export function openCorpusStore(path: string): CorpusStore {
       }
       for (const table of collections) {
         const insert = db.prepare(
-          `INSERT INTO ${table} (id, position, data, updated_at) VALUES (?, ?, ?, ?)`,
+          `INSERT INTO ${table} (id, position, visibility, data, updated_at) VALUES (?, ?, ?, ?, ?)`,
         );
-        corpus[table].forEach((entry, position) => {
-          insert.run(entry.id, position, JSON.stringify(entry), now);
+        corpus[table].forEach(({ visibility, ...entry }, position) => {
+          insert.run(
+            entry.id,
+            position,
+            visibility,
+            JSON.stringify(entry),
+            now,
+          );
         });
       }
     });
-    cached = undefined;
+    complete = undefined;
+    publicOnly = undefined;
   }
 
-  return { readPublic, isEmpty, seed, close: () => db.close() };
+  return {
+    readComplete,
+    readPublic,
+    isEmpty,
+    seed,
+    close: () => db.close(),
+  };
 }
 
 const storeKey = Symbol.for("cv.corpusStore");
@@ -136,6 +163,6 @@ export function corpusStore(): CorpusStore {
 }
 
 /** Le Corpus public, tel que l'API le sert. */
-export function readPublicCorpus(): Corpus {
+export function readPublicCorpus(): PublicCorpus {
   return corpusStore().readPublic();
 }

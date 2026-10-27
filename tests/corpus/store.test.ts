@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { type CorpusStore, openCorpusStore } from "@/corpus/store";
 import { fixtureCorpus } from "../fixtures/corpus";
+import { withPrivateMarkers } from "../fixtures/private";
 
 const opened: CorpusStore[] = [];
 const open = (path = ":memory:") => {
@@ -56,6 +57,46 @@ describe("corpus-store", () => {
       }),
     ).toThrow("Compétence inconnue : cobol");
     expect(store.isEmpty()).toBe(true);
+  });
+
+  it("garde le privé dans le Corpus complet et l'écarte du Corpus public", () => {
+    const store = open();
+    store.seed(withPrivateMarkers(fixtureCorpus));
+
+    const complete = store.readComplete();
+    const publicOnly = store.readPublic();
+
+    expect(complete.contact.phone).toBe("fuite-telephone");
+    expect(complete.experiences.at(-1)).toMatchObject({
+      id: "fuite-experience",
+      visibility: "prive",
+    });
+    expect(complete.experiences[0]?.achievements).toEqual([
+      { fr: "fuite réalisation" },
+    ]);
+    expect(publicOnly.contact).not.toHaveProperty("phone");
+    expect(publicOnly.experiences.map((entry) => entry.id)).not.toContain(
+      "fuite-experience",
+    );
+    expect(publicOnly.experiences[0]).not.toHaveProperty("achievements");
+    expect(publicOnly.experiences[0]?.skills).not.toContain("fuite-competence");
+    expect(publicOnly.skills[0]).not.toHaveProperty("aliases");
+  });
+
+  it("refuse un Projet public dont le cadre est une Expérience privée", () => {
+    const store = open();
+    const corpus = withPrivateMarkers(fixtureCorpus);
+
+    expect(() =>
+      store.seed({
+        ...corpus,
+        projects: corpus.projects.map((project) =>
+          project.id === "fuite-projet"
+            ? { ...project, visibility: "public" }
+            : project,
+        ),
+      }),
+    ).toThrow("a pour cadre l'Expérience privée fuite-experience");
   });
 
   it("garde le Corpus d'une ouverture à l'autre", () => {

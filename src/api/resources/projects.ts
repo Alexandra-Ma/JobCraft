@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
-  type Corpus,
   type ProjectStatus,
+  type PublicCorpus,
   projectStatuses,
 } from "@/corpus/schema";
 import type { Outcome } from "../http";
@@ -88,7 +88,7 @@ export const statusParam = z
   .optional()
   .meta({ description: "Ne garder que les Projets dans ce statut." });
 
-const projectFilters = (corpus: Corpus) => ({
+const projectFilters = (corpus: PublicCorpus) => ({
   lang: langParam,
   status: statusParam,
   skill: skillIdParam(corpus).optional().meta({
@@ -96,7 +96,7 @@ const projectFilters = (corpus: Corpus) => ({
   }),
 });
 
-export const projectsQuery = (corpus: Corpus) =>
+export const projectsQuery = (corpus: PublicCorpus) =>
   z.object(projectFilters(corpus));
 
 export const projectIdParams = z.object({
@@ -106,14 +106,14 @@ export const projectIdParams = z.object({
   }),
 });
 
-export const projectListSchema = (corpus: Corpus) =>
+export const projectListSchema = (corpus: PublicCorpus) =>
   collectionSchema("ProjectList", projectSchema, projectFilters(corpus));
 
 export type ProjectList = z.infer<ReturnType<typeof projectListSchema>>;
 
-type Entry = Corpus["projects"][number];
+type Entry = PublicCorpus["projects"][number];
 
-function toProject(corpus: Corpus, entry: Entry, lang: Lang): Project {
+function toProject(corpus: PublicCorpus, entry: Entry, lang: Lang): Project {
   const { setting } = entry;
   const experience =
     "experience" in setting
@@ -165,7 +165,7 @@ function toProject(corpus: Corpus, entry: Entry, lang: Lang): Project {
 
 /** Les Projets, dans l'ordre choisi par Alexandra. */
 export function listProjects(
-  corpus: Corpus,
+  corpus: PublicCorpus,
   query: { lang: Lang; status?: ProjectStatus; skill?: string },
 ): ProjectList {
   const data = corpus.projects
@@ -176,7 +176,7 @@ export function listProjects(
 }
 
 export function getProject(
-  corpus: Corpus,
+  corpus: PublicCorpus,
   id: string,
   query: { lang: Lang },
 ): Outcome {

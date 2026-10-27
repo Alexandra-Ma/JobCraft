@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Corpus } from "@/corpus/schema";
+import type { PublicCorpus } from "@/corpus/schema";
 
 export const contactSchema = z
   .object({
@@ -18,6 +18,6 @@ export type Contact = z.infer<typeof contactSchema>;
 /** Aucun paramètre : ni langue ni filtre. */
 export const contactQuery = z.object({});
 
-export function getContact(corpus: Corpus): Contact {
+export function getContact(corpus: PublicCorpus): Contact {
   return corpus.contact;
 }

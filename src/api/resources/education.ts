@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Corpus } from "@/corpus/schema";
+import type { PublicCorpus } from "@/corpus/schema";
 import { type Lang, localize } from "../lang";
 import { collectionSchema, langParam } from "../query";
 
@@ -31,7 +31,7 @@ export type EducationList = z.infer<typeof educationListSchema>;
 
 /** Les diplômes, du plus récent au plus ancien. */
 export function listEducation(
-  corpus: Corpus,
+  corpus: PublicCorpus,
   query: { lang: Lang },
 ): EducationList {
   const data = corpus.education

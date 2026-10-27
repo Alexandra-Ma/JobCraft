@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Corpus } from "@/corpus/schema";
+import type { PublicCorpus } from "@/corpus/schema";
 import { type Lang, localize } from "../lang";
 
 export const profileSchema = z
@@ -15,11 +15,14 @@ export const profileSchema = z
 
 export type Profile = z.infer<typeof profileSchema>;
 
-export function getProfile(corpus: Corpus, query: { lang: Lang }): Profile {
+export function getProfile(
+  corpus: PublicCorpus,
+  query: { lang: Lang },
+): Profile {
   return toProfile(corpus, query.lang);
 }
 
-function toProfile(corpus: Corpus, lang: Lang): Profile {
+function toProfile(corpus: PublicCorpus, lang: Lang): Profile {
   const { profile } = corpus;
   return {
     name: profile.name,

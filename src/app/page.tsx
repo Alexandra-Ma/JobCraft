@@ -6,14 +6,14 @@ import { HabillageChoice } from "@/components/habillage-choice";
 import { HabillageSwitch } from "@/components/habillage-switch";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getPublicCorpus } from "@/corpus/cached";
-import type { Corpus } from "@/corpus/schema";
+import type { PublicCorpus } from "@/corpus/schema";
 import { repositoryUrl, siteHeaderClass } from "@/site";
 
 /**
  * En développement, une empreinte du Corpus : la modifier re-rend cette page,
  * et l'Aperçu rappelle l'API pour afficher les nouvelles données sans recharger.
  */
-function corpusVersion(corpus: Corpus): string | undefined {
+function corpusVersion(corpus: PublicCorpus): string | undefined {
   if (process.env.NODE_ENV !== "development") return undefined;
   const text = JSON.stringify(corpus);
   let hash = 0;
