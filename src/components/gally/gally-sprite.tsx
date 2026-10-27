@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 export type GallyState =
   | "endormie"
+  | "reveil"
   | "chargement"
   | "veille"
   | "reflechit"
@@ -10,26 +11,41 @@ export type GallyState =
   | "perplexe";
 
 /**
- * La planche `public/gally/gally.png` : une ligne par état, des cases de 54 px.
- * `frames` images par ligne, chacune affichée `ms` millisecondes.
+ * La planche `public/gally/gally.webp`, générée par `design/gally/build_sheet.py` :
+ * une ligne par animation, des cases affichées à 108 px. `frames` images par ligne,
+ * chacune affichée `ms` millisecondes ; `once` : jouée une fois.
+ * Les états qui n'ont pas encore leurs sprites reprennent la veille.
  */
-const sheet: Record<GallyState, { row: number; frames: number; ms: number }> = {
-  endormie: { row: 0, frames: 4, ms: 420 },
-  chargement: { row: 1, frames: 5, ms: 140 },
-  veille: { row: 2, frames: 4, ms: 480 },
-  reflechit: { row: 3, frames: 4, ms: 260 },
-  repond: { row: 4, frames: 4, ms: 170 },
-  refus: { row: 5, frames: 4, ms: 240 },
-  perplexe: { row: 6, frames: 2, ms: 650 },
+const veille = { row: 2, frames: 6, ms: 240 };
+const sheet: Record<
+  GallyState,
+  { row: number; frames: number; ms: number; once?: true }
+> = {
+  endormie: { row: 0, frames: 6, ms: 420 },
+  reveil: { row: 1, frames: 16, ms: 110, once: true },
+  veille,
+  chargement: veille,
+  reflechit: veille,
+  repond: veille,
+  refus: veille,
+  perplexe: veille,
 };
 
-/** Gally, agrandie ×2 (un multiple entier, pour garder les pixels nets). */
-export function GallySprite({ state }: { state: GallyState }) {
-  const { row, frames, ms } = sheet[state];
+/** Gally, affichée en cases de 108 px. `onDone` : un état joué une fois est fini. */
+export function GallySprite({
+  state,
+  onDone,
+}: {
+  state: GallyState;
+  onDone?: () => void;
+}) {
+  const { row, frames, ms, once } = sheet[state];
   return (
     <span aria-hidden="true" className="relative block size-[108px]">
       <span
-        className="gally-sprite"
+        key={state}
+        className={`gally-sprite ${once ? "gally-once" : ""}`}
+        onAnimationEnd={once ? onDone : undefined}
         style={
           {
             "--row": row,

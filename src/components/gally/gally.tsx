@@ -274,7 +274,7 @@ export function Gally({
   function show() {
     setOpen(true);
     setCollapsed(false);
-    if (state === "endormie") setState("veille");
+    if (state === "endormie") setState("reveil");
   }
 
   function close() {
@@ -589,6 +589,9 @@ export function Gally({
             loading && (state === "veille" || state === "endormie")
               ? "chargement"
               : state
+          }
+          onDone={() =>
+            setState((current) => (current === "reveil" ? "veille" : current))
           }
         />
         <span className="sr-only">{t.open}</span>

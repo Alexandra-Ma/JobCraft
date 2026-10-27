@@ -196,17 +196,16 @@ body {
 }
 
 /*
- * Gally : la planche est en cases de 54 px, affichée ×2. L'état choisit la ligne (`--row`)
- * et le nombre d'images (`--frames`) ; l'animation parcourt la ligne de gauche à droite.
+ * Gally : la planche est en cases de 216 px, affichées en 108 px pour les écrans haute
+ * densité. L'état choisit la ligne (`--row`) et le nombre d'images (`--frames`) ; l'animation parcourt la ligne de gauche à droite.
  */
 .gally-sprite {
   position: absolute;
   inset: 0;
-  background-image: url("/gally/gally.png");
-  background-size: 540px 756px;
+  background-image: url("/gally/gally.webp");
+  background-size: 1728px 324px;
   background-repeat: no-repeat;
   background-position: 0 calc(var(--row) * -108px);
-  image-rendering: pixelated;
   animation: gally-frames calc(var(--frames) * var(--frame-ms))
     steps(var(--frames)) infinite;
 }
@@ -214,6 +213,18 @@ body {
 @keyframes gally-frames {
   to {
     background-position-x: calc(var(--frames) * -108px);
+  }
+}
+
+/* Un état joué une fois s'arrête sur sa dernière image. */
+.gally-once {
+  animation: gally-once calc(var(--frames) * var(--frame-ms))
+    steps(var(--frames), jump-none) forwards;
+}
+
+@keyframes gally-once {
+  to {
+    background-position-x: calc((var(--frames) - 1) * -108px);
   }
 }
 
