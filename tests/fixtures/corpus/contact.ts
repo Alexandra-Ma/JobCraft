@@ -1,4 +1,4 @@
-import type { CorpusInput } from "../schema";
+import type { CorpusInput } from "../../../src/corpus/schema.ts";
 
 /** Pas de numéro de téléphone : l'API est publique. */
 export const contact: CorpusInput["contact"] = {

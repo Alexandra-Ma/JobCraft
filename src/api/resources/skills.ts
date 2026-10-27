@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { corpus as currentCorpus } from "@/corpus";
 import {
   type Corpus,
   type SkillCategory,
@@ -47,10 +46,12 @@ export const skillCategoryParam = z
   .optional()
   .meta({ description: "Ne garder que les Compétences de cette catégorie." });
 
-/** Identifiant d'une Compétence existante : la liste est tirée du Corpus. */
-export const skillIdParam = z.enum(
-  currentCorpus.skills.map((skill) => skill.id) as [string, ...string[]],
-);
+/** Identifiant d'une Compétence existante : la liste est tirée du Corpus, qui peut changer à tout moment. */
+export function skillIdParam(corpus: Corpus) {
+  return z.enum(
+    corpus.skills.map((skill) => skill.id) as [string, ...string[]],
+  );
+}
 
 export const skillsQuery = z.object({
   lang: langParam,

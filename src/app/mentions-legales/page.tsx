@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { corpus } from "@/corpus";
+import { getPublicCorpus } from "@/corpus/cached";
 import { repositoryUrl } from "@/site";
 
 export const metadata: Metadata = {
@@ -16,8 +16,8 @@ const linkClass = "text-brand underline underline-offset-2 hover:text-ink";
  * Une seule page pour les mentions légales et la confidentialité : le site ne collecte
  * aucune donnée personnelle, une politique séparée n'aurait presque rien à dire.
  */
-export default function MentionsLegales() {
-  const { email } = corpus.contact;
+export default async function MentionsLegales() {
+  const { email } = (await getPublicCorpus()).contact;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 py-10 sm:px-10">

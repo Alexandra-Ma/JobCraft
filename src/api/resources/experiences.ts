@@ -56,15 +56,17 @@ export const domainParam = z
   .optional()
   .meta({ description: "Ne garder que les Expériences de ce domaine." });
 
-const skillFilterParam = skillIdParam.optional().meta({
-  description: "Ne garder que les Expériences qui mobilisent cette Compétence.",
-});
-
-export const experiencesQuery = z.object({
+const experienceFilters = (corpus: Corpus) => ({
   lang: langParam,
   domain: domainParam,
-  skill: skillFilterParam,
+  skill: skillIdParam(corpus).optional().meta({
+    description:
+      "Ne garder que les Expériences qui mobilisent cette Compétence.",
+  }),
 });
+
+export const experiencesQuery = (corpus: Corpus) =>
+  z.object(experienceFilters(corpus));
 
 export const experienceIdParams = z.object({
   id: z.string().meta({
@@ -73,13 +75,14 @@ export const experienceIdParams = z.object({
   }),
 });
 
-export const experienceListSchema = collectionSchema(
-  "ExperienceList",
-  experienceSchema,
-  { lang: langParam, domain: domainParam, skill: skillFilterParam },
-);
+export const experienceListSchema = (corpus: Corpus) =>
+  collectionSchema(
+    "ExperienceList",
+    experienceSchema,
+    experienceFilters(corpus),
+  );
 
-export type ExperienceList = z.infer<typeof experienceListSchema>;
+export type ExperienceList = z.infer<ReturnType<typeof experienceListSchema>>;
 
 type Entry = Corpus["experiences"][number];
 

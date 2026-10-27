@@ -16,17 +16,18 @@ En bas à droite, **Gally**, l'Assistant, répond aux questions en langage natur
 
 ## Stack
 
-Next.js 16 (App Router, route handlers) · TypeScript strict · Zod (schéma du Corpus) · zod-to-openapi (spec OpenAPI 3.1 générée) · Tailwind CSS 4 · Shiki · Biome · Vitest · Playwright.
+Next.js 16 (App Router, route handlers) · TypeScript strict · SQLite (`node:sqlite`, le Corpus) · Zod (schéma du Corpus) · zod-to-openapi (spec OpenAPI 3.1 générée) · Tailwind CSS 4 · Shiki · Biome · Vitest · Playwright.
 
 ## Organisation
 
 | Dossier | Rôle |
 |---|---|
-| `src/corpus` | Le Corpus : les données du CV et leur schéma Zod, validés au build |
+| `src/corpus` | Le Corpus : son schéma Zod et sa base SQLite (`store.ts`, migrations), voir l'[ADR 0004](docs/adr/0004-backoffice-sqlite-et-server-actions.md) |
+| `scripts` | `seed.ts` : charge les fixtures dans une base vide |
 | `src/api` | Les ressources de chaque Route, la spec OpenAPI et la couche HTTP |
 | `src/app/api/v1` | Les route handlers de l'API |
 | `src/components` | L'interface (liste des Routes, Aperçu) |
-| `tests` | Tests Vitest au niveau HTTP et validation du Corpus |
+| `tests` | Tests Vitest au niveau HTTP et validation du Corpus ; `tests/fixtures/corpus` : le Corpus d'origine, qui sert de seed et de données de test |
 | `e2e` | Tests Playwright dans le navigateur |
 
 Le vocabulaire du projet est défini dans [`GLOSSARY.md`](GLOSSARY.md), les décisions d'architecture dans [`docs/adr`](docs/adr).
@@ -37,14 +38,19 @@ Prérequis : Node 24 et corepack (`corepack enable`).
 
 ```sh
 pnpm install
+cp .env.example .env   # puis compléter
+pnpm seed              # une fois : crée ./data/cv.db depuis les fixtures
 pnpm dev               # http://localhost:3000
 ```
+
+Le Corpus vit dans une base SQLite (`DATABASE_PATH`), lue au build et à chaque appel de l'API. `pnpm seed` refuse d'écraser une base qui contient déjà un Corpus : pour repartir des fixtures en local, supprimer `./data/` avant. Les tests n'utilisent jamais cette base : Vitest charge les fixtures dans une base en mémoire, Playwright dans `.e2e/cv.db`.
 
 Variables d'environnement (voir `.env.example`) :
 
 | Variable | Rôle |
 |---|---|
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Identifiant du site dans Umami Cloud. Sans valeur, aucune mesure d'audience n'est chargée. |
+| `DATABASE_PATH` | Chemin de la base SQLite du Corpus. Obligatoire, au build comme à l'exécution. En production, un chemin absolu hors du dossier du site (`/srv/customer/data/cv/cv.db`), renseigné dans le `.env.production` du serveur. |
 
 ## Lien partageable
 

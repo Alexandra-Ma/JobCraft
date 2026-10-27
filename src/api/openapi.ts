@@ -3,6 +3,7 @@ import {
   OpenApiGeneratorV31,
 } from "@asteasolutions/zod-to-openapi";
 import type { z } from "zod";
+import type { Corpus } from "@/corpus/schema";
 import { formats } from "./negotiation";
 import { problemMediaType, problemSchema } from "./problem";
 import { contentQuery } from "./query";
@@ -31,8 +32,6 @@ import {
 
 export const apiBasePath = "/api/v1";
 
-const registry = new OpenAPIRegistry();
-
 const problem = (description: string) => ({
   description,
   content: { [problemMediaType]: { schema: problemSchema } },
@@ -49,7 +48,7 @@ type Resource = {
 };
 
 /** Une Route de contenu : servie en JSON ou en YAML, avec ses erreurs possibles. */
-function registerResource(resource: Resource) {
+function registerResource(registry: OpenAPIRegistry, resource: Resource) {
   registry.registerPath({
     method: "get",
     path: resource.path,
@@ -78,142 +77,148 @@ function registerResource(resource: Resource) {
   });
 }
 
-registerResource({
-  path: "/profile",
-  operationId: "getProfile",
-  summary: "Identité et accroche",
-  description: "Le profil d'Alexandra.",
-  schema: profileSchema,
-  query: contentQuery,
-});
+/**
+ * La spec OpenAPI, construite à partir du Corpus courant : les filtres par Compétence
+ * listent les Compétences qui existent au moment de l'appel.
+ */
+export function buildOpenApiDocument(corpus: Corpus) {
+  const registry = new OpenAPIRegistry();
 
-registerResource({
-  path: "/experiences",
-  operationId: "listExperiences",
-  summary: "Parcours professionnel",
-  description: "Les Expériences, de la plus récente à la plus ancienne.",
-  schema: experienceListSchema,
-  query: experiencesQuery,
-});
+  registerResource(registry, {
+    path: "/profile",
+    operationId: "getProfile",
+    summary: "Identité et accroche",
+    description: "Le profil d'Alexandra.",
+    schema: profileSchema,
+    query: contentQuery,
+  });
 
-registerResource({
-  path: "/experiences/{id}",
-  operationId: "getExperience",
-  summary: "Une Expérience",
-  description: "L'Expérience demandée, avec ses voisines dans le parcours.",
-  schema: experienceDetailSchema,
-  query: contentQuery,
-  params: experienceIdParams,
-});
+  registerResource(registry, {
+    path: "/experiences",
+    operationId: "listExperiences",
+    summary: "Parcours professionnel",
+    description: "Les Expériences, de la plus récente à la plus ancienne.",
+    schema: experienceListSchema(corpus),
+    query: experiencesQuery(corpus),
+  });
 
-registerResource({
-  path: "/skills",
-  operationId: "listSkills",
-  summary: "Compétences par catégorie",
-  description: "Les Compétences, rangées par catégorie.",
-  schema: skillListSchema,
-  query: skillsQuery,
-});
+  registerResource(registry, {
+    path: "/experiences/{id}",
+    operationId: "getExperience",
+    summary: "Une Expérience",
+    description: "L'Expérience demandée, avec ses voisines dans le parcours.",
+    schema: experienceDetailSchema,
+    query: contentQuery,
+    params: experienceIdParams,
+  });
 
-registerResource({
-  path: "/skills/{id}",
-  operationId: "getSkill",
-  summary: "Une Compétence",
-  description:
-    "La Compétence demandée et les Expériences où elle a été mise en œuvre.",
-  schema: skillDetailSchema,
-  query: contentQuery,
-  params: skillIdParams,
-});
+  registerResource(registry, {
+    path: "/skills",
+    operationId: "listSkills",
+    summary: "Compétences par catégorie",
+    description: "Les Compétences, rangées par catégorie.",
+    schema: skillListSchema,
+    query: skillsQuery,
+  });
 
-registerResource({
-  path: "/education",
-  operationId: "listEducation",
-  summary: "Formation",
-  description: "Les diplômes, du plus récent au plus ancien.",
-  schema: educationListSchema,
-  query: contentQuery,
-});
+  registerResource(registry, {
+    path: "/skills/{id}",
+    operationId: "getSkill",
+    summary: "Une Compétence",
+    description:
+      "La Compétence demandée et les Expériences où elle a été mise en œuvre.",
+    schema: skillDetailSchema,
+    query: contentQuery,
+    params: skillIdParams,
+  });
 
-registerResource({
-  path: "/projects",
-  operationId: "listProjects",
-  summary: "Projets et études de cas",
-  description: "Les Projets, dans l'ordre choisi par Alexandra.",
-  schema: projectListSchema,
-  query: projectsQuery,
-});
+  registerResource(registry, {
+    path: "/education",
+    operationId: "listEducation",
+    summary: "Formation",
+    description: "Les diplômes, du plus récent au plus ancien.",
+    schema: educationListSchema,
+    query: contentQuery,
+  });
 
-registerResource({
-  path: "/projects/{id}",
-  operationId: "getProject",
-  summary: "Un Projet",
-  description: "L'étude de cas du Projet demandé.",
-  schema: projectDetailSchema,
-  query: contentQuery,
-  params: projectIdParams,
-});
+  registerResource(registry, {
+    path: "/projects",
+    operationId: "listProjects",
+    summary: "Projets et études de cas",
+    description: "Les Projets, dans l'ordre choisi par Alexandra.",
+    schema: projectListSchema(corpus),
+    query: projectsQuery(corpus),
+  });
 
-registerResource({
-  path: "/contact",
-  operationId: "getContact",
-  summary: "Me contacter",
-  description: "Adresse e-mail et liens.",
-  schema: contactSchema,
-  query: contactQuery,
-});
+  registerResource(registry, {
+    path: "/projects/{id}",
+    operationId: "getProject",
+    summary: "Un Projet",
+    description: "L'étude de cas du Projet demandé.",
+    schema: projectDetailSchema,
+    query: contentQuery,
+    params: projectIdParams,
+  });
 
-registerResource({
-  path: "/resume",
-  operationId: "getResume",
-  summary: "CV complet",
-  description:
-    "Profil, Expériences, Compétences, Formation, Projets et Contact, en une seule réponse.",
-  schema: resumeSchema,
-  query: contentQuery,
-});
+  registerResource(registry, {
+    path: "/contact",
+    operationId: "getContact",
+    summary: "Me contacter",
+    description: "Adresse e-mail et liens.",
+    schema: contactSchema,
+    query: contactQuery,
+  });
 
-registry.registerPath({
-  method: "get",
-  path: "/resume.json",
-  operationId: "getJsonResume",
-  summary: "CV au format JSON Resume",
-  description:
-    "Le CV au standard [JSON Resume](https://jsonresume.org/schema), toujours en JSON, quel que soit l'en-tête `Accept`.",
-  tags: ["Exports"],
-  request: { query: contentQuery },
-  responses: {
-    200: {
-      description: "Le CV au format JSON Resume.",
-      content: {
-        [formats.json]: {
-          schema: {
-            type: "object",
-            externalDocs: { url: "https://jsonresume.org/schema" },
+  registerResource(registry, {
+    path: "/resume",
+    operationId: "getResume",
+    summary: "CV complet",
+    description:
+      "Profil, Expériences, Compétences, Formation, Projets et Contact, en une seule réponse.",
+    schema: resumeSchema,
+    query: contentQuery,
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/resume.json",
+    operationId: "getJsonResume",
+    summary: "CV au format JSON Resume",
+    description:
+      "Le CV au standard [JSON Resume](https://jsonresume.org/schema), toujours en JSON, quel que soit l'en-tête `Accept`.",
+    tags: ["Exports"],
+    request: { query: contentQuery },
+    responses: {
+      200: {
+        description: "Le CV au format JSON Resume.",
+        content: {
+          [formats.json]: {
+            schema: {
+              type: "object",
+              externalDocs: { url: "https://jsonresume.org/schema" },
+            },
           },
         },
       },
+      400: problem("Un paramètre de requête est invalide."),
     },
-    400: problem("Un paramètre de requête est invalide."),
-  },
-});
+  });
 
-registry.registerPath({
-  method: "get",
-  path: "/openapi.json",
-  operationId: "getOpenApi",
-  summary: "Spécification OpenAPI 3.1",
-  description: "Toujours en JSON, quel que soit l'en-tête `Accept`.",
-  tags: ["Méta"],
-  responses: {
-    200: {
-      description: "Ce document.",
-      content: { [formats.json]: { schema: { type: "object" } } },
+  registry.registerPath({
+    method: "get",
+    path: "/openapi.json",
+    operationId: "getOpenApi",
+    summary: "Spécification OpenAPI 3.1",
+    description: "Toujours en JSON, quel que soit l'en-tête `Accept`.",
+    tags: ["Méta"],
+    responses: {
+      200: {
+        description: "Ce document.",
+        content: { [formats.json]: { schema: { type: "object" } } },
+      },
     },
-  },
-});
+  });
 
-export function buildOpenApiDocument() {
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: "3.1.0",
     info: {

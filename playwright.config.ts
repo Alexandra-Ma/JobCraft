@@ -15,7 +15,9 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `next build && next start --port ${port}`,
+    // Une base jetable, rechargée depuis les fixtures à chaque lancement.
+    command: `rm -rf .e2e && pnpm seed && next build && next start --port ${port}`,
+    env: { DATABASE_PATH: ".e2e/cv.db" },
     url: `http://localhost:${port}/api/v1/profile`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

@@ -1,5 +1,5 @@
-import type { CorpusInput } from "../schema";
-import { image } from "./helpers";
+import type { CorpusInput } from "../../../src/corpus/schema.ts";
+import { image } from "./helpers.ts";
 
 export const experiences: CorpusInput["experiences"] = [
   {

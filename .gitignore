@@ -49,6 +49,10 @@ next-env.d.ts
 # données personnelles brutes (contient le téléphone) : ne jamais publier
 cv_content.md
 
+# base SQLite locale (dev) et base jetable des tests e2e
+/data/
+/.e2e/
+
 # notes de travail locales
 /.scratch/
 
