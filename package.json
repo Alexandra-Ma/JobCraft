@@ -19,6 +19,7 @@
     "test:e2e:install": "playwright install --with-deps chromium",
     "eval:gally": "node eval/gally/run.mjs",
     "seed": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed.ts",
+    "images:import": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/import-images.ts",
     "admin:secrets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin-secrets.ts"
   },
   "dependencies": {

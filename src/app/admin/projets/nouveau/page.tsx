@@ -1,0 +1,29 @@
+import { saveEntry } from "@/admin/collection-actions";
+import { requireSession } from "@/admin/session";
+import { settingChoices } from "@/admin/setting-choices";
+import { skillChoices } from "@/admin/skill-choices";
+import { EntryHeader } from "@/components/admin/collection-list";
+import { ProjectForm } from "@/components/admin/project-form";
+import { corpusStore } from "@/corpus/store";
+
+export default async function NouveauProjet() {
+  await requireSession();
+  const { skills, experiences } = corpusStore().readComplete();
+
+  return (
+    <main className="space-y-8">
+      <EntryHeader
+        title="Nouveau Projet"
+        listPath="/admin/projets"
+        listTitle="Projets"
+      />
+      <ProjectForm
+        action={saveEntry.bind(null, "projects", null)}
+        initial={{ visibility: "public", status: "in-progress" }}
+        creating
+        skills={skillChoices(skills)}
+        experiences={settingChoices(experiences)}
+      />
+    </main>
+  );
+}

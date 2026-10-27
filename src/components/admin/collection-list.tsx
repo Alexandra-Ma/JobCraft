@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowUp, Plus } from "lucide-react";
 import Link from "next/link";
-import { moveSkill } from "@/admin/collection-actions";
+import { moveEntry } from "@/admin/collection-actions";
 import type { Visibility } from "@/corpus/schema";
 
 export type ListItem = {
@@ -17,23 +17,27 @@ export type ListGroup = { title?: string; items: ListItem[] };
 
 /**
  * La page d'une collection : ses éléments dans l'ordre du site, leur Visibilité, et de quoi
- * en ajouter. Seules les Compétences se réordonnent (dans leur catégorie) : les autres
- * collections sont triées par date sur le site.
+ * en ajouter. Seuls les Projets et les Compétences (dans leur catégorie) se réordonnent :
+ * les Expériences et les Formations sont triées par date sur le site.
  */
 export function CollectionList({
   title,
   basePath,
+  newPath = `${basePath}/nouvelle`,
   addLabel,
   groups,
   note,
-  reorderable = false,
+  reorderable,
 }: {
   title: string;
   basePath: string;
+  /** La page de création (« nouvelle » par défaut : Expérience, Compétence et Formation sont féminins). */
+  newPath?: string;
   addLabel: string;
   groups: ListGroup[];
   note?: string;
-  reorderable?: boolean;
+  /** La collection, si ses éléments se réordonnent sur le site. */
+  reorderable?: "skills" | "projects";
 }) {
   return (
     <main className="space-y-8">
@@ -47,7 +51,7 @@ export function CollectionList({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">{title}</h1>
         <Link
-          href={`${basePath}/nouvelle`}
+          href={newPath}
           className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 font-semibold text-white no-underline hover:bg-brand-hover"
         >
           <Plus aria-hidden="true" size={16} strokeWidth={2} />
@@ -79,7 +83,9 @@ export function CollectionList({
                 ) : null}
                 {reorderable ? (
                   <>
-                    <form action={moveSkill.bind(null, item.id, -1)}>
+                    <form
+                      action={moveEntry.bind(null, reorderable, item.id, -1)}
+                    >
                       <button
                         type="submit"
                         disabled={index === 0}
@@ -89,7 +95,9 @@ export function CollectionList({
                         <ArrowUp aria-hidden="true" size={18} />
                       </button>
                     </form>
-                    <form action={moveSkill.bind(null, item.id, 1)}>
+                    <form
+                      action={moveEntry.bind(null, reorderable, item.id, 1)}
+                    >
                       <button
                         type="submit"
                         disabled={index === group.items.length - 1}

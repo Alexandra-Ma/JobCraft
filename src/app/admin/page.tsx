@@ -2,13 +2,13 @@ import Link from "next/link";
 import { logout } from "@/admin/actions";
 import { requireSession } from "@/admin/session";
 
-/** Les pages d'édition du Corpus ; celles sans adresse arrivent avec les tickets suivants. */
-const sections: { label: string; href?: string }[] = [
+/** Les pages d'édition du Corpus. */
+const sections: { label: string; href: string }[] = [
   { label: "Profil et Contact", href: "/admin/profil-et-contact" },
   { label: "Expériences", href: "/admin/experiences" },
   { label: "Compétences", href: "/admin/competences" },
   { label: "Formation", href: "/admin/formation" },
-  { label: "Projets" },
+  { label: "Projets", href: "/admin/projets" },
 ];
 
 export default async function AdminHome() {
@@ -37,16 +37,9 @@ export default async function AdminHome() {
               key={label}
               className="flex min-h-11 items-center justify-between px-4 py-3"
             >
-              {href ? (
-                <Link href={href} className="font-medium text-brand">
-                  {label}
-                </Link>
-              ) : (
-                <>
-                  <span>{label}</span>
-                  <span className="text-sm text-muted">à venir</span>
-                </>
-              )}
+              <Link href={href} className="font-medium text-brand">
+                {label}
+              </Link>
             </li>
           ))}
         </ul>

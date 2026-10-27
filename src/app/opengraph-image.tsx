@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { extname } from "node:path";
 import { ImageResponse } from "next/og";
+import { imageFile, imageTypes } from "@/corpus/images";
 import { readPublicCorpus } from "@/corpus/store";
 
 // Read at build time, like the photo: a Profile change only shows after a rebuild.
@@ -11,8 +12,11 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 // Read once at build time: the share card is generated statically.
-const photo = await readFile(join(process.cwd(), "public", profile.photo.src));
-const photoSrc = `data:image/png;base64,${photo.toString("base64")}`;
+const photo = await readFile(imageFile(profile.photo.src));
+const photoType =
+  imageTypes[extname(profile.photo.src).slice(1).replace("jpeg", "jpg")] ??
+  "image/png";
+const photoSrc = `data:${photoType};base64,${photo.toString("base64")}`;
 
 /** The preview shown when the site is shared (LinkedIn, Slack, messaging apps…). */
 export default function OpengraphImage() {

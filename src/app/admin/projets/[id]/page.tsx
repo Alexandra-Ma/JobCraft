@@ -1,0 +1,40 @@
+import { notFound } from "next/navigation";
+import { deleteEntry, saveEntry } from "@/admin/collection-actions";
+import { requireSession } from "@/admin/session";
+import { settingChoices } from "@/admin/setting-choices";
+import { skillChoices } from "@/admin/skill-choices";
+import { EntryHeader } from "@/components/admin/collection-list";
+import { DeleteForm } from "@/components/admin/delete-form";
+import { ProjectForm } from "@/components/admin/project-form";
+import { corpusStore } from "@/corpus/store";
+
+export default async function ModifierProjet({
+  params,
+}: PageProps<"/admin/projets/[id]">) {
+  await requireSession();
+  const { id } = await params;
+  const { projects, skills, experiences } = corpusStore().readComplete();
+  const project = projects.find((entry) => entry.id === id);
+  if (!project) notFound();
+
+  return (
+    <main className="space-y-8">
+      <EntryHeader
+        title={project.title.fr}
+        listPath="/admin/projets"
+        listTitle="Projets"
+      />
+      <ProjectForm
+        action={saveEntry.bind(null, "projects", id)}
+        initial={project}
+        creating={false}
+        skills={skillChoices(skills)}
+        experiences={settingChoices(experiences)}
+      />
+      <DeleteForm
+        action={deleteEntry.bind(null, "projects", id)}
+        name="ce Projet"
+      />
+    </main>
+  );
+}

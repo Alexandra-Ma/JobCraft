@@ -22,6 +22,16 @@ const editable = {
     defaults: {},
     prepare: (values: Record<string, unknown>) => values,
   },
+  projects: {
+    listPath: "/admin/projets",
+    defaults: { skills: [], challenges: [], screenshots: [], links: [] },
+    // Cases à cocher : présentes seulement si cochées.
+    prepare: ({ draft, featured, ...values }: Record<string, unknown>) => ({
+      ...values,
+      ...(draft ? { draft: true } : {}),
+      ...(featured ? { featured: true } : {}),
+    }),
+  },
   education: {
     listPath: "/admin/formation",
     defaults: {},
@@ -112,13 +122,19 @@ export async function deleteEntry(
 }
 
 /**
- * Monte (`-1`) ou descend (`1`) une Compétence parmi celles de sa catégorie : c'est
- * l'ordre affiché sur le site. Les Expériences et les Formations, elles, y sont triées
- * par date : leur position ne change rien.
+ * Monte (`-1`) ou descend (`1`) un élément, dans l'ordre affiché sur le site : les Projets
+ * dans toute leur liste, les Compétences parmi celles de leur catégorie. Les Expériences et
+ * les Formations, elles, sont triées par date sur le site : leur position ne change rien.
  */
-export async function moveSkill(id: string, offset: -1 | 1) {
+export async function moveEntry(
+  collection: "skills" | "projects",
+  id: string,
+  offset: -1 | 1,
+) {
   await requireSession();
-  const entries = [...corpusStore().readComplete().skills];
+  const entries: { id: string; category?: string }[] = [
+    ...corpusStore().readComplete()[collection],
+  ];
   const from = entries.findIndex((entry) => entry.id === id);
   const moved = entries[from];
   if (!moved) return;
@@ -127,7 +143,7 @@ export async function moveSkill(id: string, offset: -1 | 1) {
   if (!entries[to]) return;
   entries.splice(from, 1);
   entries.splice(to, 0, moved);
-  corpusStore().saveCollection("skills", entries);
+  corpusStore().saveCollection(collection, entries);
   updateTag(corpusCacheTag);
   refresh();
 }
