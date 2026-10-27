@@ -63,7 +63,7 @@ répondent. Tout ce qu'il dit du parcours vient du Corpus, mot pour mot.
 _Avoid_: bot, chatbot, IA, agent
 
 **Gally**:
-La forme de l'Assistant : une chatte rousse en pixel art, en bas de l'écran. On en
+La forme de l'Assistant : une chatte rousse peinte, en bas de l'écran. On en
 parle au féminin.
 _Avoid_: mascotte, avatar
 
