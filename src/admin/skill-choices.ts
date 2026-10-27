@@ -1,7 +1,8 @@
-import type { SkillChoice } from "@/components/admin/experience-form";
 import type { Corpus } from "@/corpus/schema";
 
-/** Les Compétences qu'une Expérience peut citer, par ordre alphabétique ; les privées sont signalées. */
+export type SkillChoice = { id: string; label: string };
+
+/** Les Compétences qu'une Expérience ou un Projet peut citer, par ordre alphabétique ; les privées sont signalées. */
 export function skillChoices(skills: Corpus["skills"]): SkillChoice[] {
   return skills
     .map((skill) => ({

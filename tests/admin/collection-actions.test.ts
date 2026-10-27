@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteEntry, moveSkill, saveEntry } from "@/admin/collection-actions";
+import { deleteEntry, moveEntry, saveEntry } from "@/admin/collection-actions";
 import { initialFormState } from "@/admin/form";
 import { createSessionToken, sessionCookie } from "@/admin/session-token";
 import { corpusStore } from "@/corpus/store";
@@ -215,10 +215,70 @@ describe("Server Actions des collections", () => {
         .map((skill) => skill.id);
     const [first, second, ...rest] = frontend();
 
-    await moveSkill(second ?? "", -1);
+    await moveEntry("skills", second ?? "", -1);
 
     expect(frontend()).toEqual([second, first, ...rest]);
-    await moveSkill(second ?? "", -1);
+    await moveEntry("skills", second ?? "", -1);
     expect(frontend()).toEqual([second, first, ...rest]);
+  });
+
+  it("créent un Projet : cases à cocher, cadre libre et captures", async () => {
+    await expect(
+      saveEntry(
+        "projects",
+        null,
+        initialFormState,
+        form({
+          id: "atelier-react",
+          visibility: "public",
+          "title.fr": "Atelier React",
+          "tagline.fr": "Des bénévoles formés à React",
+          status: "delivered",
+          draft: "true",
+          "role.fr": "Formatrice",
+          "setting.label.fr": "Bénévolat",
+          "context.fr": "Une association",
+          "contribution.fr": "Trois ateliers",
+          "result.fr": "Douze bénévoles formés",
+          "skills.0": "react",
+          "screenshots.0.src": "/uploads/0123456789abcdef0123456789abcdef.png",
+          "screenshots.0.alt.fr": "L'atelier",
+        }),
+      ),
+    ).rejects.toThrow("redirect:/admin/projets");
+
+    expect(complete().projects.at(-1)).toMatchObject({
+      id: "atelier-react",
+      draft: true,
+      setting: { label: { fr: "Bénévolat" } },
+      screenshots: [{ alt: { fr: "L'atelier" } }],
+    });
+    expect(complete().projects.at(-1)).not.toHaveProperty("featured");
+  });
+
+  it("refusent un second Projet phare", async () => {
+    const featured = complete().projects.find((project) => project.featured);
+    const other = complete().projects.find((project) => !project.featured);
+    if (!featured || !other) throw new Error("fixtures sans Projet phare");
+
+    const state = await saveEntry(
+      "projects",
+      other.id,
+      initialFormState,
+      form({
+        visibility: other.visibility,
+        "title.fr": other.title.fr,
+        "tagline.fr": other.tagline.fr,
+        status: other.status,
+        featured: "true",
+        "role.fr": other.role.fr,
+        "setting.label.fr": "Bénévolat",
+        "context.fr": other.context.fr,
+        "contribution.fr": other.contribution.fr,
+        "result.fr": other.result.fr,
+      }),
+    );
+
+    expect(state.errors?.[""]).toBe("un seul Projet peut être mis en avant");
   });
 });

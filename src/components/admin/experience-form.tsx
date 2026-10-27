@@ -2,6 +2,7 @@
 
 import { type FieldErrors, valueAt } from "@/admin/form";
 import { domainLabels } from "@/admin/labels";
+import type { SkillChoice } from "@/admin/skill-choices";
 import { experienceDomains } from "@/corpus/schema";
 import { type EntryAction, EntryForm } from "./entry-form";
 import {
@@ -11,9 +12,9 @@ import {
   TextField,
   VisibilityField,
 } from "./fields";
+import { ImageField, imageValues } from "./image-field";
 import { Section, TextList, useSuggestedId } from "./rows";
-
-export type SkillChoice = { id: string; label: string };
+import { SkillChecklist } from "./skill-checklist";
 
 export function ExperienceForm({
   action,
@@ -63,7 +64,6 @@ function ExperienceFields({
   const list = (path: string) =>
     ((values as Record<string, unknown> | undefined)?.[path] as unknown[]) ??
     [];
-  const selected = list("skills") as string[];
 
   return (
     <>
@@ -131,17 +131,10 @@ function ExperienceFields({
             label: domainLabels[domain],
           }))}
         />
-        <TextField
-          name="employer.icon.src"
-          label="Icône de l'employeur (facultatif)"
-          hint="Chemin de l'image sous /public, par exemple /images/employers/elloha.png."
-          defaultValue={text("employer.icon.src")}
-          errors={errors}
-        />
-        <LocalizedField
-          name="employer.icon.alt"
-          label="Texte alternatif de l'icône"
-          values={localized("employer.icon.alt")}
+        <ImageField
+          name="employer.icon"
+          label="Icône de l'employeur"
+          values={imageValues(text, "employer.icon")}
           errors={errors}
           optional
         />
@@ -177,34 +170,11 @@ function ExperienceFields({
           privateField
         />
       </Section>
-      <fieldset className="space-y-3">
-        <legend className="font-semibold">Compétences mises en œuvre</legend>
-        {errors?.skills ? (
-          <p className="text-sm text-error">{errors.skills}</p>
-        ) : null}
-        <div className="grid gap-x-4 gap-y-1 sm:grid-cols-3">
-          {skills.map((skill, index) => {
-            const position = selected.indexOf(skill.id);
-            // L'ordre des Compétences déjà choisies est gardé ; les nouvelles suivent.
-            const slot = position >= 0 ? position : selected.length + index;
-            return (
-              <label
-                key={skill.id}
-                className="flex min-h-11 items-center gap-2"
-              >
-                <input
-                  type="checkbox"
-                  name={`skills.${slot}`}
-                  value={skill.id}
-                  defaultChecked={position >= 0}
-                  className="size-4"
-                />
-                {skill.label}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+      <SkillChecklist
+        skills={skills}
+        selected={list("skills") as string[]}
+        errors={errors}
+      />
     </>
   );
 }

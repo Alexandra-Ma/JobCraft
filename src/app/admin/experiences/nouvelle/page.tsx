@@ -1,9 +1,9 @@
 import { saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
+import { skillChoices } from "@/admin/skill-choices";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { ExperienceForm } from "@/components/admin/experience-form";
 import { corpusStore } from "@/corpus/store";
-import { skillChoices } from "../skill-choices";
 
 export default async function NouvelleExperience() {
   await requireSession();

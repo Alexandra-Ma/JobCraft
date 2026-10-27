@@ -5,6 +5,7 @@ import { type FormState, initialFormState, valueAt } from "@/admin/form";
 import { saveProfile } from "@/admin/profile-contact-actions";
 import type { Corpus } from "@/corpus/schema";
 import { FormFooter, LocalizedField, TextField } from "./fields";
+import { ImageField, imageValues } from "./image-field";
 
 export function ProfileForm({ initial }: { initial: Corpus["profile"] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
@@ -64,18 +65,10 @@ export function ProfileForm({ initial }: { initial: Corpus["profile"] }) {
           errors={state.errors}
           multiline
         />
-        <TextField
-          name="photo.src"
+        <ImageField
+          name="photo"
           label="Photo"
-          hint="Chemin de l'image sous /public, par exemple /images/profile/alex.png."
-          defaultValue={text("photo.src")}
-          errors={state.errors}
-          required
-        />
-        <LocalizedField
-          name="photo.alt"
-          label="Texte alternatif de la photo"
-          values={localized("photo.alt")}
+          values={imageValues(text, "photo")}
           errors={state.errors}
         />
       </div>

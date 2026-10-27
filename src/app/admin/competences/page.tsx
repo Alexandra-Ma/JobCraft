@@ -28,7 +28,7 @@ export default async function Competences() {
       addLabel="Ajouter une Compétence"
       note="Rangées par catégorie, dans l'ordre affiché sur le site."
       groups={groups}
-      reorderable
+      reorderable="skills"
     />
   );
 }

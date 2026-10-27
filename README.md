@@ -24,7 +24,7 @@ Next.js 16 (App Router, route handlers) · TypeScript strict · SQLite (`node:sq
 |---|---|
 | `src/corpus` | Le Corpus : son schéma Zod et sa base SQLite (`store.ts`, migrations), voir l'[ADR 0004](docs/adr/0004-backoffice-sqlite-et-server-actions.md) |
 | `src/admin` | Le Backoffice : mot de passe, session, Server Actions ; les pages sont sous `src/app/admin` |
-| `scripts` | `seed.ts` : charge les fixtures dans une base vide ; `admin-secrets.ts` : génère les secrets du Backoffice |
+| `scripts` | `seed.ts` : charge les fixtures dans une base vide ; `admin-secrets.ts` : génère les secrets du Backoffice ; `import-images.ts` (`pnpm images:import`) : copie dans les uploads les images d'une base encore servies depuis `public/images` |
 | `src/api` | Les ressources de chaque Route, la spec OpenAPI et la couche HTTP |
 | `src/app/api/v1` | Les route handlers de l'API |
 | `src/components` | L'interface (liste des Routes, Aperçu) |
@@ -40,7 +40,7 @@ Prérequis : Node 24 et corepack (`corepack enable`).
 ```sh
 pnpm install
 cp .env.example .env   # puis compléter
-pnpm seed              # une fois : crée ./data/cv.db depuis les fixtures
+pnpm seed              # une fois : crée ./data/cv.db depuis les fixtures, images comprises
 pnpm admin:secrets     # une fois : hash du mot de passe du Backoffice et secret de session
 pnpm dev               # http://localhost:3000
 ```
@@ -54,6 +54,7 @@ Variables d'environnement (voir `.env.example`) :
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Identifiant du site dans Umami Cloud. Sans valeur, aucune mesure d'audience n'est chargée. |
 | `DATABASE_PATH` | Chemin de la base SQLite du Corpus. Obligatoire, au build comme à l'exécution. En production, un chemin absolu hors du dossier du site (`/srv/customer/data/cv/cv.db`), renseigné dans le `.env.production` du serveur. |
 | `ADMIN_PASSWORD_HASH` | Hash scrypt du mot de passe du Backoffice (`/admin`), généré par `pnpm admin:secrets`. |
+| `UPLOADS_DIR` | Dossier des images téléversées depuis le Backoffice, servies sous `/uploads/`. Facultatif : par défaut `uploads/` à côté de la base. |
 | `SESSION_SECRET` | Secret de signature des sessions du Backoffice, généré par `pnpm admin:secrets`. Le changer déconnecte partout. |
 
 ## Lien partageable

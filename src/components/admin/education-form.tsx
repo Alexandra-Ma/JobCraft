@@ -3,6 +3,7 @@
 import { type FieldErrors, valueAt } from "@/admin/form";
 import { type EntryAction, EntryForm } from "./entry-form";
 import { IdField, LocalizedField, TextField, VisibilityField } from "./fields";
+import { ImageField, imageValues } from "./image-field";
 import { useSuggestedId } from "./rows";
 
 export function EducationForm({
@@ -77,17 +78,10 @@ function EducationFields({
           required
         />
       </div>
-      <TextField
-        name="school.logo.src"
-        label="Logo de l'école (facultatif)"
-        hint="Chemin de l'image sous /public, par exemple /images/schools/upvd.png."
-        defaultValue={text("school.logo.src")}
-        errors={errors}
-      />
-      <LocalizedField
-        name="school.logo.alt"
-        label="Texte alternatif du logo"
-        values={localized("school.logo.alt")}
+      <ImageField
+        name="school.logo"
+        label="Logo de l'école"
+        values={imageValues(text, "school.logo")}
         errors={errors}
         optional
       />
