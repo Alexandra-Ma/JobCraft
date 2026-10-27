@@ -1,8 +1,8 @@
 import { z } from "zod";
 import {
-  type Corpus,
   type ExperienceDomain,
   experienceDomains,
+  type PublicCorpus,
 } from "@/corpus/schema";
 import type { Outcome } from "../http";
 import { type Lang, localize } from "../lang";
@@ -56,7 +56,7 @@ export const domainParam = z
   .optional()
   .meta({ description: "Ne garder que les Expériences de ce domaine." });
 
-const experienceFilters = (corpus: Corpus) => ({
+const experienceFilters = (corpus: PublicCorpus) => ({
   lang: langParam,
   domain: domainParam,
   skill: skillIdParam(corpus).optional().meta({
@@ -65,7 +65,7 @@ const experienceFilters = (corpus: Corpus) => ({
   }),
 });
 
-export const experiencesQuery = (corpus: Corpus) =>
+export const experiencesQuery = (corpus: PublicCorpus) =>
   z.object(experienceFilters(corpus));
 
 export const experienceIdParams = z.object({
@@ -75,7 +75,7 @@ export const experienceIdParams = z.object({
   }),
 });
 
-export const experienceListSchema = (corpus: Corpus) =>
+export const experienceListSchema = (corpus: PublicCorpus) =>
   collectionSchema(
     "ExperienceList",
     experienceSchema,
@@ -84,9 +84,13 @@ export const experienceListSchema = (corpus: Corpus) =>
 
 export type ExperienceList = z.infer<ReturnType<typeof experienceListSchema>>;
 
-type Entry = Corpus["experiences"][number];
+type Entry = PublicCorpus["experiences"][number];
 
-function toExperience(corpus: Corpus, entry: Entry, lang: Lang): Experience {
+function toExperience(
+  corpus: PublicCorpus,
+  entry: Entry,
+  lang: Lang,
+): Experience {
   return {
     id: entry.id,
     title: localize(entry.title, lang),
@@ -118,7 +122,7 @@ const byMostRecent = (a: Entry, b: Entry) =>
 
 /** Les Expériences, de la plus récente à la plus ancienne. */
 export function listExperiences(
-  corpus: Corpus,
+  corpus: PublicCorpus,
   query: { lang: Lang; domain?: ExperienceDomain; skill?: string },
 ): ExperienceList {
   const data = corpus.experiences
@@ -130,7 +134,7 @@ export function listExperiences(
 }
 
 export function getExperience(
-  corpus: Corpus,
+  corpus: PublicCorpus,
   id: string,
   query: { lang: Lang },
 ): Outcome {

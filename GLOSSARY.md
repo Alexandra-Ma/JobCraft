@@ -13,7 +13,8 @@ _Avoid_: base de connaissances, contenu, données, CV
 
 **Visibilité**:
 Le caractère public ou privé d'un élément ou d'un champ du Corpus. Ce qui est privé sert
-à Alexandra (et à ses CV générés) mais n'est jamais exposé publiquement.
+à Alexandra (et à ses CV générés) mais n'est jamais exposé publiquement. À ne pas
+confondre avec un contenu provisoire, qui est publié mais signalé comme tel.
 _Avoid_: brouillon, caché, draft, masqué
 
 **Backoffice**:

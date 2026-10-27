@@ -3,7 +3,7 @@ import {
   OpenApiGeneratorV31,
 } from "@asteasolutions/zod-to-openapi";
 import type { z } from "zod";
-import type { Corpus } from "@/corpus/schema";
+import type { PublicCorpus } from "@/corpus/schema";
 import { formats } from "./negotiation";
 import { problemMediaType, problemSchema } from "./problem";
 import { contentQuery } from "./query";
@@ -81,7 +81,7 @@ function registerResource(registry: OpenAPIRegistry, resource: Resource) {
  * La spec OpenAPI, construite à partir du Corpus courant : les filtres par Compétence
  * listent les Compétences qui existent au moment de l'appel.
  */
-export function buildOpenApiDocument(corpus: Corpus) {
+export function buildOpenApiDocument(corpus: PublicCorpus) {
   const registry = new OpenAPIRegistry();
 
   registerResource(registry, {

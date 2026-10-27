@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Corpus } from "@/corpus/schema";
+import type { PublicCorpus } from "@/corpus/schema";
 import { siteOrigin } from "@/site";
 import type { Lang } from "../lang";
 import { contactSchema, getContact } from "./contact";
@@ -23,7 +23,7 @@ export const resumeSchema = z
 export type Resume = z.infer<typeof resumeSchema>;
 
 /** Le CV complet : les mêmes ressources que les autres Routes, réunies. */
-export function getResume(corpus: Corpus, query: { lang: Lang }): Resume {
+export function getResume(corpus: PublicCorpus, query: { lang: Lang }): Resume {
   return {
     profile: getProfile(corpus, query),
     experiences: listExperiences(corpus, query).data,
