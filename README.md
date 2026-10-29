@@ -62,6 +62,7 @@ Variables d'environnement (voir `.env.example`) :
 
 Sous `/admin`, après connexion. L'enregistrement est explicite : rien n'est publié pendant la frappe.
 
+- L'accueil (« Bonjour Alexandra », la date du jour) présente des cartes, comme la maquette A : l'état du Corpus, les sections du Corpus et, sur mobile, l'export. L'état du Corpus montre les Projets provisoires et les Compétences orphelines (citées par aucune Expérience ni aucun Projet ; les langues et les compétences métier n'en sont jamais), chacun avec un lien pour le corriger.
 - Dès la première modification d'un formulaire du Corpus, une barre en bas de l'écran compte les champs modifiés, propose « Annuler les modifications » (retour aux valeurs enregistrées) et « Enregistrer ».
 - Les champs bilingues s'affichent en français (par défaut), en anglais ou côte à côte (FR / EN / FR + EN en haut du formulaire) : un choix mémorisé sur l'appareil. Les champs masqués sont quand même enregistrés, et un champ en erreur s'affiche quelle que soit la vue. Les champs privés portent le badge « jamais publié ».
 - Les Compétences d'une Expérience ou d'un Projet se lient en les cherchant par leur nom (ou un synonyme), au clavier ou à la souris, et se retirent d'un clic ; elles sont rangées par catégorie. Un nom inconnu propose de créer la Compétence, avec sa catégorie : elle n'est créée qu'à l'enregistrement, dans la même écriture que l'élément (ou pas du tout s'il est refusé).

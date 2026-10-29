@@ -5,14 +5,17 @@ import type { Section } from "@/admin/sections";
 export function SectionList({
   sections,
   labelledBy,
+  flush = false,
 }: {
   sections: Section[];
   labelledBy?: string;
+  /** Inside a card, which draws the frame. */
+  flush?: boolean;
 }) {
   return (
     <ul
       aria-labelledby={labelledBy}
-      className="m-0 list-none divide-y divide-line-soft rounded-xl bg-surface p-0 shadow-[0_0_0_1px_var(--line)]"
+      className={`m-0 list-none divide-y divide-line-soft p-0 ${flush ? "" : "rounded-xl bg-surface shadow-[0_0_0_1px_var(--line)]"}`}
     >
       {sections.map(({ href, label, count }) => (
         <li key={href}>
