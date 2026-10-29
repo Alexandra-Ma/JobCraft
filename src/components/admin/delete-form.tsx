@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import type { DeleteState } from "@/admin/collection-actions";
 
@@ -35,8 +36,12 @@ export function DeleteForm({
           <>
             <span className="text-error">{state.error}</span>
             <ul className="list-disc pl-6">
-              {state.references?.map((reference) => (
-                <li key={reference}>{reference}</li>
+              {state.references?.map(({ label, href }) => (
+                <li key={href}>
+                  <Link href={href} className="text-accent">
+                    {label}
+                  </Link>
+                </li>
               ))}
             </ul>
           </>

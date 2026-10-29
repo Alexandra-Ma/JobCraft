@@ -17,7 +17,7 @@ export default async function ModifierFormation({
   if (!entry) notFound();
 
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       <EntryHeader
         title={entry.title.fr}
         listPath="/admin/formation"
@@ -32,6 +32,6 @@ export default async function ModifierFormation({
         action={deleteEntry.bind(null, "education", id)}
         name="cette Formation"
       />
-    </main>
+    </div>
   );
 }

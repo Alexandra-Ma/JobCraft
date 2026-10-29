@@ -7,7 +7,7 @@ export default async function NouvelleFormation() {
   await requireSession();
 
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       <EntryHeader
         title="Nouvelle Formation"
         listPath="/admin/formation"
@@ -18,6 +18,6 @@ export default async function NouvelleFormation() {
         initial={{ visibility: "public" }}
         creating
       />
-    </main>
+    </div>
   );
 }

@@ -18,7 +18,7 @@ export default async function ModifierProjet({
   if (!project) notFound();
 
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       <EntryHeader
         title={project.title.fr}
         listPath="/admin/projets"
@@ -35,6 +35,6 @@ export default async function ModifierProjet({
         action={deleteEntry.bind(null, "projects", id)}
         name="ce Projet"
       />
-    </main>
+    </div>
   );
 }

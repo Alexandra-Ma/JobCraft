@@ -17,7 +17,7 @@ export default async function ModifierExperience({
   if (!experience) notFound();
 
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       <EntryHeader
         title={experience.title.fr}
         listPath="/admin/experiences"
@@ -33,6 +33,6 @@ export default async function ModifierExperience({
         action={deleteEntry.bind(null, "experiences", id)}
         name="cette Expérience"
       />
-    </main>
+    </div>
   );
 }

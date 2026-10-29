@@ -10,7 +10,7 @@ export default async function NouvelleExperience() {
   const { skills } = corpusStore().readComplete();
 
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       <EntryHeader
         title="Nouvelle Expérience"
         listPath="/admin/experiences"
@@ -27,6 +27,6 @@ export default async function NouvelleExperience() {
         creating
         skills={skillChoices(skills)}
       />
-    </main>
+    </div>
   );
 }

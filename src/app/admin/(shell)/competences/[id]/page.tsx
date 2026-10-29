@@ -17,7 +17,7 @@ export default async function ModifierCompetence({
   if (!skill) notFound();
 
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       <EntryHeader
         title={skill.label.fr}
         listPath="/admin/competences"
@@ -32,6 +32,6 @@ export default async function ModifierCompetence({
         action={deleteEntry.bind(null, "skills", id)}
         name="cette Compétence"
       />
-    </main>
+    </div>
   );
 }
