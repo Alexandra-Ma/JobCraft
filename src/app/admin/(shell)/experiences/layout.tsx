@@ -28,6 +28,7 @@ export default async function ExperiencesLayout({
           addLabel="Ajouter une Expérience"
           note="Triées de la plus récente à la plus ancienne, comme sur le site."
           groups={[{ items }]}
+          filterable
         />
       }
     >

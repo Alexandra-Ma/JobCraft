@@ -3,6 +3,8 @@ import Link from "next/link";
 import { moveEntry } from "@/admin/collection-actions";
 import type { Visibility } from "@/corpus/schema";
 import { EntryLink } from "./entry-link";
+import { ItemGroups } from "./item-groups";
+import { ListFilter } from "./list-filter";
 import { ListHeading } from "./master-detail";
 
 export type ListItem = {
@@ -49,6 +51,7 @@ export function CollectionList({
   groups,
   note,
   reorderable,
+  filterable,
 }: {
   title: string;
   basePath: string;
@@ -59,9 +62,64 @@ export function CollectionList({
   note?: string;
   /** La collection, si ses éléments se réordonnent sur le site. */
   reorderable?: "skills" | "projects";
+  /** Adds a text filter and the badges as filter tags. */
+  filterable?: boolean;
 }) {
   const headingId = `${basePath.split("/").at(-1)}-liste`;
   const count = groups.reduce((total, group) => total + group.items.length, 0);
+  const renderItem = (item: ListItem, index: number, items: ListItem[]) => (
+    <li key={item.id} className="flex items-center gap-1">
+      <EntryLink href={`${basePath}/${item.id}`}>
+        <span className="flex items-baseline justify-between gap-2">
+          <strong className="font-semibold">{item.title}</strong>
+          {item.aside ? (
+            <span className="text-xs whitespace-nowrap text-muted">
+              {item.aside}
+            </span>
+          ) : null}
+        </span>
+        {item.detail ? (
+          <span className="block text-[13px] text-muted">{item.detail}</span>
+        ) : null}
+        {item.badges.length > 0 ? (
+          <span className="mt-1 flex flex-wrap gap-1">
+            {item.badges.map((badge) => (
+              <span
+                key={badge}
+                className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted"
+              >
+                {badge}
+              </span>
+            ))}
+          </span>
+        ) : null}
+      </EntryLink>
+      {reorderable ? (
+        <>
+          <form action={moveEntry.bind(null, reorderable, item.id, -1)}>
+            <button
+              type="submit"
+              disabled={index === 0}
+              aria-label={`Monter « ${item.title} »`}
+              className={iconButtonClass}
+            >
+              <ArrowUp aria-hidden="true" size={18} />
+            </button>
+          </form>
+          <form action={moveEntry.bind(null, reorderable, item.id, 1)}>
+            <button
+              type="submit"
+              disabled={index === items.length - 1}
+              aria-label={`Descendre « ${item.title} »`}
+              className={iconButtonClass}
+            >
+              <ArrowDown aria-hidden="true" size={18} />
+            </button>
+          </form>
+        </>
+      ) : null}
+    </li>
+  );
   return (
     <section aria-labelledby={headingId} className="space-y-4">
       <div className="space-y-1 lg:px-2">
@@ -80,76 +138,32 @@ export function CollectionList({
         </div>
         {note ? <p className="m-0 text-xs text-muted">{note}</p> : null}
       </div>
-      {groups.map((group) => (
-        <section key={group.title ?? "tout"} className="space-y-1">
-          {group.title ? (
-            <h3 className="px-2 pt-2 text-xs font-semibold tracking-wide text-muted uppercase">
-              {group.title}
-            </h3>
-          ) : null}
-          <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
-            {group.items.map((item, index) => (
-              <li key={item.id} className="flex items-center gap-1">
-                <EntryLink href={`${basePath}/${item.id}`}>
-                  <span className="flex items-baseline justify-between gap-2">
-                    <strong className="font-semibold">{item.title}</strong>
-                    {item.aside ? (
-                      <span className="text-xs whitespace-nowrap text-muted">
-                        {item.aside}
-                      </span>
-                    ) : null}
-                  </span>
-                  {item.detail ? (
-                    <span className="block text-[13px] text-muted">
-                      {item.detail}
-                    </span>
-                  ) : null}
-                  {item.badges.length > 0 ? (
-                    <span className="mt-1 flex flex-wrap gap-1">
-                      {item.badges.map((badge) => (
-                        <span
-                          key={badge}
-                          className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted"
-                        >
-                          {badge}
-                        </span>
-                      ))}
-                    </span>
-                  ) : null}
-                </EntryLink>
-                {reorderable ? (
-                  <>
-                    <form
-                      action={moveEntry.bind(null, reorderable, item.id, -1)}
-                    >
-                      <button
-                        type="submit"
-                        disabled={index === 0}
-                        aria-label={`Monter « ${item.title} »`}
-                        className={iconButtonClass}
-                      >
-                        <ArrowUp aria-hidden="true" size={18} />
-                      </button>
-                    </form>
-                    <form
-                      action={moveEntry.bind(null, reorderable, item.id, 1)}
-                    >
-                      <button
-                        type="submit"
-                        disabled={index === group.items.length - 1}
-                        aria-label={`Descendre « ${item.title} »`}
-                        className={iconButtonClass}
-                      >
-                        <ArrowDown aria-hidden="true" size={18} />
-                      </button>
-                    </form>
-                  </>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
+      {filterable ? (
+        <ListFilter
+          label={`Filtrer : ${title}`}
+          groups={groups.map((group) => ({
+            title: group.title,
+            items: group.items.map((item, index, items) => ({
+              id: item.id,
+              text: [item.title, item.aside, item.detail, ...item.badges].join(
+                " ",
+              ),
+              tags: item.badges,
+              element: renderItem(item, index, items),
+            })),
+          }))}
+        />
+      ) : (
+        <ItemGroups
+          groups={groups.map((group) => ({
+            title: group.title,
+            items: group.items.map((item, index, items) => ({
+              id: item.id,
+              element: renderItem(item, index, items),
+            })),
+          }))}
+        />
+      )}
     </section>
   );
 }

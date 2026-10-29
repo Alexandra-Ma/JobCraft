@@ -57,6 +57,37 @@ test("on a 320 px phone, the list, then the element alone", async ({
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("the Experiences list filters by text and by badge", async ({ page }) => {
+  await logIn(page);
+  await page.goto("/admin/experiences");
+  const cards = list(page).getByRole("listitem");
+  await expect(cards.first()).toBeVisible();
+  const total = await cards.count();
+
+  const tag = page
+    .getByRole("group", { name: "Filtrer par badge" })
+    .getByRole("button", { name: /^Immobilier/ });
+  await tag.click();
+  await expect(tag).toHaveAttribute("aria-pressed", "true");
+  await expect(cards).not.toHaveCount(total);
+  for (const card of await cards.all()) {
+    await expect(card).toContainText("Immobilier");
+  }
+
+  // Accents and case do not matter; each word must appear on the card.
+  const search = page.getByRole("searchbox", { name: "Filtrer : Expériences" });
+  await search.fill("COPROPRIETE");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("copropriété");
+
+  await search.fill("introuvable");
+  await expect(page.getByText("Aucun résultat.")).toBeVisible();
+
+  await search.fill("");
+  await page.getByRole("button", { name: /^Tout/ }).click();
+  await expect(cards).toHaveCount(total);
+});
+
 test("the Projects list shows the provisional and featured badges", async ({
   page,
 }) => {
