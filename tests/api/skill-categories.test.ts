@@ -18,11 +18,41 @@ describe("GET /api/v1/skill-categories", () => {
     assertConformsToSpec("/skill-categories", 200, "application/json", body);
     expect(body.meta).toEqual({ lang: "fr", count: 5 });
     expect(body.data).toEqual([
-      { id: "frontend", label: "Frontend", symbol: "</>", nature: "skills" },
-      { id: "backend", label: "Backend", symbol: "{ }", nature: "skills" },
-      { id: "tooling", label: "Outillage", symbol: ">_", nature: "skills" },
-      { id: "language", label: "Langues", symbol: "Aa", nature: "languages" },
-      { id: "business", label: "Métier", symbol: "§", nature: "business" },
+      {
+        id: "frontend",
+        label: "Frontend",
+        symbol: "</>",
+        nature: "skills",
+        aliases: ["front", "front end"],
+      },
+      {
+        id: "backend",
+        label: "Backend",
+        symbol: "{ }",
+        nature: "skills",
+        aliases: ["back", "back end"],
+      },
+      {
+        id: "tooling",
+        label: "Outillage",
+        symbol: ">_",
+        nature: "skills",
+        aliases: ["outils", "tools"],
+      },
+      {
+        id: "language",
+        label: "Langues",
+        symbol: "Aa",
+        nature: "languages",
+        aliases: [],
+      },
+      {
+        id: "business",
+        label: "Métier",
+        symbol: "§",
+        nature: "business",
+        aliases: ["métiers"],
+      },
     ]);
   });
 

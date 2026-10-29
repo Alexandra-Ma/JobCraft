@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { listSkills as listSkillsOf } from "@/api/resources/skills";
 import { GET as getSkill } from "@/app/api/v1/skills/[id]/route";
 import { GET as listSkills } from "@/app/api/v1/skills/route";
+import { corpusStore } from "@/corpus/store";
 import { assertConformsToSpec } from "./conformance";
 import { apiRequest, routeContext } from "./request";
 
@@ -162,5 +164,48 @@ describe("GET /api/v1/skills/{id}", () => {
       instance: "/api/v1/skills/cobol",
     });
     expect(problem.available).toContain("react");
+  });
+});
+
+describe("Catégories de Compétences dans /skills", () => {
+  it("donne les Catégories des Compétences listées, pour titrer les groupes", async () => {
+    const body = await listSkills(
+      apiRequest("/skills?category=language"),
+    ).json();
+
+    expect(body.categories).toEqual([
+      {
+        id: "language",
+        label: "Langues",
+        symbol: "Aa",
+        nature: "languages",
+        aliases: [],
+      },
+    ]);
+  });
+
+  it("donne le libellé de sa Catégorie avec une Compétence", async () => {
+    const response = await getSkill(
+      apiRequest("/skills/react?lang=en"),
+      routeContext({ id: "react" }),
+    );
+    const body = await response.json();
+
+    expect(body.categoryLabel).toBe("Frontend");
+  });
+
+  it("ne publie le niveau que pour une Catégorie de nature langues", () => {
+    const corpus = corpusStore().readPublic();
+    const withLevel = {
+      ...corpus,
+      skills: corpus.skills.map((skill) =>
+        skill.id === "react" ? { ...skill, level: "C1" } : skill,
+      ),
+    };
+
+    const { data } = listSkillsOf(withLevel, { lang: "fr" });
+
+    expect(data.find((skill) => skill.id === "react")?.level).toBeUndefined();
+    expect(data.find((skill) => skill.id === "english")?.level).toBe("B2");
   });
 });

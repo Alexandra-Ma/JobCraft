@@ -6,6 +6,7 @@ import { GET as listSkills } from "@/app/api/v1/skills/route";
 import { factsToHighlight } from "@/assistant/highlight";
 import { buildLexicon, findEntities, type Lexicon } from "@/assistant/lexicon";
 import { detectLang, routeQuestion } from "@/assistant/router";
+import { answerFor } from "@/assistant/texts";
 import { apiRequest, routeContext } from "../api/request";
 
 /** Le Lexique, construit comme dans le navigateur : à partir des réponses de l'API. */
@@ -146,5 +147,35 @@ describe("Faits surlignés", () => {
       factsToHighlight(view, {}, "Qu'as-tu fait personnellement ?"),
     ).toEqual(["ce-site/role", "ce-site/contribution"]);
     expect(factsToHighlight(view, {}, "Le projet ce site")).toEqual([]);
+  });
+});
+
+describe("Catégories de Compétences", () => {
+  it("reconnaît une Catégorie nouvelle par son libellé ou ses synonymes, et la nomme", async () => {
+    const json = (response: Response) => response.json();
+    const skills = await json(listSkills(apiRequest("/skills")));
+    const design = {
+      id: "design",
+      label: "Design",
+      nature: "skills",
+      aliases: ["ux"],
+    };
+    const withDesign = buildLexicon({
+      skills: { ...skills, categories: [...skills.categories, design] },
+      skillsEn: await json(listSkills(apiRequest("/skills?lang=en"))),
+      experiences: await json(listExperiences(apiRequest("/experiences"))),
+      projects: await json(listProjects(apiRequest("/projects"))),
+    });
+
+    for (const question of ["Tes compétences design", "Tes compétences UX"]) {
+      const { view, entities, lang } = routeQuestion(question, withDesign);
+      expect(view).toEqual({
+        route: "/skills",
+        values: { category: "design" },
+      });
+      expect(view && answerFor(view, entities, lang)).toBe(
+        "Voici ses Compétences « Design ».",
+      );
+    }
   });
 });

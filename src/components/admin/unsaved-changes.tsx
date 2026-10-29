@@ -27,14 +27,51 @@ const unsavedChanges = () =>
 
 /** A form's fields, by name; several values of one name (checkboxes) are joined. */
 function snapshot(form: HTMLFormElement): Map<string, string> {
+  return joined(new FormData(form));
+}
+
+function joined(entries: Iterable<[string, FormDataEntryValue]>) {
   const fields = new Map<string, string[]>();
-  for (const [name, value] of new FormData(form)) {
+  for (const [name, value] of entries) {
     if (name.startsWith("$") || typeof value !== "string") continue;
     fields.set(name, [...(fields.get(name) ?? []), value]);
   }
   return new Map(
     [...fields].map(([name, values]) => [name, values.join("\u0000")]),
   );
+}
+
+/**
+ * The form as the server rendered it: the initial values of its fields, not their
+ * current ones. Something typed before the page is ready still counts as a change.
+ */
+function initialSnapshot(form: HTMLFormElement): Map<string, string> {
+  const entries: [string, string][] = [];
+  for (const field of form.elements) {
+    if (field instanceof HTMLInputElement) {
+      if (!field.name || field.disabled) continue;
+      if (field.type === "checkbox" || field.type === "radio") {
+        if (field.defaultChecked) entries.push([field.name, field.value]);
+      } else if (
+        !["file", "submit", "button", "reset", "image"].includes(field.type)
+      ) {
+        entries.push([field.name, field.defaultValue]);
+      }
+    } else if (field instanceof HTMLTextAreaElement) {
+      if (field.name && !field.disabled) {
+        entries.push([field.name, field.defaultValue]);
+      }
+    } else if (field instanceof HTMLSelectElement) {
+      if (!field.name || field.disabled) continue;
+      const options = [...field.options];
+      const chosen = options.filter((option) => option.defaultSelected);
+      // Without a selected option, a single choice list shows its first one.
+      const initial =
+        chosen.length > 0 || field.multiple ? chosen : options.slice(0, 1);
+      for (const option of initial) entries.push([field.name, option.value]);
+    }
+  }
+  return joined(entries);
 }
 
 function changedFields(
@@ -80,7 +117,7 @@ export function useUnsavedChanges(
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new baseline after each save.
   useEffect(() => {
-    if (form.current) setBaseline(snapshot(form.current));
+    if (form.current) setBaseline(initialSnapshot(form.current));
   }, [form, baselineKey]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: recount once the fields are remounted.

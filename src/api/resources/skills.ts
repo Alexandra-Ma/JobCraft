@@ -3,7 +3,8 @@ import type { PublicCorpus } from "@/corpus/schema";
 import type { Outcome } from "../http";
 import { type Lang, localize } from "../lang";
 import { notFound } from "../problem";
-import { collectionSchema, langParam } from "../query";
+import { langParam } from "../query";
+import { skillCategorySchema, toSkillCategory } from "./skill-categories";
 
 export const skillSchema = z
   .object({
@@ -21,6 +22,9 @@ export type Skill = z.infer<typeof skillSchema>;
 
 export const skillDetailSchema = skillSchema
   .extend({
+    categoryLabel: z
+      .string()
+      .meta({ description: "Le libellé de sa Catégorie de Compétences." }),
     experiences: z
       .array(
         z.object({ id: z.string(), title: z.string(), employer: z.string() }),
@@ -70,19 +74,38 @@ export const skillIdParams = z.object({
 });
 
 export const skillListSchema = (corpus: PublicCorpus) =>
-  collectionSchema("SkillList", skillSchema, {
-    lang: langParam,
-    category: skillCategoryParam(corpus),
-  });
+  z
+    .object({
+      meta: z.object({
+        lang: langParam,
+        category: skillCategoryParam(corpus),
+        count: z.number().int(),
+      }),
+      data: z.array(skillSchema),
+      categories: z.array(skillCategorySchema).meta({
+        description:
+          "Les Catégories des Compétences listées, dans l'ordre : de quoi titrer chaque groupe.",
+      }),
+    })
+    .meta({ id: "SkillList" });
 
 export type SkillList = z.infer<ReturnType<typeof skillListSchema>>;
 
-function toSkill(entry: PublicCorpus["skills"][number], lang: Lang): Skill {
+function toSkill(
+  corpus: PublicCorpus,
+  entry: PublicCorpus["skills"][number],
+  lang: Lang,
+): Skill {
+  // A level is a CEFR level: published for languages only (ADR 0007).
+  const languages = corpus.skillCategories.some(
+    (category) =>
+      category.id === entry.category && category.nature === "languages",
+  );
   return {
     id: entry.id,
     label: localize(entry.label, lang),
     category: entry.category,
-    ...(entry.level ? { level: entry.level } : {}),
+    ...(entry.level && languages ? { level: entry.level } : {}),
   };
 }
 
@@ -91,16 +114,20 @@ export function listSkills(
   corpus: PublicCorpus,
   query: { lang: Lang; category?: string },
 ): SkillList {
-  const data = corpus.skillCategories
-    .filter(({ id }) => !query.category || id === query.category)
-    .flatMap(({ id }) =>
-      corpus.skills
-        .filter((entry) => entry.category === id)
-        .map((entry) => toSkill(entry, query.lang)),
-    );
+  const categories = corpus.skillCategories.filter(
+    ({ id }) => !query.category || id === query.category,
+  );
+  const data = categories.flatMap(({ id }) =>
+    corpus.skills
+      .filter((entry) => entry.category === id)
+      .map((entry) => toSkill(corpus, entry, query.lang)),
+  );
   return {
     meta: { ...query, count: data.length },
     data,
+    categories: categories.map((category) =>
+      toSkillCategory(category, query.lang),
+    ),
   };
 }
 
@@ -117,8 +144,14 @@ export function getSkill(
       { available: corpus.skills.map((skill) => skill.id) },
     );
   }
+  const category = corpus.skillCategories.find(
+    ({ id: categoryId }) => categoryId === entry.category,
+  );
   const body: SkillDetail = {
-    ...toSkill(entry, query.lang),
+    ...toSkill(corpus, entry, query.lang),
+    categoryLabel: category
+      ? localize(category.label, query.lang)
+      : entry.category,
     experiences: corpus.experiences
       .filter((experience) => experience.skills.includes(id))
       .toSorted((a, b) => b.period.start.localeCompare(a.period.start))

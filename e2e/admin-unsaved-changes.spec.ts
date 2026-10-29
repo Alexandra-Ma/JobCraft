@@ -264,3 +264,41 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(results.violations).toEqual([]);
   });
 }
+
+test("no form shows a change right after loading", async ({ page }) => {
+  await logIn(page);
+  for (const path of [
+    "/admin/profil-et-contact",
+    "/admin/experiences/elloha",
+    "/admin/competences/react",
+    "/admin/competences/categories/language",
+    "/admin/formation/titre-pro-developpeur-web",
+    "/admin/projets/ce-site",
+    "/admin/projets/nouveau",
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("button", { name: "Enregistrer" }),
+    ).toBeVisible();
+    // Let the counter look at the form once the page is ready.
+    await page.waitForLoadState("networkidle");
+    await expect(
+      page.locator("form").getByText(/non enregistrée/),
+      path,
+    ).toHaveCount(0);
+  }
+});
+
+test("a field typed into as soon as the page shows still counts", async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto("/admin/competences/react");
+  // No wait for the page to be ready: the reference is what the server rendered.
+  await skillForm(page)
+    .getByRole("group", { name: "Libellé" })
+    .getByLabel("Français")
+    .fill("React (e2e)");
+
+  await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
+});

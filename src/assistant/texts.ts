@@ -175,23 +175,6 @@ const statuses: Record<Lang, Record<string, string>> = {
   en: { live: "live", "in-progress": "in progress", delivered: "delivered" },
 };
 
-const categories: Record<Lang, Record<string, string>> = {
-  fr: {
-    frontend: "frontend",
-    backend: "backend",
-    tooling: "d'outillage",
-    language: "en langues",
-    business: "métier",
-  },
-  en: {
-    frontend: "frontend",
-    backend: "backend",
-    tooling: "tooling",
-    language: "language",
-    business: "business",
-  },
-};
-
 /** La phrase fixe qui accompagne une navigation de Gally. */
 export function answerFor(
   view: AssistantView,
@@ -243,8 +226,8 @@ export function answerFor(
     case "/skills":
       if (category) {
         return fr
-          ? `Voici ses Compétences ${categories.fr[category]}.`
-          : `Here are her ${categories.en[category]} skills.`;
+          ? `Voici ses Compétences « ${label("category")} ».`
+          : `Here are her “${label("category")}” skills.`;
       }
       return fr ? "Voici ses Compétences." : "Here are her skills.";
     case "/education":

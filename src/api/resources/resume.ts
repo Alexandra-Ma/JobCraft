@@ -7,6 +7,7 @@ import { educationSchema, listEducation } from "./education";
 import { experienceSchema, listExperiences } from "./experiences";
 import { getProfile, profileSchema } from "./profile";
 import { listProjects, projectSchema } from "./projects";
+import { skillCategorySchema } from "./skill-categories";
 import { listSkills, skillSchema } from "./skills";
 
 export const resumeSchema = z
@@ -14,6 +15,9 @@ export const resumeSchema = z
     profile: profileSchema,
     experiences: z.array(experienceSchema),
     skills: z.array(skillSchema),
+    skillCategories: z.array(skillCategorySchema).meta({
+      description: "Les Catégories des Compétences, dans l'ordre.",
+    }),
     education: z.array(educationSchema),
     projects: z.array(projectSchema),
     contact: contactSchema,
@@ -24,10 +28,12 @@ export type Resume = z.infer<typeof resumeSchema>;
 
 /** Le CV complet : les mêmes ressources que les autres Routes, réunies. */
 export function getResume(corpus: PublicCorpus, query: { lang: Lang }): Resume {
+  const skills = listSkills(corpus, query);
   return {
     profile: getProfile(corpus, query),
     experiences: listExperiences(corpus, query).data,
-    skills: listSkills(corpus, query).data,
+    skills: skills.data,
+    skillCategories: skills.categories,
     education: listEducation(corpus, query).data,
     projects: listProjects(corpus, query).data,
     contact: getContact(corpus),
@@ -81,23 +87,22 @@ export function toJsonResume(resume: Resume) {
       area: entry.title,
       endDate: String(entry.year),
     })),
-    skills: (
-      [
-        ["frontend", "Frontend"],
-        ["backend", "Backend"],
-        ["tooling", "Outillage et méthodes"],
-        ["business", "Métier"],
-      ] as const
-    ).map(([category, name]) => ({
-      name,
-      keywords: byCategory(category).map((skill) => skill.label),
-    })),
-    languages: byCategory("language").map((skill) => ({
-      language: skill.label,
-      fluency: skill.level
-        ? `${skill.level} (${cecrlFluency[skill.level] ?? skill.level})`
-        : "",
-    })),
+    // One group per category of know-how or business; languages go apart (ADR 0007).
+    skills: resume.skillCategories
+      .filter((category) => category.nature !== "languages")
+      .map((category) => ({
+        name: category.label,
+        keywords: byCategory(category.id).map((skill) => skill.label),
+      })),
+    languages: resume.skillCategories
+      .filter((category) => category.nature === "languages")
+      .flatMap((category) => byCategory(category.id))
+      .map((skill) => ({
+        language: skill.label,
+        fluency: skill.level
+          ? `${skill.level} (${cecrlFluency[skill.level] ?? skill.level})`
+          : "",
+      })),
     projects: resume.projects.map((project) => ({
       name: project.title,
       description: project.tagline,

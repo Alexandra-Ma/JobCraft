@@ -3,23 +3,6 @@ import type { Skill, SkillDetail, SkillList } from "@/api/resources/skills";
 import { Fait } from "./fait";
 import { SkillBadge } from "./skill-icons";
 
-export const categoryLabels: Record<Lang, Record<Skill["category"], string>> = {
-  fr: {
-    frontend: "Frontend",
-    backend: "Backend",
-    tooling: "Outillage",
-    language: "Langues",
-    business: "Métier",
-  },
-  en: {
-    frontend: "Frontend",
-    backend: "Backend",
-    tooling: "Tooling",
-    language: "Languages",
-    business: "Business",
-  },
-};
-
 const texts = {
   fr: {
     title: "Compétences",
@@ -40,14 +23,6 @@ const texts = {
     project: "Project",
   },
 } as const;
-
-const categoryGlyphs: Record<Skill["category"], string> = {
-  frontend: "</>",
-  backend: "{ }",
-  tooling: ">_",
-  language: "Aa",
-  business: "§",
-};
 
 function SkillChip({
   skill,
@@ -84,11 +59,13 @@ export function SkillsView({
   onOpen: (id: string) => void;
   lang: Lang;
 }) {
-  const groups = Object.entries(categoryLabels[lang])
-    .map(([category, label]) => ({
-      category,
-      label,
-      skills: list.data.filter((skill) => skill.category === category),
+  // The categories come with the list, in the order of the site.
+  const groups = list.categories
+    .map((category) => ({
+      category: category.id,
+      label: category.label,
+      symbol: category.symbol ?? "•",
+      skills: list.data.filter((skill) => skill.category === category.id),
     }))
     .filter((group) => group.skills.length > 0);
 
@@ -114,7 +91,7 @@ export function SkillsView({
                   index === 0 ? "bg-brand text-white" : "bg-ink text-page"
                 }`}
               >
-                {categoryGlyphs[group.category as Skill["category"]]}
+                {group.symbol}
               </span>
               <h2
                 id={`skills-${group.category}`}
@@ -162,7 +139,7 @@ export function SkillView({
         <SkillBadge id={skill.id} label={skill.label} size={64} />
         <div>
           <p className="m-0 text-sm font-medium text-accent">
-            {categoryLabels[lang][skill.category]}
+            {skill.categoryLabel}
           </p>
           <h1 className="m-0 mt-1 text-4xl leading-tight font-bold tracking-[-0.03em]">
             {skill.label}
