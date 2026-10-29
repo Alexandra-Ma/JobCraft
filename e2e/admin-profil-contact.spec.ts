@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { logIn } from "./admin-login";
+import { logIn, openSection } from "./admin-login";
 import { expect, type Page, test } from "./fixtures";
 
 // La base des tests est partagée : chaque test remet ce qu'il a changé, et les valeurs
@@ -7,7 +7,7 @@ import { expect, type Page, test } from "./fixtures";
 
 async function openForms(page: Page) {
   await logIn(page);
-  await page.getByRole("link", { name: "Profil et Contact" }).click();
+  await openSection(page, "Profil et Contact");
   await expect(
     page.getByRole("heading", { level: 1, name: "Profil et Contact" }),
   ).toBeVisible();

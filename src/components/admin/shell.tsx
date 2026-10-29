@@ -1,0 +1,221 @@
+"use client";
+
+import {
+  BookOpen,
+  Briefcase,
+  Download,
+  FolderKanban,
+  GraduationCap,
+  House,
+  LogOut,
+  type LucideIcon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { logout } from "@/admin/actions";
+import { corpusPath, type Section } from "@/admin/sections";
+import { ThemeToggle } from "@/components/theme-toggle";
+
+const homePath = "/admin";
+const collapsedKey = "cv-admin-sidebar-collapsed";
+
+const icons: Record<string, LucideIcon> = {
+  "/admin/profil-et-contact": UserRound,
+  "/admin/experiences": Briefcase,
+  "/admin/competences": Sparkles,
+  "/admin/formation": GraduationCap,
+  "/admin/projets": FolderKanban,
+};
+
+const isWithin = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(`${href}/`);
+
+const itemClass =
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-ink no-underline hover:bg-accent-soft hover:text-accent aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent";
+
+/** One link of the sidebar; its label stays readable by screen readers when collapsed. */
+function SidebarLink({
+  href,
+  label,
+  count,
+  icon: Icon,
+  collapsed,
+  current,
+}: Section & { icon: LucideIcon; collapsed: boolean; current: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={current ? "page" : undefined}
+      title={collapsed ? label : undefined}
+      className={itemClass}
+    >
+      <Icon
+        aria-hidden="true"
+        size={18}
+        strokeWidth={1.8}
+        className="shrink-0"
+      />
+      <span className={collapsed ? "sr-only" : "flex-1"}>{label}</span>
+      {count === undefined ? null : (
+        <span
+          className={collapsed ? "sr-only" : "text-xs tabular-nums text-muted"}
+        >
+          {count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** The permanent navigation of the Backoffice on large screens, collapsible to an icon rail. */
+export function AdminSidebar({ sections }: { sections: Section[] }) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(collapsedKey) === "true");
+    } catch {}
+  }, []);
+
+  const toggle = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem(collapsedKey, String(next));
+    } catch {}
+  };
+
+  return (
+    <aside
+      className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-4 border-r border-line bg-surface p-3 text-sm md:flex ${collapsed ? "w-[4.25rem]" : "w-60"}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        {collapsed ? null : (
+          <span className="px-3 font-semibold text-ink">Backoffice</span>
+        )}
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={
+            collapsed ? "Déplier la navigation" : "Replier la navigation"
+          }
+          aria-expanded={!collapsed}
+          className="inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-accent"
+        >
+          {collapsed ? (
+            <PanelLeftOpen aria-hidden="true" size={18} />
+          ) : (
+            <PanelLeftClose aria-hidden="true" size={18} />
+          )}
+        </button>
+      </div>
+      <nav
+        aria-label="Navigation du Backoffice"
+        className="flex flex-1 flex-col gap-1 overflow-y-auto"
+      >
+        <SidebarLink
+          href={homePath}
+          label="Accueil"
+          icon={House}
+          collapsed={collapsed}
+          current={pathname === homePath}
+        />
+        <p
+          className={
+            collapsed
+              ? "sr-only"
+              : "mt-4 mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-muted"
+          }
+        >
+          Corpus
+        </p>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {sections.map((section) => (
+            <li key={section.href}>
+              <SidebarLink
+                {...section}
+                icon={icons[section.href] ?? BookOpen}
+                collapsed={collapsed}
+                current={isWithin(pathname, section.href)}
+              />
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="flex flex-col gap-1 border-t border-line-soft pt-3">
+        {/* A plain link: the route answers with a file, not a page. */}
+        <a
+          href="/admin/export"
+          download
+          title={collapsed ? "Exporter (JSON)" : undefined}
+          className={itemClass}
+        >
+          <Download
+            aria-hidden="true"
+            size={18}
+            strokeWidth={1.8}
+            className="shrink-0"
+          />
+          <span className={collapsed ? "sr-only" : ""}>Exporter (JSON)</span>
+        </a>
+        <form action={logout}>
+          <button
+            type="submit"
+            title={collapsed ? "Se déconnecter" : undefined}
+            className={`${itemClass} w-full`}
+          >
+            <LogOut
+              aria-hidden="true"
+              size={18}
+              strokeWidth={1.8}
+              className="shrink-0"
+            />
+            <span className={collapsed ? "sr-only" : ""}>Se déconnecter</span>
+          </button>
+        </form>
+        <ThemeToggle />
+      </div>
+    </aside>
+  );
+}
+
+const tabClass =
+  "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted no-underline aria-[current=page]:text-accent";
+
+/** The navigation of the Backoffice on small screens: a tab bar at the bottom. */
+export function AdminTabBar({ sections }: { sections: Section[] }) {
+  const pathname = usePathname();
+  const inCorpus =
+    isWithin(pathname, corpusPath) ||
+    sections.some((section) => isWithin(pathname, section.href));
+
+  return (
+    <nav
+      aria-label="Navigation du Backoffice"
+      className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      <Link
+        href={homePath}
+        aria-current={pathname === homePath ? "page" : undefined}
+        className={tabClass}
+      >
+        <House aria-hidden="true" size={20} strokeWidth={1.8} />
+        Accueil
+      </Link>
+      <Link
+        href={corpusPath}
+        aria-current={inCorpus ? "page" : undefined}
+        className={tabClass}
+      >
+        <BookOpen aria-hidden="true" size={20} strokeWidth={1.8} />
+        Corpus
+      </Link>
+    </nav>
+  );
+}

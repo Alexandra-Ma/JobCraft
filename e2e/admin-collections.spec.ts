@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { logIn } from "./admin-login";
+import { logIn, openSection } from "./admin-login";
 import { expect, type Page, test } from "./fixtures";
 
 const experienceIds = async (page: Page) =>
@@ -11,7 +11,12 @@ test("créer une Expérience la publie sur l'API, la supprimer la retire", async
   page,
 }) => {
   await logIn(page);
-  await page.getByRole("link", { name: "Expériences" }).click();
+  await openSection(page, "Expériences");
+  // The sidebar count follows creations and deletions without a reload.
+  const sidebarLink = page
+    .getByRole("navigation", { name: "Navigation du Backoffice" })
+    .getByRole("link", { name: /^Expériences/ });
+  const before = Number((await sidebarLink.textContent())?.replace(/\D/g, ""));
   await page.getByRole("link", { name: "Ajouter une Expérience" }).click();
   const form = page.getByRole("form", { name: "Expérience" });
 
@@ -39,6 +44,7 @@ test("créer une Expérience la publie sur l'API, la supprimer la retire", async
     page.getByRole("link", { name: "Formatrice React (test e2e)" }),
   ).toBeVisible();
   expect(await experienceIds(page)).toContain("formatrice-react-test-e2e");
+  await expect(sidebarLink).toHaveAccessibleName(`Expériences ${before + 1}`);
 
   await page.getByRole("link", { name: "Formatrice React (test e2e)" }).click();
   page.once("dialog", (dialog) => dialog.accept());
@@ -48,6 +54,7 @@ test("créer une Expérience la publie sur l'API, la supprimer la retire", async
 
   await expect(page).toHaveURL(/\/admin\/experiences$/);
   expect(await experienceIds(page)).not.toContain("formatrice-react-test-e2e");
+  await expect(sidebarLink).toHaveAccessibleName(`Expériences ${before}`);
 });
 
 test("une Compétence encore citée ne se supprime pas, et on voit par quoi", async ({

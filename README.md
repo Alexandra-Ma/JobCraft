@@ -23,7 +23,7 @@ Next.js 16 (App Router, route handlers) · TypeScript strict · SQLite (`node:sq
 | Dossier | Rôle |
 |---|---|
 | `src/corpus` | Le Corpus : son schéma Zod et sa base SQLite (`store.ts`, migrations), voir l'[ADR 0004](docs/adr/0004-backoffice-sqlite-et-server-actions.md) |
-| `src/admin` | Le Backoffice : mot de passe, session, Server Actions ; les pages sont sous `src/app/admin` |
+| `src/admin` | Le Backoffice : mot de passe, session, Server Actions ; les pages sont sous `src/app/admin`, celles de la coque (barre latérale sur grand écran, barre d'onglets en bas sur mobile) dans le groupe `(shell)`, la connexion à part |
 | `scripts` | `seed.ts` : charge les fixtures dans une base vide ; `admin-secrets.ts` : génère les secrets du Backoffice ; `import-images.ts` (`pnpm images:import`) : copie dans les uploads les images d'une base encore servies depuis `public/images` ; `backup.ts` et `restore.ts` : sauvegarde quotidienne et restauration (voir « Sauvegardes ») |
 | `src/api` | Les ressources de chaque Route, la spec OpenAPI et la couche HTTP |
 | `src/app/api/v1` | Les route handlers de l'API |
@@ -62,7 +62,7 @@ Variables d'environnement (voir `.env.example`) :
 
 Deux filets, en plus du dépôt :
 
-- **Export JSON**, à la demande : le bouton « Exporter le Corpus (JSON) » de la page d'accueil du Backoffice télécharge `corpus-AAAA-MM-JJ.json`, le Corpus complet, privé compris. Les images n'y sont pas, seulement leurs chemins.
+- **Export JSON**, à la demande : le bouton « Exporter le Corpus (JSON) » de la page d'accueil du Backoffice (ou « Exporter (JSON) » dans sa barre latérale) télécharge `corpus-AAAA-MM-JJ.json`, le Corpus complet, privé compris. Les images n'y sont pas, seulement leurs chemins.
 - **Sauvegarde quotidienne** : `pnpm backup` copie la base (copie cohérente, même pendant une écriture) et les images dans `backups/AAAA-MM-JJ/` à côté de la base (`/srv/customer/data/cv/backups/` en production). Il garde les 7 derniers jours ; relancé le même jour, il remplace la sauvegarde du jour.
 
 ### Tâche planifiée chez Infomaniak
