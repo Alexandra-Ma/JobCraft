@@ -8,7 +8,8 @@ test("Alexandra exports the complete Corpus, Visibility included", async ({
   await logIn(page);
 
   const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Exporter le Corpus (JSON)" }).click();
+  // From the sidebar on large screens (the home page holds it on small ones).
+  await page.getByRole("link", { name: "Exporter (JSON)" }).click();
   const file = await download;
 
   expect(file.suggestedFilename()).toMatch(/^corpus-\d{4}-\d{2}-\d{2}\.json$/);

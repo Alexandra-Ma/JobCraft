@@ -26,7 +26,7 @@ test("Alexandra se connecte, reste connectée, puis se déconnecte", async ({
 
   await expect(page).toHaveURL(/\/admin$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Backoffice" }),
+    page.getByRole("heading", { level: 1, name: /^Bonjour / }),
   ).toBeVisible();
   const [cookie] = await context.cookies();
   expect(cookie).toMatchObject({
