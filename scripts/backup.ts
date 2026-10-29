@@ -1,0 +1,30 @@
+// Daily backup, run by the Infomaniak scheduled task: copies the database and the uploads
+// into `backups/YYYY-MM-DD/` next to the database and keeps the last 7 days.
+import "./load-env.ts";
+import { backupsDir, createBackup } from "../src/corpus/backup.ts";
+import { uploadsDir } from "../src/corpus/images.ts";
+import { openCorpusStore } from "../src/corpus/store.ts";
+
+const path = process.env.DATABASE_PATH;
+if (!path) {
+  console.error("DATABASE_PATH n'est pas défini.");
+  process.exit(1);
+}
+
+const store = openCorpusStore(path);
+try {
+  const { dir, deleted } = createBackup(store, {
+    uploads: uploadsDir(),
+    backups: backupsDir(),
+    date: new Date(),
+  });
+  console.log(`Sauvegarde écrite dans ${dir}.`);
+  if (deleted.length > 0) {
+    console.log(`Sauvegarde(s) supprimée(s) : ${deleted.join(", ")}.`);
+  }
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+} finally {
+  store.close();
+}

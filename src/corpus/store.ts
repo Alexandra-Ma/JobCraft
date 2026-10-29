@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { backup, DatabaseSync } from "node:sqlite";
 import { migrations } from "./migrations.ts";
 import {
   type Corpus,
@@ -32,6 +32,13 @@ export type CorpusStore = {
    * qui en résulte. Lève l'erreur Zod, dont les chemins commencent par la collection.
    */
   saveCollection(collection: Collection, entries: unknown[]): void;
+  /** Writes a consistent copy of the database to `file`, even while the site writes to it. */
+  backupTo(file: string): void;
+  /**
+   * Replaces the whole database with the one in `file`, even while the site holds it open.
+   * The site keeps serving what it has cached until it is rebuilt.
+   */
+  restoreFrom(file: string): Promise<void>;
   close(): void;
 };
 
@@ -203,6 +210,21 @@ export function openCorpusStore(path: string): CorpusStore {
     publicOnly = undefined;
   }
 
+  function backupTo(file: string) {
+    db.prepare("VACUUM INTO ?").run(file);
+  }
+
+  async function restoreFrom(file: string) {
+    const source = new DatabaseSync(file, { readOnly: true });
+    try {
+      await backup(source, path);
+    } finally {
+      source.close();
+    }
+    complete = undefined;
+    publicOnly = undefined;
+  }
+
   return {
     readComplete,
     readPublic,
@@ -210,6 +232,8 @@ export function openCorpusStore(path: string): CorpusStore {
     seed,
     saveSingle,
     saveCollection,
+    backupTo,
+    restoreFrom,
     close: () => db.close(),
   };
 }
