@@ -1,6 +1,7 @@
 import { corpusSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { AdminSidebar, AdminTabBar } from "@/components/admin/shell";
+import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes";
 import { corpusStore } from "@/corpus/store";
 
 /**
@@ -16,6 +17,7 @@ export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
       <AdminSidebar sections={sections} />
       <div className="min-w-0 flex-1 text-sm">{children}</div>
       <AdminTabBar sections={sections} />
+      <UnsavedChangesGuard />
     </div>
   );
 }

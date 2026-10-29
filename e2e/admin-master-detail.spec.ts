@@ -3,6 +3,13 @@ import { logIn, openSection } from "./admin-login";
 import { expect, type Page, test } from "./fixtures";
 
 const list = (page: Page) => page.getByRole("region", { name: "Expériences" });
+// Named cards, not positions: another test adds and removes an Experience dated 2031,
+// which shows first in the list for a moment.
+const card = (page: Page, employer: string) =>
+  list(page)
+    .getByRole("listitem")
+    .getByRole("link")
+    .filter({ hasText: employer });
 
 test("on a large screen, the list stays next to the element being edited", async ({
   page,
@@ -14,9 +21,8 @@ test("on a large screen, the list stays next to the element being edited", async
   ).toBeVisible();
   await expect(page.getByText("Choisissez une Expérience")).toBeVisible();
 
-  const links = list(page).getByRole("listitem").getByRole("link");
-  const first = links.nth(0);
-  const second = links.nth(1);
+  const first = card(page, "elloha");
+  const second = card(page, "Agence du Soleil");
   await first.click();
 
   await expect(first).toHaveAttribute("aria-current", "page");
@@ -45,7 +51,7 @@ test("on a 320 px phone, the list, then the element alone", async ({
   await page.goto("/admin/experiences");
   await expect(page.getByText("Choisissez une Expérience")).toBeHidden();
 
-  await list(page).getByRole("listitem").getByRole("link").first().click();
+  await card(page, "elloha").click();
   await expect(list(page)).toBeHidden();
   await page.getByRole("link", { name: "Expériences", exact: true }).click();
 
@@ -108,7 +114,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await logIn(page);
     await page.goto("/admin/experiences");
-    await list(page).getByRole("listitem").getByRole("link").first().click();
+    await card(page, "elloha").click();
     await expect(page.locator("html")).toHaveAttribute(
       "data-theme",
       colorScheme,

@@ -58,6 +58,14 @@ Variables d'environnement (voir `.env.example`) :
 | `BACKUPS_DIR` | Dossier des sauvegardes quotidiennes. Facultatif : par défaut `backups/` à côté de la base. |
 | `SESSION_SECRET` | Secret de signature des sessions du Backoffice, généré par `pnpm admin:secrets`. Le changer déconnecte partout. |
 
+## Backoffice
+
+Sous `/admin`, après connexion. L'enregistrement est explicite : rien n'est publié pendant la frappe.
+
+- Dès la première modification d'un formulaire du Corpus, une barre en bas de l'écran compte les champs modifiés, propose « Annuler les modifications » (retour aux valeurs enregistrées) et « Enregistrer ».
+- **⌘S** (Mac) ou **Ctrl+S** enregistre le formulaire ouvert ; sur Profil et Contact, celui où se trouve le curseur, sinon celui qui a des modifications.
+- Quitter une page avec des modifications non enregistrées (lien, bouton retour, fermeture de l'onglet) demande confirmation. Il n'y a pas de brouillon : une saisie abandonnée est perdue.
+
 ## Sauvegardes
 
 Deux filets, en plus du dépôt :
