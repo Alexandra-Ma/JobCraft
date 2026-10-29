@@ -13,6 +13,7 @@ import {
   type FormState,
   initialFormState,
 } from "@/admin/form";
+import { LanguageToggle, useLanguageView } from "./language-view";
 import {
   corpusFormAttribute,
   unsavedProps,
@@ -69,6 +70,7 @@ export function EntryForm({
   );
 
   const changes = useUnsavedChanges(form, saved.submission, viewKey);
+  const languageView = useLanguageView();
 
   return (
     <form
@@ -79,8 +81,14 @@ export function EntryForm({
       aria-label={label}
       {...{ [corpusFormAttribute]: "" }}
       {...unsavedProps(changes)}
-      className="space-y-6"
+      // The bilingual fields show French, English or both (`LocalizedField`); the
+      // hidden ones are still sent.
+      data-language-view={languageView}
+      className="group/language space-y-6"
     >
+      <div className="flex justify-end">
+        <LanguageToggle />
+      </div>
       <div key={viewKey} className="space-y-6">
         {fields(values, errors)}
       </div>

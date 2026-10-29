@@ -190,6 +190,30 @@ body {
   color: var(--ink);
 }
 
+/* A fieldset keeps its content's width by default (`min-inline-size: min-content`):
+   on a phone, its fields would overflow the screen. */
+@layer base {
+  fieldset {
+    min-inline-size: 0;
+  }
+
+  /* Everything that acts on a click shows the hand, like links (Tailwind leaves buttons
+     with the default cursor). */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled),
+  input[type="file"]:not(:disabled)::file-selector-button,
+  label:has(> input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
+    cursor: pointer;
+  }
+
+  :is(button, select, input):disabled {
+    cursor: not-allowed;
+  }
+}
+
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;

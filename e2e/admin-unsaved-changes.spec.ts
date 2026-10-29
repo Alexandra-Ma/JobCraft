@@ -23,6 +23,11 @@ async function openSkill(page: Page, id: string) {
     .locator(`a[href="/admin/competences/${id}"]`)
     .click();
   await expect(skillForm(page)).toBeVisible();
+  // The English fields show only beside the French (French alone by default).
+  await page
+    .getByRole("group", { name: "Langue des champs" })
+    .getByRole("button", { name: "FR + EN" })
+    .click();
 }
 
 test("the bar counts the unsaved changes, and cancelling them brings back the saved values", async ({

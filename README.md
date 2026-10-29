@@ -63,6 +63,7 @@ Variables d'environnement (voir `.env.example`) :
 Sous `/admin`, après connexion. L'enregistrement est explicite : rien n'est publié pendant la frappe.
 
 - Dès la première modification d'un formulaire du Corpus, une barre en bas de l'écran compte les champs modifiés, propose « Annuler les modifications » (retour aux valeurs enregistrées) et « Enregistrer ».
+- Les champs bilingues s'affichent en français (par défaut), en anglais ou côte à côte (FR / EN / FR + EN en haut du formulaire) : un choix mémorisé sur l'appareil. Les champs masqués sont quand même enregistrés, et un champ en erreur s'affiche quelle que soit la vue. Les champs privés portent le badge « jamais publié ».
 - **⌘S** (Mac) ou **Ctrl+S** enregistre le formulaire ouvert. Profil et Contact forment un seul formulaire : un enregistrement écrit les deux, ou aucun si l'un est invalide.
 - Quitter une page avec des modifications non enregistrées (lien, bouton retour, fermeture de l'onglet) demande confirmation. Il n'y a pas de brouillon : une saisie abandonnée est perdue.
 

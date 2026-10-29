@@ -73,6 +73,7 @@ test("the Experiences list filters by text and by badge", async ({ page }) => {
   const tag = page
     .getByRole("group", { name: "Filtrer par badge" })
     .getByRole("button", { name: /^Immobilier/ });
+  await expect(tag).toHaveCSS("cursor", "pointer");
   await tag.click();
   await expect(tag).toHaveAttribute("aria-pressed", "true");
   await expect(cards).not.toHaveCount(total);
