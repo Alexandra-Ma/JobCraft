@@ -1,25 +1,20 @@
 import { Download } from "lucide-react";
-import Link from "next/link";
 import { logout } from "@/admin/actions";
+import { corpusSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
-
-/** Les pages d'édition du Corpus. */
-const sections: { label: string; href: string }[] = [
-  { label: "Profil et Contact", href: "/admin/profil-et-contact" },
-  { label: "Expériences", href: "/admin/experiences" },
-  { label: "Compétences", href: "/admin/competences" },
-  { label: "Formation", href: "/admin/formation" },
-  { label: "Projets", href: "/admin/projets" },
-];
+import { SectionList } from "@/components/admin/section-list";
+import { corpusStore } from "@/corpus/store";
 
 export default async function AdminHome() {
   await requireSession();
+  const sections = corpusSections(corpusStore().readComplete());
 
   return (
     <main className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Backoffice</h1>
-        <form action={logout}>
+        {/* On large screens, the sidebar holds this button. */}
+        <form action={logout} className="md:hidden">
           <button
             type="submit"
             className="min-h-11 rounded-full bg-surface px-5 text-sm font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
@@ -28,22 +23,11 @@ export default async function AdminHome() {
           </button>
         </form>
       </div>
-      <section aria-labelledby="corpus">
-        <h2 id="corpus" className="mb-3 text-xl font-semibold">
+      <section className="space-y-3">
+        <h2 id="corpus" className="text-xl font-semibold">
           Le Corpus
         </h2>
-        <ul className="divide-y divide-line-soft rounded-xl bg-surface shadow-[0_0_0_1px_var(--line)]">
-          {sections.map(({ label, href }) => (
-            <li
-              key={label}
-              className="flex min-h-11 items-center justify-between px-4 py-3"
-            >
-              <Link href={href} className="font-medium text-brand">
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <SectionList sections={sections} labelledBy="corpus" />
       </section>
       <section aria-labelledby="sauvegarde" className="space-y-3">
         <h2 id="sauvegarde" className="text-xl font-semibold">

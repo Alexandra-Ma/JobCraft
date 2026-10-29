@@ -1,11 +1,11 @@
-import { logIn } from "./admin-login";
+import { logIn, openSection } from "./admin-login";
 import { expect, test } from "./fixtures";
 
 test("une capture téléversée sur un Projet s'affiche dans le Rendu Humain", async ({
   page,
 }) => {
   await logIn(page);
-  await page.getByRole("link", { name: "Projets" }).click();
+  await openSection(page, "Projets");
   await page.getByRole("link", { name: "Suivi des maraudes" }).click();
   const form = page.getByRole("form", { name: "Projet" });
   const captures = form.getByRole("group", { name: "Captures d'écran" });

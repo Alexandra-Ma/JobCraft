@@ -10,3 +10,11 @@ export async function logIn(page: Page, attempt = adminPassword) {
   // Avec le bon mot de passe, attendre la session avant de continuer.
   if (attempt === adminPassword) await page.waitForURL(/\/admin$/);
 }
+
+/** Opens a Corpus section from the Backoffice navigation (the sidebar on large screens). */
+export async function openSection(page: Page, label: string) {
+  await page
+    .getByRole("navigation", { name: "Navigation du Backoffice" })
+    .getByRole("link", { name: label })
+    .click();
+}

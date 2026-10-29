@@ -41,13 +41,6 @@ export function CollectionList({
 }) {
   return (
     <main className="space-y-8">
-      <Link
-        href="/admin"
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted no-underline hover:text-ink"
-      >
-        <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.8} />
-        Backoffice
-      </Link>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">{title}</h1>
         <Link
@@ -70,7 +63,7 @@ export function CollectionList({
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`${basePath}/${item.id}`}
-                    className="font-medium text-brand"
+                    className="font-medium text-accent"
                   >
                     {item.title}
                   </Link>
