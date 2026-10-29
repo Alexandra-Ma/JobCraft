@@ -89,14 +89,6 @@ const statuses: Record<string, string[]> = {
   delivered: ["livres?", "delivered"],
 };
 
-const categories: Record<string, string[]> = {
-  frontend: ["front", "frontend", "front end"],
-  backend: ["back", "backend", "back end"],
-  tooling: ["outils", "outillage", "tooling", "tools"],
-  language: ["langues", "languages"],
-  business: ["metiers?", "business"],
-};
-
 const pick = (text: string, table: Record<string, string[]>) =>
   Object.entries(table).find(([, words]) => has(text, words))?.[0];
 
@@ -116,6 +108,7 @@ function viewFor(text: string, entities: Entity[]): AssistantView | null {
   const experience = first("experience");
   const skill = first("skill");
   const domain = first("domain");
+  const category = first("category");
 
   if (project) return { route: "/projects/{id}", values: { id: project.id } };
   if (experience) {
@@ -138,8 +131,10 @@ function viewFor(text: string, entities: Entity[]): AssistantView | null {
     return { route: "/projects", values: status ? { status } : {} };
   }
   if (has(text, rubrics.skills)) {
-    const category = pick(text, categories);
-    return { route: "/skills", values: category ? { category } : {} };
+    return {
+      route: "/skills",
+      values: category ? { category: category.id } : {},
+    };
   }
   if (has(text, rubrics.resume)) return { route: "/resume", values: {} };
   if (has(text, rubrics.experiences)) {

@@ -6,7 +6,12 @@ test("une capture téléversée sur un Projet s'affiche dans le Rendu Humain", a
 }) => {
   await logIn(page);
   await openSection(page, "Projets");
-  await page.getByRole("link", { name: "Suivi des maraudes" }).click();
+  // In the list, once shown: the home page links the same Project (provisional).
+  await page
+    .getByRole("region", { name: /^Projets/ })
+    .getByRole("link", { name: /Suivi des maraudes/i })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/projets\/suivi-maraudes$/);
   const form = page.getByRole("form", { name: "Projet" });
   const captures = form.getByRole("group", { name: "Captures d'écran" });
   const rows = captures.getByRole("group", { name: /^Capture \d+$/ });

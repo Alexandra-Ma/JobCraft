@@ -107,6 +107,13 @@ test("create a category, put a Skill in it, reorder it, and delete it once empty
   // Last of the site's categories, now that it has a public Skill.
   expect((await categories(page)).at(-1)).toBe("design-e2e");
 
+  // On the site, its own group, with its label and symbol.
+  await page.goto("/?route=/skills&rendu=humain");
+  const group = page.getByRole("region", { name: "Design e2e" });
+  await expect(group).toBeVisible();
+  await expect(group).toContainText("◆");
+  await expect(group.getByRole("button", { name: /Figma e2e/ })).toBeVisible();
+
   // Moved up one place.
   await page.goto("/admin/competences/categories");
   await page.getByRole("button", { name: "Monter « Design e2e »" }).click();

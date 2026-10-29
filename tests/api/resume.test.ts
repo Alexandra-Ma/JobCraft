@@ -19,6 +19,7 @@ describe("GET /api/v1/resume", () => {
       "profile",
       "experiences",
       "skills",
+      "skillCategories",
       "education",
       "projects",
       "contact",
@@ -64,6 +65,13 @@ describe("GET /api/v1/resume.json", () => {
       startDate: "2025-03",
     });
     expect(body.work[0].endDate).toBeUndefined();
+    // One group per category of know-how or business, named by its label; languages apart.
+    expect(body.skills.map((group: { name: string }) => group.name)).toEqual([
+      "Frontend",
+      "Backend",
+      "Outillage",
+      "Métier",
+    ]);
     expect(body.languages).toEqual([
       { language: "Anglais", fluency: "B2 (Intermédiaire avancé)" },
       { language: "Espagnol", fluency: "B2 (Intermédiaire avancé)" },

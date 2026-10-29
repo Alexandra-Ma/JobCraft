@@ -7,7 +7,6 @@ import type { Resume } from "@/api/resources/resume";
 import { formatPeriod } from "@/lib/period";
 import { domainLabels } from "./experiences-view";
 import { StatusBadge } from "./projects-view";
-import { categoryLabels } from "./skills-view";
 
 function Section({
   id,
@@ -56,10 +55,10 @@ export function ResumeView({ resume, lang }: { resume: Resume; lang: Lang }) {
   const { profile, contact } = resume;
   const tech = resume.experiences.filter((e) => e.domain === "tech");
   const before = resume.experiences.filter((e) => e.domain !== "tech");
-  const categories = Object.entries(categoryLabels[lang])
-    .map(([category, label]) => ({
-      label,
-      skills: resume.skills.filter((skill) => skill.category === category),
+  const categories = resume.skillCategories
+    .map((category) => ({
+      label: category.label,
+      skills: resume.skills.filter((skill) => skill.category === category.id),
     }))
     .filter((group) => group.skills.length > 0);
 

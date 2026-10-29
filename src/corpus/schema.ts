@@ -39,15 +39,17 @@ export const skillCategoryEntrySchema = z.object({
   /** A short sign shown on the site (`</>`); « • » without one. */
   symbol: z.string().min(1).max(4).optional(),
   nature: z.enum(skillCategoryNatures),
+  /** Other names to recognise it by (« front »): public, the Assistant reads them. */
+  aliases: z.array(z.string().min(1)).optional(),
 });
 
 /**
  * The Skill categories before they became data: written by the migration into an
  * existing database, and given to a Corpus that has none (an older export).
  */
-export function defaultSkillCategories(): (z.input<
+export function defaultSkillCategories(): z.input<
   typeof skillCategoryEntrySchema
-> & { aliases?: string[] })[] {
+>[] {
   return [
     {
       id: "frontend",
@@ -323,12 +325,7 @@ export const corpusSchema = z
   .object({
     profile: profileEntrySchema,
     skillCategories: z
-      .array(
-        skillCategoryEntrySchema.extend({
-          /** Other names the Assistant knows it by (« front »). */
-          aliases: z.array(z.string().min(1)).optional(),
-        }),
-      )
+      .array(skillCategoryEntrySchema)
       .superRefine(uniqueIds)
       // A Corpus from before the categories were data (an older export): today's five.
       .default(defaultSkillCategories),
@@ -414,7 +411,7 @@ export function toPublicCorpus(corpus: Corpus): PublicCorpus {
     entry.visibility === "public";
   const skills = corpus.skills.filter(isPublic);
   const publicSkills = new Set(skills.map((skill) => skill.id));
-  // A category with no public Skill is not shown; its synonyms never are (public schema).
+  // A category with no public Skill is not shown.
   const usedCategories = new Set(skills.map((skill) => skill.category));
   const withPublicSkills = <Entry extends { skills: string[] }>(
     entry: Entry,

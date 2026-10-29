@@ -76,7 +76,7 @@ function CategoryFields({
       <TextList
         name="aliases"
         legend="Synonymes"
-        hint="Les autres noms de cette Catégorie, pour l'Assistant (« front » pour Frontend)."
+        hint="Les autres noms de cette Catégorie, que l'Assistant reconnaît (« front » pour Frontend). Ils sont publics."
         rowName="le synonyme"
         rowLabel="Synonyme"
         addLabel="Ajouter un synonyme"
@@ -89,7 +89,6 @@ function CategoryFields({
             : []
         }
         errors={errors}
-        privateField
       />
     </>
   );

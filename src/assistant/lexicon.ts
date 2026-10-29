@@ -2,7 +2,12 @@ import type { ExperienceList } from "@/api/resources/experiences";
 import type { ProjectList } from "@/api/resources/projects";
 import type { SkillList } from "@/api/resources/skills";
 
-export type EntityKind = "skill" | "experience" | "project" | "domain";
+export type EntityKind =
+  | "skill"
+  | "category"
+  | "experience"
+  | "project"
+  | "domain";
 
 /** Une entité du Corpus que l'Assistant sait repérer dans une question. */
 export type Entity = { kind: EntityKind; id: string; label: string };
@@ -65,6 +70,19 @@ export function buildLexicon(sources: LexiconSources): Lexicon {
     // « JavaScript (ES6+) » se dit aussi « JavaScript ».
     add(skill.label.replace(/\s*\(.*\)/, ""), entity);
     add(skill.id.replace(/-/g, " "), entity);
+  }
+
+  // A Skill category, by its labels in both languages and its synonyms (« front »).
+  for (const category of [
+    ...sources.skills.categories,
+    ...sources.skillsEn.categories,
+  ]) {
+    const entity = {
+      kind: "category" as const,
+      id: category.id,
+      label: category.label,
+    };
+    for (const term of [category.label, ...category.aliases]) add(term, entity);
   }
 
   for (const experience of sources.experiences.data) {

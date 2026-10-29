@@ -21,13 +21,9 @@ export function withPrivateMarkers(corpus: CorpusInput): CorpusInput {
       phone: "fuite-telephone",
       address: "fuite-adresse",
     },
+    // Category synonyms are public (the Assistant reads them): no marker there.
     skillCategories: [
-      ...(corpus.skillCategories ?? defaultSkillCategories()).map(
-        (category) => ({
-          ...category,
-          aliases: [...(category.aliases ?? []), "fuite-synonyme-categorie"],
-        }),
-      ),
+      ...(corpus.skillCategories ?? defaultSkillCategories()),
       {
         id: "fuite-categorie",
         label: { fr: "fuite catégorie" },
