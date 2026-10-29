@@ -63,7 +63,7 @@ Variables d'environnement (voir `.env.example`) :
 Sous `/admin`, après connexion. L'enregistrement est explicite : rien n'est publié pendant la frappe.
 
 - Dès la première modification d'un formulaire du Corpus, une barre en bas de l'écran compte les champs modifiés, propose « Annuler les modifications » (retour aux valeurs enregistrées) et « Enregistrer ».
-- **⌘S** (Mac) ou **Ctrl+S** enregistre le formulaire ouvert ; sur Profil et Contact, celui où se trouve le curseur, sinon celui qui a des modifications.
+- **⌘S** (Mac) ou **Ctrl+S** enregistre le formulaire ouvert. Profil et Contact forment un seul formulaire : un enregistrement écrit les deux, ou aucun si l'un est invalide.
 - Quitter une page avec des modifications non enregistrées (lien, bouton retour, fermeture de l'onglet) demande confirmation. Il n'y a pas de brouillon : une saisie abandonnée est perdue.
 
 ## Sauvegardes

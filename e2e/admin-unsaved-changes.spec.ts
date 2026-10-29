@@ -44,6 +44,31 @@ test("the bar counts the unsaved changes, and cancelling them brings back the sa
   await expect(englishLabel(page)).toHaveValue(original);
 });
 
+test("Profile and Contact share one bar and one save button", async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto("/admin/profil-et-contact");
+  const form = page.getByRole("form", { name: "Profil et Contact" });
+  await form
+    .getByRole("region", { name: "Profil" })
+    .getByLabel("Localisation")
+    .fill("Perpignan (e2e)");
+  await form
+    .getByRole("region", { name: "Contact" })
+    .getByLabel("Téléphone")
+    .fill("06 00 00 00 00");
+
+  await expect(
+    page.getByText("2 modifications non enregistrées"),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enregistrer" })).toHaveCount(
+    1,
+  );
+  await page.getByRole("button", { name: "Annuler les modifications" }).click();
+  await expect(page.getByText(/non enregistrée/)).toBeHidden();
+});
+
 test("⌘S / Ctrl+S saves the open form", async ({ page }) => {
   await openSkill(page, "sass");
   const original = await englishLabel(page).inputValue();

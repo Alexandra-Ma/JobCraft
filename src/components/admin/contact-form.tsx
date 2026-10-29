@@ -1,29 +1,13 @@
 "use client";
 
 import { type FieldErrors, valueAt } from "@/admin/form";
-import { saveContact } from "@/admin/profile-contact-actions";
-import type { Corpus } from "@/corpus/schema";
-import { EntryForm } from "./entry-form";
 import { TextField } from "./fields";
 import { RowButton, RowControls, useRows } from "./rows";
 
 type Link = { id?: string; label?: string; url?: string };
 
-export function ContactForm({ initial }: { initial: Corpus["contact"] }) {
-  return (
-    <EntryForm
-      action={saveContact}
-      initial={initial}
-      label="Contact"
-      heading
-      fields={(values, errors) => (
-        <ContactFields values={values} errors={errors} />
-      )}
-    />
-  );
-}
-
-function ContactFields({
+/** The Contact's fields, in the Profile and Contact form (`contact.…`). */
+export function ContactFields({
   values,
   errors,
 }: {
@@ -31,32 +15,32 @@ function ContactFields({
   errors?: FieldErrors;
 }) {
   const { rows, add, remove, move } = useRows(
-    (values as { links?: Link[] }).links ?? [],
+    (values as { contact?: { links?: Link[] } }).contact?.links ?? [],
   );
 
   return (
     <div className="space-y-6">
       <TextField
-        name="email"
+        name="contact.email"
         type="email"
         label="Adresse e-mail"
-        defaultValue={valueAt(values, "email")}
+        defaultValue={valueAt(values, "contact.email")}
         errors={errors}
         required
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
-          name="phone"
+          name="contact.phone"
           type="tel"
           label="Téléphone"
-          defaultValue={valueAt(values, "phone")}
+          defaultValue={valueAt(values, "contact.phone")}
           errors={errors}
           privateField
         />
         <TextField
-          name="address"
+          name="contact.address"
           label="Adresse postale"
-          defaultValue={valueAt(values, "address")}
+          defaultValue={valueAt(values, "contact.address")}
           errors={errors}
           privateField
         />
@@ -71,21 +55,21 @@ function ContactFields({
             <legend className="sr-only">Lien {index + 1}</legend>
             <div className="grid gap-4 sm:grid-cols-[1fr_1fr_2fr]">
               <TextField
-                name={`links.${index}.id`}
+                name={`contact.links.${index}.id`}
                 label="Identifiant"
                 defaultValue={link.id ?? ""}
                 errors={errors}
                 required
               />
               <TextField
-                name={`links.${index}.label`}
+                name={`contact.links.${index}.label`}
                 label="Libellé"
                 defaultValue={link.label ?? ""}
                 errors={errors}
                 required
               />
               <TextField
-                name={`links.${index}.url`}
+                name={`contact.links.${index}.url`}
                 type="url"
                 label="Adresse (https)"
                 defaultValue={link.url ?? ""}

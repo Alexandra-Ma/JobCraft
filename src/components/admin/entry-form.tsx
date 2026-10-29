@@ -3,7 +3,6 @@
 import {
   type ReactNode,
   useActionState,
-  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -33,19 +32,15 @@ export function EntryForm({
   action,
   initial,
   label,
-  heading,
   fields,
 }: {
   action: EntryAction;
   initial: unknown;
   label: string;
-  /** Shows the label as the form's heading (several forms on one page). */
-  heading?: boolean;
   fields: (values: unknown, errors?: FieldErrors) => ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
   const form = useRef<HTMLFormElement>(null);
-  const headingId = useId();
 
   // The last saved values: what « Annuler les modifications » brings back.
   const [saved, setSaved] = useState({ submission: 0, values: initial });
@@ -67,18 +62,11 @@ export function EntryForm({
       action={formAction}
       // Les erreurs viennent du serveur, en français, à côté du champ fautif.
       noValidate
-      {...(heading
-        ? { "aria-labelledby": headingId }
-        : { "aria-label": label })}
+      aria-label={label}
       {...{ [corpusFormAttribute]: "" }}
       {...unsavedProps(changes)}
       className="space-y-6"
     >
-      {heading ? (
-        <h2 id={headingId} className="text-2xl font-semibold">
-          {label}
-        </h2>
-      ) : null}
       <div key={viewKey} className="space-y-6">
         {fields(values, errors)}
       </div>

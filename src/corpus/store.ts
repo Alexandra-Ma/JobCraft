@@ -27,6 +27,8 @@ export type CorpusStore = {
    * Lève l'erreur Zod, dont les chemins commencent par `profile` ou `contact`.
    */
   saveSingle(key: "profile" | "contact", value: unknown): void;
+  /** Replaces the Profile and the Contact together: both are written, or neither. */
+  saveSingles(values: { profile?: unknown; contact?: unknown }): void;
   /**
    * Remplace toute une collection, dans l'ordre donné, après validation du Corpus complet
    * qui en résulte. Lève l'erreur Zod, dont les chemins commencent par la collection.
@@ -159,11 +161,20 @@ export function openCorpusStore(path: string): CorpusStore {
   }
 
   function saveSingle(key: "profile" | "contact", value: unknown) {
-    const corpus = corpusSchema.parse({ ...readComplete(), [key]: value });
-    db.prepare(`UPDATE ${key} SET data = ?, updated_at = ? WHERE id = 1`).run(
-      JSON.stringify(corpus[key]),
-      new Date().toISOString(),
-    );
+    saveSingles(key === "profile" ? { profile: value } : { contact: value });
+  }
+
+  function saveSingles(values: { profile?: unknown; contact?: unknown }) {
+    const corpus = corpusSchema.parse({ ...readComplete(), ...values });
+    const now = new Date().toISOString();
+    transaction(() => {
+      for (const key of ["profile", "contact"] as const) {
+        if (!(key in values)) continue;
+        db.prepare(
+          `UPDATE ${key} SET data = ?, updated_at = ? WHERE id = 1`,
+        ).run(JSON.stringify(corpus[key]), now);
+      }
+    });
     complete = undefined;
     publicOnly = undefined;
   }
@@ -231,6 +242,7 @@ export function openCorpusStore(path: string): CorpusStore {
     isEmpty,
     seed,
     saveSingle,
+    saveSingles,
     saveCollection,
     backupTo,
     restoreFrom,
