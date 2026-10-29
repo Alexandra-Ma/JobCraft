@@ -21,7 +21,7 @@ import {
   useRows,
   useSuggestedId,
 } from "./rows";
-import { SkillChecklist } from "./skill-checklist";
+import { SkillPicker } from "./skill-picker";
 
 export type SettingChoice = { id: string; label: string };
 
@@ -261,9 +261,10 @@ function ProjectFields({
         />
       </Section>
 
-      <SkillChecklist
+      <SkillPicker
         skills={skills}
         selected={list("skills") as string[]}
+        values={values}
         errors={errors}
       />
 

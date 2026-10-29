@@ -14,7 +14,7 @@ import {
 } from "./fields";
 import { ImageField, imageValues } from "./image-field";
 import { Section, TextList, useSuggestedId } from "./rows";
-import { SkillChecklist } from "./skill-checklist";
+import { SkillPicker } from "./skill-picker";
 
 export function ExperienceForm({
   action,
@@ -170,9 +170,10 @@ function ExperienceFields({
           privateField
         />
       </Section>
-      <SkillChecklist
+      <SkillPicker
         skills={skills}
         selected={list("skills") as string[]}
+        values={values}
         errors={errors}
       />
     </>

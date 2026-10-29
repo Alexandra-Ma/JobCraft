@@ -34,6 +34,8 @@ export type CorpusStore = {
    * qui en résulte. Lève l'erreur Zod, dont les chemins commencent par la collection.
    */
   saveCollection(collection: Collection, entries: unknown[]): void;
+  /** Replaces several collections at once: all are written, or none. */
+  saveCollections(changes: Partial<Record<Collection, unknown[]>>): void;
   /** Writes a consistent copy of the database to `file`, even while the site writes to it. */
   backupTo(file: string): void;
   /**
@@ -180,42 +182,53 @@ export function openCorpusStore(path: string): CorpusStore {
   }
 
   function saveCollection(collection: Collection, entries: unknown[]) {
-    const corpus = corpusSchema.parse({
-      ...readComplete(),
-      [collection]: entries,
-    });
+    saveCollections({ [collection]: entries });
+  }
+
+  function saveCollections(changes: Partial<Record<Collection, unknown[]>>) {
+    const corpus = corpusSchema.parse({ ...readComplete(), ...changes });
     const now = new Date().toISOString();
+    const changed = collections.filter((collection) => collection in changes);
     const previous = new Map(
-      (
-        db
-          .prepare(`SELECT id, visibility, data, updated_at FROM ${collection}`)
-          .all() as {
-          id: string;
-          visibility: string;
-          data: string;
-          updated_at: string;
-        }[]
-      ).map((row) => [row.id, row]),
+      changed.map((collection) => [
+        collection,
+        new Map(
+          (
+            db
+              .prepare(
+                `SELECT id, visibility, data, updated_at FROM ${collection}`,
+              )
+              .all() as {
+              id: string;
+              visibility: string;
+              data: string;
+              updated_at: string;
+            }[]
+          ).map((row) => [row.id, row]),
+        ),
+      ]),
     );
     transaction(() => {
-      db.exec(`DELETE FROM ${collection}`);
-      const insert = db.prepare(
-        `INSERT INTO ${collection} (id, position, visibility, data, updated_at) VALUES (?, ?, ?, ?, ?)`,
-      );
-      corpus[collection].forEach(({ visibility, ...entry }, position) => {
-        const data = JSON.stringify(entry);
-        const before = previous.get(entry.id);
-        // Un élément seulement déplacé garde sa date de modification.
-        const unchanged =
-          before?.data === data && before.visibility === visibility;
-        insert.run(
-          entry.id,
-          position,
-          visibility,
-          data,
-          unchanged ? before.updated_at : now,
+      for (const collection of changed) {
+        db.exec(`DELETE FROM ${collection}`);
+        const insert = db.prepare(
+          `INSERT INTO ${collection} (id, position, visibility, data, updated_at) VALUES (?, ?, ?, ?, ?)`,
         );
-      });
+        corpus[collection].forEach(({ visibility, ...entry }, position) => {
+          const data = JSON.stringify(entry);
+          const before = previous.get(collection)?.get(entry.id);
+          // Un élément seulement déplacé garde sa date de modification.
+          const unchanged =
+            before?.data === data && before.visibility === visibility;
+          insert.run(
+            entry.id,
+            position,
+            visibility,
+            data,
+            unchanged ? before.updated_at : now,
+          );
+        });
+      }
     });
     complete = undefined;
     publicOnly = undefined;
@@ -244,6 +257,7 @@ export function openCorpusStore(path: string): CorpusStore {
     saveSingle,
     saveSingles,
     saveCollection,
+    saveCollections,
     backupTo,
     restoreFrom,
     close: () => db.close(),
