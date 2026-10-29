@@ -11,6 +11,7 @@ import {
   type LucideIcon,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { useEffect, useState } from "react";
 import { logout } from "@/admin/actions";
 import { corpusPath, type Section } from "@/admin/sections";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { openPalette, useOpenShortcut } from "./command-palette";
 
 const homePath = "/admin";
 const collapsedKey = "cv-admin-sidebar-collapsed";
@@ -76,6 +78,7 @@ function SidebarLink({
 export function AdminSidebar({ sections }: { sections: Section[] }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const shortcut = useOpenShortcut();
 
   useEffect(() => {
     try {
@@ -115,6 +118,31 @@ export function AdminSidebar({ sections }: { sections: Section[] }) {
           )}
         </button>
       </div>
+      <button
+        type="button"
+        onClick={openPalette}
+        aria-keyshortcuts="Meta+K Control+K"
+        title={collapsed ? `Rechercher (${shortcut})` : undefined}
+        className={`${itemClass} w-full text-muted shadow-[0_0_0_1px_var(--line)]`}
+      >
+        <Search
+          aria-hidden="true"
+          size={18}
+          strokeWidth={1.8}
+          className="shrink-0"
+        />
+        <span className={collapsed ? "sr-only" : "flex-1 text-left"}>
+          Rechercher
+        </span>
+        {collapsed ? null : (
+          <span
+            aria-hidden="true"
+            className="rounded border border-line px-1.5 font-mono text-xs"
+          >
+            {shortcut}
+          </span>
+        )}
+      </button>
       <nav
         aria-label="Navigation du Backoffice"
         className="flex flex-1 flex-col gap-1 overflow-y-auto"
@@ -216,6 +244,14 @@ export function AdminTabBar({ sections }: { sections: Section[] }) {
         <BookOpen aria-hidden="true" size={20} strokeWidth={1.8} />
         Corpus
       </Link>
+      <button
+        type="button"
+        onClick={openPalette}
+        className={`${tabClass} bg-transparent`}
+      >
+        <Search aria-hidden="true" size={20} strokeWidth={1.8} />
+        Rechercher
+      </button>
     </nav>
   );
 }

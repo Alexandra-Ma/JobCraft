@@ -1,5 +1,7 @@
+import { paletteItems } from "@/admin/palette-items";
 import { corpusSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import { CommandPalette } from "@/components/admin/command-palette";
 import { AdminSidebar, AdminTabBar } from "@/components/admin/shell";
 import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes";
 import { corpusStore } from "@/corpus/store";
@@ -13,7 +15,8 @@ export const instant = false;
  */
 export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
   await requireSession();
-  const sections = corpusSections(corpusStore().readComplete());
+  const corpus = corpusStore().readComplete();
+  const sections = corpusSections(corpus);
 
   return (
     <div className="flex min-h-dvh">
@@ -21,6 +24,7 @@ export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
       <div className="min-w-0 flex-1 text-sm">{children}</div>
       <AdminTabBar sections={sections} />
       <UnsavedChangesGuard />
+      <CommandPalette items={paletteItems(corpus)} />
     </div>
   );
 }
