@@ -129,6 +129,11 @@ Un CV adapté à une Annonce ou à une Cible, rédigé à partir du Corpus sans 
 Il est brouillon tant qu'il se modifie, puis figé quand il est prêt à partir.
 _Avoid_: CV ATS, CV personnalisé, version
 
+**Écart**:
+Un mot-clé de l'Annonce ou de la Cible qu'aucun Fait du Corpus ne justifie. Il est
+signalé à Alexandra, jamais écrit dans le CV.
+_Avoid_: manque, lacune, mot-clé manquant
+
 **CV importé**:
 Un CV fait en dehors de l'app, déposé en fichier pour pouvoir le joindre à des
 Candidatures. Il est figé par nature.
