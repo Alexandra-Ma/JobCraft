@@ -8,7 +8,7 @@ const inputClass =
 export function PrivateBadge() {
   return (
     <span className="ml-2 rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted">
-      privé
+      jamais publié
     </span>
   );
 }
@@ -116,23 +116,40 @@ export function LocalizedField({
         {optional ? " (facultatif)" : null}
         {privateField ? <PrivateBadge /> : null}
       </legend>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          name={`${name}.fr`}
-          label="Français"
-          defaultValue={values.fr}
-          errors={errors}
-          multiline={multiline}
-          required={!optional}
-          onInput={onFrenchInput}
-        />
-        <TextField
-          name={`${name}.en`}
-          label="Anglais (facultatif)"
-          defaultValue={values.en}
-          errors={errors}
-          multiline={multiline}
-        />
+      <div className="grid gap-4 sm:group-data-[language-view=both]/language:grid-cols-2">
+        {/* A field with an error stays shown, whatever the language view. */}
+        <div
+          className={
+            errors?.[`${name}.fr`]
+              ? ""
+              : "group-data-[language-view=en]/language:hidden"
+          }
+        >
+          <TextField
+            name={`${name}.fr`}
+            label="Français"
+            defaultValue={values.fr}
+            errors={errors}
+            multiline={multiline}
+            required={!optional}
+            onInput={onFrenchInput}
+          />
+        </div>
+        <div
+          className={
+            errors?.[`${name}.en`]
+              ? ""
+              : "group-data-[language-view=fr]/language:hidden"
+          }
+        >
+          <TextField
+            name={`${name}.en`}
+            label="Anglais (facultatif)"
+            defaultValue={values.en}
+            errors={errors}
+            multiline={multiline}
+          />
+        </div>
       </div>
     </fieldset>
   );

@@ -70,13 +70,15 @@ export function ImageField({
         ) : (
           <p className="m-0 text-muted">Aucune image.</p>
         )}
-        <div className="space-y-1">
+        <div className="min-w-0 max-w-full space-y-1">
           <label htmlFor={inputId} className="block font-medium">
             {src ? "Remplacer l'image" : "Téléverser une image"}
           </label>
           <input
             id={inputId}
             type="file"
+            // Its own width would overflow a phone screen.
+            className="max-w-full"
             accept="image/png,image/jpeg,image/webp,image/gif"
             aria-describedby={error ? `${inputId}-error` : `${inputId}-hint`}
             onChange={(event) => {
