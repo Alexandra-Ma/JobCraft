@@ -119,6 +119,18 @@ export const unsavedProps = (changes: number) =>
 /** Where the visitor was going when the dialog opened. */
 type Leaving = { href: string } | "back";
 
+/** Set by the mounted guard: goes to `href`, asking first if changes would be lost. */
+let leaveTo: ((href: string) => void) | null = null;
+
+/**
+ * Navigates from code (the ⌘K palette…) as a link would: with unsaved changes, the
+ * dialog asks first.
+ */
+export function navigate(href: string) {
+  if (leaveTo) leaveTo(href);
+  else window.location.assign(href);
+}
+
 /**
  * Nothing is lost by mistake: following a link or going back with unsaved changes opens
  * a dialog first, and ⌘S / Ctrl+S saves the open form. Closing the tab can only use the
@@ -137,6 +149,17 @@ export function UnsavedChangesGuard() {
     if (asked) dialog.current?.showModal();
     else dialog.current?.close();
   }, [asked]);
+
+  useEffect(() => {
+    leaveTo = (href) => {
+      const changes = unsavedChanges();
+      if (changes > 0) setAsked({ to: { href }, changes });
+      else router.push(href);
+    };
+    return () => {
+      leaveTo = null;
+    };
+  }, [router]);
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {

@@ -1,11 +1,12 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FieldErrors } from "@/admin/form";
 import { categoryLabels } from "@/admin/labels";
 import type { SkillChoice } from "@/admin/skill-choices";
 import { type SkillCategory, skillCategories } from "@/corpus/schema";
+import { Option } from "./listbox-option";
 
 type NewSkill = { label: string; category: SkillCategory };
 
@@ -398,40 +399,5 @@ export function SkillPicker({
         </fieldset>
       )}
     </fieldset>
-  );
-}
-
-/** A suggestion: chosen with the mouse here, with the keyboard from the search field. */
-function Option({
-  id,
-  active,
-  onChoose,
-  onHover,
-  children,
-}: {
-  id: string;
-  active: boolean;
-  onChoose: () => void;
-  onHover: () => void;
-  children: ReactNode;
-}) {
-  return (
-    // The keyboard stays in the search field (aria-activedescendant): the options are
-    // neither focusable nor keyboard targets themselves.
-    // biome-ignore lint/a11y/useFocusableInteractive: combobox pattern, see above.
-    // biome-ignore lint/a11y/useKeyWithClickEvents: combobox pattern, see above.
-    <div
-      id={id}
-      role="option"
-      aria-selected={active}
-      // Keeps the focus in the search field.
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onChoose}
-      onMouseEnter={onHover}
-      // Scrolled into sight below the sticky category heading.
-      className="flex min-h-11 scroll-mt-8 cursor-pointer items-center px-3 py-2 text-ink aria-selected:bg-accent-soft"
-    >
-      {children}
-    </div>
   );
 }
