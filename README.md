@@ -24,7 +24,7 @@ Next.js 16 (App Router, route handlers) · TypeScript strict · SQLite (`node:sq
 |---|---|
 | `src/corpus` | Le Corpus : son schéma Zod et sa base SQLite (`store.ts`, migrations), voir l'[ADR 0004](docs/adr/0004-backoffice-sqlite-et-server-actions.md) |
 | `src/admin` | Le Backoffice : mot de passe, session, Server Actions ; les pages sont sous `src/app/admin` |
-| `scripts` | `seed.ts` : charge les fixtures dans une base vide ; `admin-secrets.ts` : génère les secrets du Backoffice ; `import-images.ts` (`pnpm images:import`) : copie dans les uploads les images d'une base encore servies depuis `public/images` |
+| `scripts` | `seed.ts` : charge les fixtures dans une base vide ; `admin-secrets.ts` : génère les secrets du Backoffice ; `import-images.ts` (`pnpm images:import`) : copie dans les uploads les images d'une base encore servies depuis `public/images` ; `backup.ts` et `restore.ts` : sauvegarde quotidienne et restauration (voir « Sauvegardes ») |
 | `src/api` | Les ressources de chaque Route, la spec OpenAPI et la couche HTTP |
 | `src/app/api/v1` | Les route handlers de l'API |
 | `src/components` | L'interface (liste des Routes, Aperçu) |
@@ -55,7 +55,38 @@ Variables d'environnement (voir `.env.example`) :
 | `DATABASE_PATH` | Chemin de la base SQLite du Corpus. Obligatoire, au build comme à l'exécution. En production, un chemin absolu hors du dossier du site (`/srv/customer/data/cv/cv.db`), renseigné dans le `.env.production` du serveur. |
 | `ADMIN_PASSWORD_HASH` | Hash scrypt du mot de passe du Backoffice (`/admin`), généré par `pnpm admin:secrets`. |
 | `UPLOADS_DIR` | Dossier des images téléversées depuis le Backoffice, servies sous `/uploads/`. Facultatif : par défaut `uploads/` à côté de la base. |
+| `BACKUPS_DIR` | Dossier des sauvegardes quotidiennes. Facultatif : par défaut `backups/` à côté de la base. |
 | `SESSION_SECRET` | Secret de signature des sessions du Backoffice, généré par `pnpm admin:secrets`. Le changer déconnecte partout. |
+
+## Sauvegardes
+
+Deux filets, en plus du dépôt :
+
+- **Export JSON**, à la demande : le bouton « Exporter le Corpus (JSON) » de la page d'accueil du Backoffice télécharge `corpus-AAAA-MM-JJ.json`, le Corpus complet, privé compris. Les images n'y sont pas, seulement leurs chemins.
+- **Sauvegarde quotidienne** : `pnpm backup` copie la base (copie cohérente, même pendant une écriture) et les images dans `backups/AAAA-MM-JJ/` à côté de la base (`/srv/customer/data/cv/backups/` en production). Il garde les 7 derniers jours ; relancé le même jour, il remplace la sauvegarde du jour.
+
+### Tâche planifiée chez Infomaniak
+
+Dans le Manager, le planificateur de tâches de l'hébergement : une tâche quotidienne (la nuit, par exemple à 3 h) qui exécute, avec le dossier du site à la place de `<site>` :
+
+```sh
+cd /srv/customer/sites/<site> && npx pnpm@12.14.0 backup
+```
+
+Si la tâche ne trouve pas `npx`, remplacer `npx` par le chemin donné par `which npx` en SSH. Pour vérifier, lancer la même commande une fois par SSH, puis le lendemain : `ls /srv/customer/data/cv/backups/` doit montrer un dossier par jour.
+
+### Restaurer
+
+Par SSH, dans le dossier du site, avec une sauvegarde **ou** un export JSON :
+
+```sh
+npx pnpm@12.14.0 restore /srv/customer/data/cv/backups/2026-10-27
+npx pnpm@12.14.0 restore ~/corpus-2026-10-27.json
+```
+
+La source est d'abord validée à part : si elle est invalide, rien ne change. La base actuelle est gardée dans `/srv/customer/data/cv/avant-restauration.db` : restaurer ce fichier (`npx pnpm@12.14.0 restore /srv/customer/data/cv/avant-restauration.db`) annule la restauration. Les images manquantes sont recopiées depuis la sauvegarde ; un export JSON ne contient pas d'images, celles qu'il cite doivent encore être dans les uploads. Ensuite, cliquer « reconstruire » dans le Manager : le site garde le Corpus en cache jusque-là.
+
+Pour déposer un export JSON sur le serveur sans SFTP : `cat > ~/corpus.json` en SSH, coller le contenu, puis Ctrl+D.
 
 ## Lien partageable
 

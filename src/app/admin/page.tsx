@@ -1,3 +1,4 @@
+import { Download } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/admin/actions";
 import { requireSession } from "@/admin/session";
@@ -43,6 +44,24 @@ export default async function AdminHome() {
             </li>
           ))}
         </ul>
+      </section>
+      <section aria-labelledby="sauvegarde" className="space-y-3">
+        <h2 id="sauvegarde" className="text-xl font-semibold">
+          Sauvegarde
+        </h2>
+        <p className="text-muted">
+          Le Corpus complet, public et privé, dans un fichier JSON. Les images
+          n'y sont pas : elles sont dans les sauvegardes quotidiennes.
+        </p>
+        {/* A plain link: the route answers with a file, not a page. */}
+        <a
+          href="/admin/export"
+          download
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
+        >
+          <Download aria-hidden="true" size={16} strokeWidth={1.8} />
+          Exporter le Corpus (JSON)
+        </a>
       </section>
     </main>
   );
