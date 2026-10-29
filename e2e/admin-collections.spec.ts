@@ -74,6 +74,9 @@ test("une Compétence encore citée ne se supprime pas, et on voit par quoi", as
   ).toBeVisible();
   const skill = await page.request.get("/api/v1/skills/react");
   expect(skill.status()).toBe(200);
+
+  await page.getByRole("link", { name: "Projet « Ce site »" }).click();
+  await expect(page).toHaveURL(/\/admin\/projets\/ce-site$/);
 });
 
 test("axe, formulaire d'Expérience avec des erreurs", async ({ page }) => {

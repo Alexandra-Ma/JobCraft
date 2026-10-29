@@ -1,5 +1,6 @@
 import { corpusSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import { pagePadding } from "@/components/admin/frame";
 import { SectionList } from "@/components/admin/section-list";
 import { corpusStore } from "@/corpus/store";
 
@@ -9,7 +10,7 @@ export default async function CorpusSections() {
   const sections = corpusSections(corpusStore().readComplete());
 
   return (
-    <main className="space-y-6">
+    <main className={`max-w-5xl space-y-6 ${pagePadding}`}>
       <h1 className="text-3xl font-bold">Le Corpus</h1>
       <SectionList sections={sections} />
     </main>

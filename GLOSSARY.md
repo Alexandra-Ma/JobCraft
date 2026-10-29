@@ -44,9 +44,21 @@ Un savoir-faire nommé (une technologie, une méthode…), qui tire sa
 crédibilité des Expériences et Projets où il a été mis en œuvre.
 _Avoid_: skill, techno, outil, mot-clé
 
+**Catégorie de Compétences**:
+Un regroupement de Compétences, dans l'ordre où le site les présente (Frontend,
+Backend, Outils…). Chaque Compétence appartient à une seule Catégorie de Compétences ;
+Alexandra peut en créer, les renommer et les réordonner.
+_Avoid_: catégorie (seul), groupe, famille, type, rubrique
+
+**Nature d'une Catégorie de Compétences**:
+Ce que sont les Compétences d'une Catégorie : du **savoir-faire**, qui doit être justifié
+par des Expériences ou des Projets ; du **métier** ; ou des **langues**, qui ont un
+niveau (CECRL). La Nature décide des règles, pas le nom de la Catégorie.
+_Avoid_: type de catégorie, genre
+
 **Compétence orpheline**:
 Une Compétence citée par aucune Expérience ni aucun Projet, donc sans rien pour la
-justifier. Les langues et les compétences métier n'en sont jamais.
+justifier. Les Compétences d'une Catégorie de nature métier ou langues n'en sont jamais.
 _Avoid_: compétence inutilisée, compétence isolée
 
 **Route**:

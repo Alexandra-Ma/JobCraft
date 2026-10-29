@@ -7,7 +7,7 @@ export default async function NouvelleCompetence() {
   await requireSession();
 
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       <EntryHeader
         title="Nouvelle Compétence"
         listPath="/admin/competences"
@@ -18,6 +18,6 @@ export default async function NouvelleCompetence() {
         initial={{ visibility: "public", category: "frontend" }}
         creating
       />
-    </main>
+    </div>
   );
 }

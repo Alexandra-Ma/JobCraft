@@ -194,7 +194,10 @@ describe("Server Actions des collections", () => {
     const state = await deleteEntry("skills", "react");
 
     expect(state.error).toContain("Suppression impossible");
-    expect(state.references).toContain("Projet « Ce site »");
+    expect(state.references).toContainEqual({
+      label: "Projet « Ce site »",
+      href: "/admin/projets/ce-site",
+    });
     expect(complete().skills.map((skill) => skill.id)).toContain("react");
   });
 

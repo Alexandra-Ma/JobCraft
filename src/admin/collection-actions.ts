@@ -96,7 +96,10 @@ export async function saveEntry(
   };
 }
 
-export type DeleteState = { error?: string; references?: string[] };
+export type DeleteState = {
+  error?: string;
+  references?: { label: string; href: string }[];
+};
 
 /** Supprime un élément, sauf s'il est encore cité ailleurs : on dit alors où. */
 export async function deleteEntry(
@@ -110,7 +113,10 @@ export async function deleteEntry(
   if (references.length > 0) {
     return {
       error: "Suppression impossible : cet élément est encore cité par :",
-      references,
+      references: references.map((reference) => ({
+        label: reference.label,
+        href: `${settingsOf(reference.collection).listPath}/${reference.id}`,
+      })),
     };
   }
   corpusStore().saveCollection(

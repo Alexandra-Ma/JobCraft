@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { logout } from "@/admin/actions";
 import { corpusSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import { pagePadding } from "@/components/admin/frame";
 import { SectionList } from "@/components/admin/section-list";
 import { corpusStore } from "@/corpus/store";
 
@@ -10,7 +11,7 @@ export default async function AdminHome() {
   const sections = corpusSections(corpusStore().readComplete());
 
   return (
-    <main className="space-y-8">
+    <main className={`max-w-5xl space-y-8 ${pagePadding}`}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Backoffice</h1>
         {/* On large screens, the sidebar holds this button. */}
