@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { Modal, modalDangerClass, modalPrimaryClass } from "./modal";
 
 /** Set on a Corpus form while it has unsaved changes, to their number. */
 const unsavedAttribute = "data-unsaved-changes";
@@ -138,17 +139,11 @@ export function navigate(href: string) {
  */
 export function UnsavedChangesGuard() {
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [asked, setAsked] = useState<{ to: Leaving; changes: number } | null>(
     null,
   );
   // The next history move is ours: let it through.
   const leaving = useRef(false);
-
-  useEffect(() => {
-    if (asked) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [asked]);
 
   useEffect(() => {
     leaveTo = (href) => {
@@ -266,43 +261,32 @@ export function UnsavedChangesGuard() {
 
   const changes = asked?.changes ?? 0;
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="unsaved-dialog-title"
-      aria-describedby="unsaved-dialog-text"
-      // Échap or the browser closing the dialog: stay on the page.
-      onCancel={(event) => {
-        event.preventDefault();
-        stay();
-      }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface p-6 text-sm text-body shadow-[0_0_0_1px_var(--line),0_16px_48px_rgba(11,27,51,0.24)] backdrop:bg-[rgba(11,27,51,0.55)]"
+    <Modal
+      open={asked !== null}
+      // Échap: stay on the page.
+      onClose={stay}
+      title="Modifications non enregistrées"
+      actions={
+        <>
+          <button type="button" onClick={leave} className={modalDangerClass}>
+            Quitter sans enregistrer
+          </button>
+          <button
+            type="button"
+            data-autofocus
+            onClick={stay}
+            className={modalPrimaryClass}
+          >
+            Rester sur la page
+          </button>
+        </>
+      }
     >
-      <h2 id="unsaved-dialog-title" className="text-lg font-semibold text-ink">
-        Modifications non enregistrées
-      </h2>
-      <p id="unsaved-dialog-text" className="mt-2 text-muted">
+      <p>
         {changes === 1
           ? "1 modification n'est pas enregistrée. Si vous quittez cette page, elle sera perdue."
           : `${changes} modifications ne sont pas enregistrées. Si vous quittez cette page, elles seront perdues.`}
       </p>
-      <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button
-          type="button"
-          onClick={leave}
-          className="min-h-11 rounded-full bg-surface px-5 font-medium text-error shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
-        >
-          Quitter sans enregistrer
-        </button>
-        <button
-          type="button"
-          // biome-ignore lint/a11y/noAutofocus: the safe choice gets the focus in a modal dialog.
-          autoFocus
-          onClick={stay}
-          className="min-h-11 rounded-full bg-brand px-5 font-semibold text-white hover:bg-brand-hover"
-        >
-          Rester sur la page
-        </button>
-      </div>
-    </dialog>
+    </Modal>
   );
 }

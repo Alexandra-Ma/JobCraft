@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { deleteEntry, saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
+import { usagesOf } from "@/admin/usages";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { EducationForm } from "@/components/admin/education-form";
@@ -33,6 +34,7 @@ export default async function ModifierFormation({
       />
       <DeleteForm
         action={deleteEntry.bind(null, "education", id)}
+        usages={usagesOf(corpusStore().readComplete(), "education", id)}
         name="cette Formation"
       />
     </div>

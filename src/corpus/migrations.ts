@@ -2,6 +2,8 @@
  * Les migrations du schéma de la base, dans l'ordre : la migration n°1 est la première
  * de la liste. `PRAGMA user_version` retient le numéro de la dernière appliquée.
  * Une migration publiée ne se modifie plus : on en ajoute une nouvelle à la fin.
+ * Exception : la n°2 a été rendue rejouable (2026-10-29), sans changer son effet, pour
+ * survivre à une ancienne version du code qui aurait remis `user_version` à 1.
  */
 export const migrations: string[] = [
   // 1. Une table par entité. Le Profil et le Contact n'ont qu'une ligne ; les autres
@@ -35,7 +37,7 @@ export const migrations: string[] = [
   // database gets its own when seeded. Written out in full: a published migration never
   // changes, even if the defaults of the code do.
   `
-  CREATE TABLE skill_categories (
+  CREATE TABLE IF NOT EXISTS skill_categories (
     id TEXT PRIMARY KEY,
     position INTEGER NOT NULL,
     data TEXT NOT NULL,
@@ -49,6 +51,7 @@ export const migrations: string[] = [
     UNION ALL SELECT 'language', 3, '{"id":"language","label":{"fr":"Langues","en":"Languages"},"symbol":"Aa","nature":"languages"}'
     UNION ALL SELECT 'business', 4, '{"id":"business","label":{"fr":"Métier","en":"Business"},"symbol":"§","nature":"business","aliases":["métiers"]}'
   )
-  WHERE EXISTS (SELECT 1 FROM profile);
+  WHERE EXISTS (SELECT 1 FROM profile)
+    AND NOT EXISTS (SELECT 1 FROM skill_categories);
   `,
 ];

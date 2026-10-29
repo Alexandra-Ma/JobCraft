@@ -1,4 +1,4 @@
-import type { Page } from "./fixtures";
+import { expect, type Page } from "./fixtures";
 
 // Le mot de passe du Backoffice des tests, dont le hash est dans `playwright.config.ts`.
 export const adminPassword = "mot-de-passe-e2e";
@@ -17,4 +17,12 @@ export async function openSection(page: Page, label: string) {
     .getByRole("navigation", { name: "Navigation du Backoffice" })
     .getByRole("link", { name: label })
     .click();
+}
+
+/** Deletes the open element (« cette Compétence »…), confirming in the dialog. */
+export async function confirmDeletion(page: Page, name: string) {
+  await page.getByRole("button", { name: `Supprimer ${name}` }).click();
+  const dialog = page.getByRole("dialog", { name: `Supprimer ${name} ?` });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Supprimer", exact: true }).click();
 }

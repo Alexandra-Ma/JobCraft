@@ -1,4 +1,8 @@
-import type { ExperienceDomain, ProjectStatus } from "@/corpus/schema";
+import type {
+  ExperienceDomain,
+  ProjectStatus,
+  SkillCategoryNature,
+} from "@/corpus/schema";
 
 /** Les libellés français des valeurs fixes du Corpus, pour le Backoffice. */
 export const domainLabels: Record<ExperienceDomain, string> = {
@@ -21,3 +25,10 @@ export const linkKindLabels = {
   code: "Code",
   page: "Page",
 } as const;
+
+/** The Nature of a Skill category (ADR 0007). */
+export const natureLabels: Record<SkillCategoryNature, string> = {
+  skills: "Savoir-faire",
+  business: "Métier",
+  languages: "Langues",
+};

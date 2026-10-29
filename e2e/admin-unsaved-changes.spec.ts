@@ -10,7 +10,7 @@ const englishLabel = (page: Page) =>
   skillForm(page)
     .getByRole("group", { name: "Libellé" })
     .getByLabel("Anglais (facultatif)");
-const level = (page: Page) => skillForm(page).getByLabel("Niveau (facultatif)");
+const visibility = (page: Page) => skillForm(page).getByLabel("Visibilité");
 
 const leaveDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Modifications non enregistrées" });
@@ -39,12 +39,12 @@ test("the bar counts the unsaved changes, and cancelling them brings back the sa
 
   await englishLabel(page).fill("React (e2e)");
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
-  await level(page).fill("expert");
+  await visibility(page).selectOption("prive");
   await expect(
     page.getByText("2 modifications non enregistrées"),
   ).toBeVisible();
   // Back to its saved value, a field no longer counts.
-  await level(page).fill("");
+  await visibility(page).selectOption("public");
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
 
   await page.getByRole("button", { name: "Annuler les modifications" }).click();

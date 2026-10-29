@@ -161,6 +161,7 @@ type SelectFieldProps = {
   options: readonly { value: string; label: string }[];
   defaultValue: string;
   errors?: FieldErrors;
+  onChange?: (value: string) => void;
 };
 
 export function SelectField({
@@ -169,6 +170,7 @@ export function SelectField({
   options,
   defaultValue,
   errors,
+  onChange,
 }: SelectFieldProps) {
   const id = `field-${name}`;
   const error = errors?.[name];
@@ -181,6 +183,9 @@ export function SelectField({
         id={id}
         name={name}
         defaultValue={defaultValue}
+        onChange={
+          onChange ? (event) => onChange(event.currentTarget.value) : undefined
+        }
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         className={inputClass}

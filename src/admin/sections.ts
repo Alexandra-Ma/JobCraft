@@ -6,7 +6,18 @@ export type Section = {
   label: string;
   /** Number of elements, for the collections. */
   count?: number;
+  /** The label outside the sidebar, where the parent is not beside it. */
+  fullLabel?: string;
+  /** Sub-entries, always shown below the section in the sidebar. */
+  children?: Section[];
 };
+
+/** The entry of `hrefs` the page belongs to: the longest one it is within. */
+export function currentHref(pathname: string, hrefs: string[]) {
+  return hrefs
+    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .toSorted((a, b) => b.length - a.length)[0];
+}
 
 export const corpusPath = "/admin/corpus";
 
@@ -22,6 +33,19 @@ export function corpusSections(corpus: Corpus): Section[] {
       href: "/admin/competences",
       label: "Compétences",
       count: corpus.skills.length,
+      children: [
+        {
+          href: "/admin/competences",
+          label: "Liste",
+          count: corpus.skills.length,
+        },
+        {
+          href: "/admin/competences/categories",
+          label: "Catégories",
+          fullLabel: "Catégories de Compétences",
+          count: corpus.skillCategories.length,
+        },
+      ],
     },
     {
       href: "/admin/formation",

@@ -76,8 +76,9 @@ test("leaving unsaved changes from the palette asks first", async ({
   await page.goto("/admin/competences/react");
   await page
     .getByRole("form", { name: "Compétence" })
-    .getByLabel("Niveau (facultatif)")
-    .fill("expert");
+    .getByRole("group", { name: "Libellé" })
+    .getByLabel("Français")
+    .fill("React (e2e)");
   await page.keyboard.press("ControlOrMeta+k");
   await page.keyboard.type("accueil section");
   await page.keyboard.press("Enter");

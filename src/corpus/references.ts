@@ -3,8 +3,9 @@ import type { Collection } from "./store.ts";
 
 /**
  * Les éléments qui citent l'élément `id` de la collection, pour expliquer pourquoi il ne
- * peut pas être supprimé : une Compétence est citée par des Expériences et des Projets,
- * une Expérience par les Projets dont elle est le cadre.
+ * peut pas être supprimé : une Catégorie de Compétences par ses Compétences, une
+ * Compétence par des Expériences et des Projets, une Expérience par les Projets dont
+ * elle est le cadre.
  */
 export function referencesTo(
   corpus: Corpus,
@@ -22,6 +23,14 @@ export function referencesTo(
     label: `Projet « ${title.fr} »`,
   });
   switch (collection) {
+    case "skillCategories":
+      return corpus.skills
+        .filter((skill) => skill.category === id)
+        .map((skill) => ({
+          collection: "skills" as const,
+          id: skill.id,
+          label: `Compétence « ${skill.label.fr} »`,
+        }));
     case "skills":
       return [
         ...corpus.experiences
@@ -45,7 +54,7 @@ export function referencesTo(
 
 /** An element that cites another one, with what is needed to link to it. */
 export type Reference = {
-  collection: "experiences" | "projects";
+  collection: "skills" | "experiences" | "projects";
   id: string;
   label: string;
 };

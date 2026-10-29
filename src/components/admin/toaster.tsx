@@ -1,0 +1,116 @@
+"use client";
+
+import { CircleAlert, CircleCheck, X } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { doneParams } from "@/admin/usages";
+
+type Toast = { id: number; kind: "success" | "error"; message: string };
+
+let toasts: Toast[] = [];
+let nextId = 0;
+const listeners = new Set<(list: Toast[]) => void>();
+
+function publish(list: Toast[]) {
+  toasts = list;
+  for (const listener of listeners) listener(list);
+}
+
+/** How long a toast stays: an error, longer, to be read. */
+const duration = { success: 5000, error: 10000 } as const;
+
+/**
+ * Tells Alexandra how an action ended, on any page of the Backoffice, even after the
+ * page changed (a deletion goes back to the list).
+ */
+export function showToast(kind: Toast["kind"], message: string) {
+  const toast = { id: nextId++, kind, message };
+  publish([...toasts, toast]);
+  window.setTimeout(() => dismiss(toast.id), duration[kind]);
+}
+
+function dismiss(id: number) {
+  publish(toasts.filter((toast) => toast.id !== id));
+}
+
+/**
+ * The toasts, at the bottom of the screen (above the tab bar on phones), announced to
+ * screen readers: politely for a success, at once for an error.
+ */
+export function Toaster() {
+  const [list, setList] = useState(toasts);
+  const params = useSearchParams();
+  const created = params.get(doneParams.created);
+  const deleted = params.get(doneParams.deleted);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  // Back on a list after a creation or a deletion: told once, then out of the address.
+  // Non-breaking spaces, as French typography wants: « » and « : » stay with their words.
+  useEffect(() => {
+    if (created === null && deleted === null) return;
+    if (created !== null) {
+      showToast(
+        "success",
+        `Création effectuée\u00a0: «\u00a0${created}\u00a0».`,
+      );
+    }
+    if (deleted !== null) {
+      showToast(
+        "success",
+        `Suppression effectuée\u00a0: «\u00a0${deleted}\u00a0».`,
+      );
+    }
+    router.replace(pathname);
+  }, [created, deleted, pathname, router]);
+
+  useEffect(() => {
+    listeners.add(setList);
+    return () => {
+      listeners.delete(setList);
+    };
+  }, []);
+
+  const shown = (kind: Toast["kind"]) =>
+    list
+      .filter((toast) => toast.kind === kind)
+      .map((toast) => (
+        <div
+          key={toast.id}
+          className="pointer-events-auto flex items-center gap-3 rounded-xl bg-surface py-3 pr-2 pl-4 text-sm text-ink shadow-[0_0_0_1px_var(--line),0_8px_24px_rgba(11,27,51,0.16)]"
+        >
+          {toast.kind === "success" ? (
+            <CircleCheck
+              aria-hidden="true"
+              size={18}
+              className="shrink-0 text-success"
+            />
+          ) : (
+            <CircleAlert
+              aria-hidden="true"
+              size={18}
+              className="shrink-0 text-error"
+            />
+          )}
+          <p className="flex-1">{toast.message}</p>
+          <button
+            type="button"
+            aria-label="Fermer le message"
+            onClick={() => dismiss(toast.id)}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-neutral hover:text-ink"
+          >
+            <X aria-hidden="true" size={16} />
+          </button>
+        </div>
+      ));
+
+  return (
+    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-stretch gap-2 sm:left-auto sm:w-96 md:right-6 md:bottom-6">
+      {/* Always in the page, so that a message added later is announced. */}
+      <output className="flex flex-col gap-2">{shown("success")}</output>
+      <div role="alert" className="flex flex-col gap-2">
+        {shown("error")}
+      </div>
+    </div>
+  );
+}

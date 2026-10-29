@@ -36,6 +36,7 @@
   --line: #d9dfea;
   --line-soft: #e3e8f1;
   --error: #b45309;
+  --success: #15803d;
 
   --code: #0b1b33;
   --code-border: transparent;
@@ -106,6 +107,7 @@
   --line: #263757;
   --line-soft: #1e2d4a;
   --error: #f0a35e;
+  --success: #4ade80;
 
   --code: #050b17;
   --code-border: #263757;
@@ -165,6 +167,7 @@
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
   --color-error: var(--error);
+  --color-success: var(--success);
 
   --color-code: var(--code);
   --color-code-border: var(--code-border);
