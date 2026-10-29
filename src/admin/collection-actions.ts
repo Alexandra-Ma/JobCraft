@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { corpusCacheTag } from "@/corpus/cached";
 import { referencesTo } from "@/corpus/references";
+import { type Corpus, skillCategories } from "@/corpus/schema";
 import { corpusStore } from "@/corpus/store";
-import { type FormState, fieldErrors, formToObject } from "./form";
+import { type FormState, fieldErrors, formToObject, slugify } from "./form";
 import { requireSession } from "./session";
 
 /** Les collections éditables dans le Backoffice, la page de leur liste et la mise en forme de leur saisie. */
@@ -46,6 +47,42 @@ const editable = {
 
 export type EditableCollection = keyof typeof editable;
 
+const newSkillsSchema = z
+  .array(z.object({ label: z.string(), category: z.enum(skillCategories) }))
+  .default([]);
+
+/**
+ * The Skills created on the fly in an Experience or Project form (`newSkills.N.…`):
+ * their identifier comes from their name, and each goes after the last Skill of its
+ * category, in the order of the site. Refused if a name gives no identifier or one
+ * that is already taken.
+ */
+function withNewSkills(
+  skills: Corpus["skills"],
+  input: unknown,
+): { skills: Corpus["skills"]; ids: string[] } | { error: string } {
+  const parsed = newSkillsSchema.safeParse(input);
+  if (!parsed.success) return { error: "Compétence à créer invalide." };
+  const next = [...skills];
+  const ids: string[] = [];
+  for (const { label, category } of parsed.data) {
+    const id = slugify(label);
+    if (id === "") return { error: `« ${label} » ne donne pas d'identifiant.` };
+    if (next.some((skill) => skill.id === id)) {
+      return { error: `La Compétence « ${label} » existe déjà (${id}).` };
+    }
+    const last = next.findLastIndex((skill) => skill.category === category);
+    next.splice(last + 1 || next.length, 0, {
+      id,
+      label: { fr: label },
+      category,
+      visibility: "public",
+    });
+    ids.push(id);
+  }
+  return { skills: next, ids };
+}
+
 function settingsOf(collection: EditableCollection) {
   if (!Object.hasOwn(editable, collection)) {
     throw new Error(`Collection non éditable : ${collection}`);
@@ -66,8 +103,13 @@ export async function saveEntry(
   await requireSession();
   const { listPath, defaults, prepare } = settingsOf(collection);
   const submission = previous.submission + 1;
-  const values = prepare({ ...defaults, ...formToObject(formData) });
-  const entries: unknown[] = corpusStore().readComplete()[collection];
+  const prepared: Record<string, unknown> = prepare({
+    ...defaults,
+    ...formToObject(formData),
+  });
+  const { newSkills, ...values } = prepared;
+  const corpus = corpusStore().readComplete();
+  const entries: unknown[] = corpus[collection];
   const index =
     id === null
       ? entries.length
@@ -75,15 +117,40 @@ export async function saveEntry(
   if (index < 0) {
     return { submission, values, errors: { "": "Cet élément n'existe plus." } };
   }
+  // Skills created on the fly are written with the element, or not at all.
+  const created =
+    collection === "experiences" || collection === "projects"
+      ? withNewSkills(corpus.skills, newSkills)
+      : { skills: corpus.skills, ids: [] };
+  // On refusal, the form gets back what was typed, Skills to create included.
+  const submitted = { ...values, newSkills };
+  if ("error" in created) {
+    return { submission, values: submitted, errors: { skills: created.error } };
+  }
+  const linked = {
+    ...values,
+    ...(created.ids.length > 0
+      ? {
+          skills: [
+            ...(Array.isArray(values.skills) ? values.skills : []),
+            ...created.ids,
+          ],
+        }
+      : {}),
+  };
   const next =
-    id === null ? [...entries, values] : entries.with(index, { ...values, id });
+    id === null ? [...entries, linked] : entries.with(index, { ...linked, id });
   try {
-    corpusStore().saveCollection(collection, next);
+    corpusStore().saveCollections(
+      created.ids.length > 0
+        ? { skills: created.skills, [collection]: next }
+        : { [collection]: next },
+    );
   } catch (error) {
     if (!(error instanceof z.ZodError)) throw error;
     return {
       submission,
-      values,
+      values: submitted,
       errors: fieldErrors(error, [collection, index]),
     };
   }

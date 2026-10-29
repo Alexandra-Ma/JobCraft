@@ -36,7 +36,16 @@ test("créer une Expérience la publie sur l'API, la supprimer la retire", async
     .getByRole("group", { name: "Mission 1" })
     .getByLabel("Français")
     .fill("Former des développeurs à React");
-  await form.getByRole("checkbox", { name: "React", exact: true }).check();
+  await form
+    .getByRole("combobox", { name: "Ajouter une Compétence" })
+    .fill("React");
+  await form
+    .getByRole("option", { name: /^React\b/ })
+    .first()
+    .click();
+  await expect(
+    form.getByRole("button", { name: "Retirer React", exact: true }),
+  ).toBeVisible();
   await form.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(page).toHaveURL(/\/admin\/experiences$/);

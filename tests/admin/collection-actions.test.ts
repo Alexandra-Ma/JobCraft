@@ -284,4 +284,84 @@ describe("Server Actions des collections", () => {
 
     expect(state.errors?.[""]).toBe("un seul Projet peut être mis en avant");
   });
+
+  it("créent une Compétence à la volée et la lient dans la même écriture", async () => {
+    const before = elloha();
+    const state = await saveEntry(
+      "experiences",
+      "elloha",
+      initialFormState,
+      form({
+        ...experienceForm(before),
+        "newSkills.0.label": "Zustand",
+        "newSkills.0.category": "frontend",
+      }),
+    );
+
+    expect(state.saved).toBe(true);
+    expect(elloha().skills).toEqual([...before.skills, "zustand"]);
+    const skills = complete().skills;
+    const zustand = skills.findIndex((skill) => skill.id === "zustand");
+    expect(skills[zustand]).toMatchObject({
+      label: { fr: "Zustand" },
+      category: "frontend",
+      visibility: "public",
+    });
+    // After the last frontend Skill, in the order of the site.
+    expect(skills[zustand - 1]?.category).toBe("frontend");
+    expect(skills[zustand + 1]?.category).not.toBe("frontend");
+
+    // Put back: unlink, then delete the Skill.
+    await saveEntry(
+      "experiences",
+      "elloha",
+      initialFormState,
+      form(experienceForm(before)),
+    );
+    await expect(deleteEntry("skills", "zustand")).rejects.toThrow(
+      "redirect:/admin/competences",
+    );
+  });
+
+  it("refusent de créer une Compétence dont l'identifiant est pris, sans rien écrire", async () => {
+    const before = complete();
+    const state = await saveEntry(
+      "experiences",
+      "elloha",
+      initialFormState,
+      form({
+        ...experienceForm(elloha()),
+        "employer.location": "Ailleurs",
+        "newSkills.0.label": "REACT",
+        "newSkills.0.category": "frontend",
+      }),
+    );
+
+    expect(state.errors).toEqual({
+      skills: "La Compétence « REACT » existe déjà (react).",
+    });
+    expect(state.values).toMatchObject({
+      newSkills: [{ label: "REACT", category: "frontend" }],
+    });
+    expect(complete().skills).toEqual(before.skills);
+    expect(elloha()).toEqual(before.experiences.find((e) => e.id === "elloha"));
+  });
+
+  it("ne créent pas la Compétence si l'Expérience est refusée", async () => {
+    const before = complete().skills;
+    const state = await saveEntry(
+      "experiences",
+      "elloha",
+      initialFormState,
+      form({
+        ...experienceForm(elloha()),
+        "period.start": "2025-13",
+        "newSkills.0.label": "Zustand",
+        "newSkills.0.category": "frontend",
+      }),
+    );
+
+    expect(state.errors?.["period.start"]).toBeDefined();
+    expect(complete().skills).toEqual(before);
+  });
 });
