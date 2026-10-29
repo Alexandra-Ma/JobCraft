@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { type FieldErrors, valueAt } from "@/admin/form";
 import { linkKindLabels, statusLabels } from "@/admin/labels";
-import type { SkillChoice } from "@/admin/skill-choices";
+import type { SkillChoices } from "@/admin/skill-choices";
 import { projectStatuses } from "@/corpus/schema";
 import { type EntryAction, EntryForm } from "./entry-form";
 import {
@@ -35,7 +35,7 @@ export function ProjectForm({
   action: EntryAction;
   initial: unknown;
   creating: boolean;
-  skills: SkillChoice[];
+  skills: SkillChoices;
   experiences: SettingChoice[];
 }) {
   return (
@@ -69,7 +69,7 @@ function ProjectFields({
   values: unknown;
   errors?: FieldErrors;
   creating: boolean;
-  skills: SkillChoice[];
+  skills: SkillChoices;
   experiences: SettingChoice[];
 }) {
   const { id, edit, suggest } = useSuggestedId(valueAt(values, "id"));

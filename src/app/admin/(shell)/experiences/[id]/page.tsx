@@ -15,7 +15,8 @@ export default async function ModifierExperience({
 }: PageProps<"/admin/experiences/[id]">) {
   await requireSession();
   const { id } = await params;
-  const { experiences, skills } = corpusStore().readComplete();
+  const corpus = corpusStore().readComplete();
+  const { experiences } = corpus;
   const experience = experiences.find((entry) => entry.id === id);
   if (!experience) notFound();
 
@@ -30,7 +31,7 @@ export default async function ModifierExperience({
         action={saveEntry.bind(null, "experiences", id)}
         initial={experience}
         creating={false}
-        skills={skillChoices(skills)}
+        skills={skillChoices(corpus)}
       />
       <DeleteForm
         action={deleteEntry.bind(null, "experiences", id)}

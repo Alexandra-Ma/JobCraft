@@ -1,4 +1,4 @@
-import type { Corpus, SkillCategory } from "@/corpus/schema";
+import type { Corpus } from "@/corpus/schema";
 
 /** An element the home page points to, with a link to fix it. */
 export type Attention = {
@@ -8,17 +8,17 @@ export type Attention = {
   private: boolean;
 };
 
-/**
- * Languages and business Skills need no Experience or Project to justify them: they are
- * never orphans (until the Nature of a Skill category says so, ADR 0007).
- */
-const neverOrphan: readonly SkillCategory[] = ["language", "business"];
-
 /** What needs attention in the Corpus: provisional Projects and orphan Skills. */
 export function corpusState(corpus: Corpus): {
   provisional: Attention[];
   orphanSkills: Attention[];
 } {
+  // Only know-how must be justified (ADR 0007): languages and business never are orphans.
+  const knowHow = new Set(
+    corpus.skillCategories
+      .filter((category) => category.nature === "skills")
+      .map((category) => category.id),
+  );
   const cited = new Set(
     [...corpus.experiences, ...corpus.projects].flatMap(
       (entry) => entry.skills,
@@ -34,10 +34,7 @@ export function corpusState(corpus: Corpus): {
         private: project.visibility === "prive",
       })),
     orphanSkills: corpus.skills
-      .filter(
-        (skill) =>
-          !neverOrphan.includes(skill.category) && !cited.has(skill.id),
-      )
+      .filter((skill) => knowHow.has(skill.category) && !cited.has(skill.id))
       .map((skill) => ({
         id: skill.id,
         label: skill.label.fr,

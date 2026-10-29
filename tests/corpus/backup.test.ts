@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   backupRetention,
@@ -175,6 +176,47 @@ describe("restoreCorpus", () => {
     });
 
     expect(corpus.profile.name).toBe("Avant la restauration");
+  });
+
+  it("brings back an export from before the Skill categories, with today's five", async () => {
+    const store = seeded();
+    const exported = join(root, "corpus-ancien.json");
+    // The fixtures have no `skillCategories`: the shape of an older export.
+    expect("skillCategories" in fixtureCorpus).toBe(false);
+    writeFileSync(exported, JSON.stringify(fixtureCorpus));
+
+    const { corpus } = await restoreCorpus(store, exported, {
+      uploads,
+      work: root,
+    });
+
+    expect(corpus.skillCategories.map((category) => category.id)).toEqual([
+      "frontend",
+      "backend",
+      "tooling",
+      "language",
+      "business",
+    ]);
+  });
+
+  it("brings back a database from before the Skill categories, migrated", async () => {
+    const store = seeded();
+    // A database of the time: no category of its own (the fixtures, without markers).
+    const source = open(join(root, "source.db"));
+    source.seed(fixtureCorpus);
+    const old = join(root, "ancienne.db");
+    source.backupTo(old);
+    const raw = new DatabaseSync(old);
+    raw.exec("DROP TABLE skill_categories; PRAGMA user_version = 1;");
+    raw.close();
+
+    const { corpus } = await restoreCorpus(store, old, {
+      uploads,
+      work: root,
+    });
+
+    expect(corpus.skillCategories).toHaveLength(5);
+    expect(corpus.skills.length).toBeGreaterThan(0);
   });
 
   it("changes nothing when the source is invalid", async () => {

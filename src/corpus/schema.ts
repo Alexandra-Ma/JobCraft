@@ -19,17 +19,72 @@ export const profileEntrySchema = z.object({
   tagline: localizedSchema,
 });
 
-export const skillCategories = [
-  "frontend",
-  "backend",
-  "tooling",
-  "language",
-  "business",
-] as const;
-
 const idSchema = z
   .string()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "identifiant en kebab-case");
+
+/**
+ * What the Skills of a category are (ADR 0007): know-how to justify by Experiences or
+ * Projects, business, or languages (with a CEFR level). The Nature carries the rules.
+ */
+export const skillCategoryNatures = [
+  "skills",
+  "business",
+  "languages",
+] as const;
+
+export const skillCategoryEntrySchema = z.object({
+  id: idSchema,
+  label: localizedSchema,
+  /** A short sign shown on the site (`</>`); « • » without one. */
+  symbol: z.string().min(1).max(4).optional(),
+  nature: z.enum(skillCategoryNatures),
+});
+
+/**
+ * The Skill categories before they became data: written by the migration into an
+ * existing database, and given to a Corpus that has none (an older export).
+ */
+export function defaultSkillCategories(): (z.input<
+  typeof skillCategoryEntrySchema
+> & { aliases?: string[] })[] {
+  return [
+    {
+      id: "frontend",
+      label: { fr: "Frontend", en: "Frontend" },
+      symbol: "</>",
+      nature: "skills",
+      aliases: ["front", "front end"],
+    },
+    {
+      id: "backend",
+      label: { fr: "Backend", en: "Backend" },
+      symbol: "{ }",
+      nature: "skills",
+      aliases: ["back", "back end"],
+    },
+    {
+      id: "tooling",
+      label: { fr: "Outillage", en: "Tooling" },
+      symbol: ">_",
+      nature: "skills",
+      aliases: ["outils", "tools"],
+    },
+    {
+      id: "language",
+      label: { fr: "Langues", en: "Languages" },
+      symbol: "Aa",
+      nature: "languages",
+    },
+    {
+      id: "business",
+      label: { fr: "Métier", en: "Business" },
+      symbol: "§",
+      nature: "business",
+      aliases: ["métiers"],
+    },
+  ];
+}
 
 /** Mois au format AAAA-MM. */
 const monthSchema = z
@@ -39,7 +94,8 @@ const monthSchema = z
 export const skillEntrySchema = z.object({
   id: idSchema,
   label: localizedSchema,
-  category: z.enum(skillCategories),
+  /** The identifier of a Skill category of the Corpus. */
+  category: idSchema,
   /** Niveau, pour les langues (CECRL). */
   level: z.string().optional(),
 });
@@ -174,7 +230,8 @@ function uniqueIds<T extends { id: string }>(items: T[], ctx: z.RefinementCtx) {
 }
 
 type Linked = {
-  skills: { id: string }[];
+  skillCategories: { id: string }[];
+  skills: { id: string; category: string }[];
   experiences: { id: string; skills: string[] }[];
   projects: {
     id: string;
@@ -185,6 +242,16 @@ type Linked = {
 
 /** Une Expérience ou un Projet ne cite que des Compétences et des Expériences qui existent. */
 function checkReferences(corpus: Linked, ctx: z.RefinementCtx) {
+  const categoryIds = new Set(corpus.skillCategories.map((entry) => entry.id));
+  corpus.skills.forEach((skill, index) => {
+    if (!categoryIds.has(skill.category)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Catégorie de Compétences inconnue : ${skill.category} (Compétence ${skill.id})`,
+        path: ["skills", index, "category"],
+      });
+    }
+  });
   const skillIds = new Set(corpus.skills.map((skill) => skill.id));
   const experienceIds = new Set(corpus.experiences.map((e) => e.id));
   corpus.projects.forEach((project, index) => {
@@ -231,6 +298,7 @@ const oneFeaturedProject = [
 export const publicCorpusSchema = z
   .object({
     profile: profileEntrySchema,
+    skillCategories: z.array(skillCategoryEntrySchema).superRefine(uniqueIds),
     skills: z.array(skillEntrySchema).superRefine(uniqueIds),
     experiences: z.array(experienceEntrySchema).superRefine(uniqueIds),
     education: z.array(educationEntrySchema).superRefine(uniqueIds),
@@ -254,6 +322,16 @@ const visibilitySchema = z.enum(visibilities).default("public");
 export const corpusSchema = z
   .object({
     profile: profileEntrySchema,
+    skillCategories: z
+      .array(
+        skillCategoryEntrySchema.extend({
+          /** Other names the Assistant knows it by (« front »). */
+          aliases: z.array(z.string().min(1)).optional(),
+        }),
+      )
+      .superRefine(uniqueIds)
+      // A Corpus from before the categories were data (an older export): today's five.
+      .default(defaultSkillCategories),
     skills: z
       .array(
         skillEntrySchema.extend({
@@ -262,7 +340,19 @@ export const corpusSchema = z
           aliases: z.array(z.string().min(1)).optional(),
         }),
       )
-      .superRefine(uniqueIds),
+      .superRefine(uniqueIds)
+      .superRefine((skills, ctx) => {
+        // The Skill categories live under /admin/competences/categories in the Backoffice.
+        skills.forEach((skill, index) => {
+          if (skill.id === "categories") {
+            ctx.addIssue({
+              code: "custom",
+              message: "l'identifiant « categories » est réservé",
+              path: [index, "id"],
+            });
+          }
+        });
+      }),
     experiences: z
       .array(
         experienceFields
@@ -324,6 +414,8 @@ export function toPublicCorpus(corpus: Corpus): PublicCorpus {
     entry.visibility === "public";
   const skills = corpus.skills.filter(isPublic);
   const publicSkills = new Set(skills.map((skill) => skill.id));
+  // A category with no public Skill is not shown; its synonyms never are (public schema).
+  const usedCategories = new Set(skills.map((skill) => skill.category));
   const withPublicSkills = <Entry extends { skills: string[] }>(
     entry: Entry,
   ) => ({
@@ -333,6 +425,9 @@ export function toPublicCorpus(corpus: Corpus): PublicCorpus {
   return publicCorpusSchema.parse({
     profile: corpus.profile,
     contact: corpus.contact,
+    skillCategories: corpus.skillCategories.filter((entry) =>
+      usedCategories.has(entry.id),
+    ),
     skills,
     experiences: corpus.experiences.filter(isPublic).map(withPublicSkills),
     education: corpus.education.filter(isPublic),
@@ -342,7 +437,7 @@ export function toPublicCorpus(corpus: Corpus): PublicCorpus {
 
 export type Localized = z.infer<typeof localizedSchema>;
 export type CorpusImage = z.infer<typeof imageSchema>;
-export type SkillCategory = (typeof skillCategories)[number];
+export type SkillCategoryNature = (typeof skillCategoryNatures)[number];
 export type ExperienceDomain = (typeof experienceDomains)[number];
 export type ProjectStatus = (typeof projectStatuses)[number];
 export type Visibility = (typeof visibilities)[number];

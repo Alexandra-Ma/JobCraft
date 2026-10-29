@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { deleteEntry, saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
+import { categoryChoices } from "@/admin/skill-choices";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { SkillForm } from "@/components/admin/skill-form";
@@ -14,9 +15,8 @@ export default async function ModifierCompetence({
 }: PageProps<"/admin/competences/[id]">) {
   await requireSession();
   const { id } = await params;
-  const skill = corpusStore()
-    .readComplete()
-    .skills.find((entry) => entry.id === id);
+  const corpus = corpusStore().readComplete();
+  const skill = corpus.skills.find((entry) => entry.id === id);
   if (!skill) notFound();
 
   return (
@@ -30,6 +30,7 @@ export default async function ModifierCompetence({
         action={saveEntry.bind(null, "skills", id)}
         initial={skill}
         creating={false}
+        categories={categoryChoices(corpus)}
       />
       <DeleteForm
         action={deleteEntry.bind(null, "skills", id)}

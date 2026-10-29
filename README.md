@@ -6,6 +6,7 @@ Le CV et portfolio d'Alexandra Masvidal, développeuse frontend, présenté comm
 curl https://alexandra.mv-dev.fr/api/v1/profile
 curl -H "Accept: application/yaml" https://alexandra.mv-dev.fr/api/v1/profile
 curl "https://alexandra.mv-dev.fr/api/v1/skills?category=language&lang=en"
+curl https://alexandra.mv-dev.fr/api/v1/skill-categories
 ```
 
 Les ressources sont servies en JSON (par défaut) ou en YAML selon l'en-tête `Accept` ; tout autre format renvoie une 406. Les erreurs suivent la RFC 9457 (`application/problem+json`).
@@ -96,7 +97,7 @@ npx pnpm@12.14.0 restore /srv/customer/data/cv/backups/2026-10-27
 npx pnpm@12.14.0 restore ~/corpus-2026-10-27.json
 ```
 
-La source est d'abord validée à part : si elle est invalide, rien ne change. La base actuelle est gardée dans `/srv/customer/data/cv/avant-restauration.db` : restaurer ce fichier (`npx pnpm@12.14.0 restore /srv/customer/data/cv/avant-restauration.db`) annule la restauration. Les images manquantes sont recopiées depuis la sauvegarde ; un export JSON ne contient pas d'images, celles qu'il cite doivent encore être dans les uploads. Ensuite, cliquer « reconstruire » dans le Manager : le site garde le Corpus en cache jusque-là.
+La source est d'abord validée à part : si elle est invalide, rien ne change. La base actuelle est gardée dans `/srv/customer/data/cv/avant-restauration.db` : restaurer ce fichier (`npx pnpm@12.14.0 restore /srv/customer/data/cv/avant-restauration.db`) annule la restauration. Les images manquantes sont recopiées depuis la sauvegarde ; un export JSON ne contient pas d'images, celles qu'il cite doivent encore être dans les uploads. Une sauvegarde ou un export d'avant les Catégories de Compétences se restaure aussi : il retrouve les cinq Catégories d'origine (Frontend, Backend, Outillage, Langues, Métier). Ensuite, cliquer « reconstruire » dans le Manager : le site garde le Corpus en cache jusque-là.
 
 Pour déposer un export JSON sur le serveur sans SFTP : `cat > ~/corpus.json` en SSH, coller le contenu, puis Ctrl+D.
 

@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
+import { defaultSkillCategories } from "@/corpus/schema";
 import { type CorpusStore, openCorpusStore } from "@/corpus/store";
 import { fixtureCorpus } from "../fixtures/corpus";
 import { withPrivateMarkers } from "../fixtures/private";
@@ -141,5 +143,94 @@ describe("corpus-store", () => {
       for (const store of opened.splice(0)) store.close();
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("Catégories de Compétences", () => {
+  it("la migration donne les cinq Catégories actuelles à une base existante, sans toucher aux Compétences", () => {
+    const dir = mkdtempSync(join(tmpdir(), "corpus-categories-"));
+    try {
+      const path = join(dir, "cv.db");
+      const first = openCorpusStore(path);
+      first.seed(fixtureCorpus);
+      const skills = first.readComplete().skills;
+      first.close();
+      // The database as it was before migration 2.
+      const raw = new DatabaseSync(path);
+      raw.exec("DROP TABLE skill_categories; PRAGMA user_version = 1;");
+      raw.close();
+
+      const store = open(path);
+      const corpus = store.readComplete();
+
+      expect(corpus.skillCategories).toEqual(defaultSkillCategories());
+      expect(corpus.skills).toEqual(skills);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("une base neuve reçoit les Catégories du Corpus chargé", () => {
+    const store = open();
+    store.seed({
+      ...fixtureCorpus,
+      skillCategories: [
+        ...defaultSkillCategories(),
+        { id: "design", label: { fr: "Design" }, nature: "skills" },
+      ],
+    });
+
+    expect(store.readComplete().skillCategories.at(-1)?.id).toBe("design");
+  });
+
+  it("refuse une Compétence dans une Catégorie inconnue", () => {
+    const store = open();
+    store.seed(fixtureCorpus);
+    const { skills } = store.readComplete();
+
+    expect(() =>
+      store.saveCollection("skills", [
+        ...skills,
+        {
+          id: "figma",
+          label: { fr: "Figma" },
+          category: "design",
+          visibility: "public",
+        },
+      ]),
+    ).toThrow("Catégorie de Compétences inconnue : design");
+  });
+
+  it("réserve l'identifiant « categories » aux Catégories du Backoffice", () => {
+    const store = open();
+    store.seed(fixtureCorpus);
+    const { skills } = store.readComplete();
+
+    expect(() =>
+      store.saveCollection("skills", [
+        ...skills,
+        {
+          id: "categories",
+          label: { fr: "Catégories" },
+          category: "tooling",
+          visibility: "public",
+        },
+      ]),
+    ).toThrow("l'identifiant « categories » est réservé");
+  });
+
+  it("enregistre une nouvelle Catégorie et la relit dans l'ordre", () => {
+    const store = open();
+    store.seed(fixtureCorpus);
+    const { skillCategories } = store.readComplete();
+
+    store.saveCollection("skillCategories", [
+      { id: "design", label: { fr: "Design" }, nature: "skills" },
+      ...skillCategories,
+    ]);
+
+    expect(
+      store.readComplete().skillCategories.map((category) => category.id),
+    ).toEqual(["design", ...skillCategories.map((category) => category.id)]);
   });
 });

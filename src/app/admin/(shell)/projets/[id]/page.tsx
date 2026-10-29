@@ -16,7 +16,8 @@ export default async function ModifierProjet({
 }: PageProps<"/admin/projets/[id]">) {
   await requireSession();
   const { id } = await params;
-  const { projects, skills, experiences } = corpusStore().readComplete();
+  const corpus = corpusStore().readComplete();
+  const { projects, experiences } = corpus;
   const project = projects.find((entry) => entry.id === id);
   if (!project) notFound();
 
@@ -31,7 +32,7 @@ export default async function ModifierProjet({
         action={saveEntry.bind(null, "projects", id)}
         initial={project}
         creating={false}
-        skills={skillChoices(skills)}
+        skills={skillChoices(corpus)}
         experiences={settingChoices(experiences)}
       />
       <DeleteForm

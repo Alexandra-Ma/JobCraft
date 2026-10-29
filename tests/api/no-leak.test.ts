@@ -9,6 +9,7 @@ import { GET as getProject } from "@/app/api/v1/projects/[id]/route";
 import { GET as listProjects } from "@/app/api/v1/projects/route";
 import { GET as getResume } from "@/app/api/v1/resume/route";
 import { GET as getJsonResume } from "@/app/api/v1/resume.json/route";
+import { GET as listSkillCategories } from "@/app/api/v1/skill-categories/route";
 import { GET as getSkill } from "@/app/api/v1/skills/[id]/route";
 import { GET as listSkills } from "@/app/api/v1/skills/route";
 import { corpusStore } from "@/corpus/store";
@@ -30,6 +31,10 @@ const responses = (): Call[] => [
       listExperiences(apiRequest("/experiences", headers)),
     ] as const,
     ["/skills", listSkills(apiRequest("/skills", headers))] as const,
+    [
+      "/skill-categories",
+      listSkillCategories(apiRequest("/skill-categories", headers)),
+    ] as const,
     ["/education", listEducation(apiRequest("/education", headers))] as const,
     ["/projects", listProjects(apiRequest("/projects", headers))] as const,
     ["/contact", getContact(apiRequest("/contact", headers))] as const,

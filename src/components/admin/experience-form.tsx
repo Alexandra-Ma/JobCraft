@@ -2,7 +2,7 @@
 
 import { type FieldErrors, valueAt } from "@/admin/form";
 import { domainLabels } from "@/admin/labels";
-import type { SkillChoice } from "@/admin/skill-choices";
+import type { SkillChoices } from "@/admin/skill-choices";
 import { experienceDomains } from "@/corpus/schema";
 import { type EntryAction, EntryForm } from "./entry-form";
 import {
@@ -25,7 +25,7 @@ export function ExperienceForm({
   action: EntryAction;
   initial: unknown;
   creating: boolean;
-  skills: SkillChoice[];
+  skills: SkillChoices;
 }) {
   return (
     <EntryForm
@@ -53,7 +53,7 @@ function ExperienceFields({
   values: unknown;
   errors?: FieldErrors;
   creating: boolean;
-  skills: SkillChoice[];
+  skills: SkillChoices;
 }) {
   const { id, edit, suggest } = useSuggestedId(valueAt(values, "id"));
   const text = (path: string) => valueAt(values, path);
