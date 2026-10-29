@@ -8,6 +8,9 @@ import { DeleteForm } from "@/components/admin/delete-form";
 import { ProjectForm } from "@/components/admin/project-form";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function ModifierProjet({
   params,
 }: PageProps<"/admin/projets/[id]">) {

@@ -5,6 +5,9 @@ import { MasterDetail } from "@/components/admin/master-detail";
 import { skillCategories } from "@/corpus/schema";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function CompetencesLayout({
   children,
 }: LayoutProps<"/admin/competences">) {

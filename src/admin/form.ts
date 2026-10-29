@@ -94,6 +94,23 @@ export function fieldErrors(
   return errors;
 }
 
+/**
+ * The errors of a form that edits several parts of the Corpus at once (the Profile and
+ * the Contact): field paths keep the part's name (`profile.name`); an error elsewhere in
+ * the Corpus is for the whole form.
+ */
+export function partErrors(
+  error: z.ZodError,
+  parts: readonly string[],
+): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const [path, message] of Object.entries(fieldErrors(error, []))) {
+    if (parts.includes(path.split(".")[0] ?? "")) errors[path] ??= message;
+    else errors[""] ??= message;
+  }
+  return errors;
+}
+
 /** Un identifiant en kebab-case proposé à partir d'un titre (« Développeuse React » → `developpeuse-react`). */
 export function slugify(title: string): string {
   return title

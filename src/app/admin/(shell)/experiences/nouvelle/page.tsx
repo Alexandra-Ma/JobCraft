@@ -5,6 +5,9 @@ import { EntryHeader } from "@/components/admin/collection-list";
 import { ExperienceForm } from "@/components/admin/experience-form";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function NouvelleExperience() {
   await requireSession();
   const { skills } = corpusStore().readComplete();

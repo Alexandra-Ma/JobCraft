@@ -265,36 +265,3 @@ export function IdField({
     </div>
   );
 }
-
-/** Le bouton d'enregistrement et le résultat du dernier envoi, annoncé aux lecteurs d'écran. */
-export function FormFooter({
-  pending,
-  saved,
-  errors,
-}: {
-  pending: boolean;
-  saved?: boolean;
-  errors?: FieldErrors;
-}) {
-  const formError = errors?.[""];
-  const message = errors
-    ? (formError ??
-      "Le formulaire contient des erreurs, voir les champs signalés.")
-    : saved
-      ? "Enregistré : le site public est à jour."
-      : "";
-  return (
-    <div className="flex flex-wrap items-center gap-4">
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 rounded-full bg-brand px-6 font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-      >
-        {pending ? "Enregistrement…" : "Enregistrer"}
-      </button>
-      <output className={errors ? "text-error" : "text-muted"}>
-        {message}
-      </output>
-    </div>
-  );
-}
