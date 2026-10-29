@@ -2,6 +2,7 @@
 
 import { useSelectedLayoutSegment } from "next/navigation";
 import type { ReactNode } from "react";
+import { pagePadding } from "./frame";
 
 /** Whether an element of the collection is open next to its list. */
 const useEntryOpen = () => useSelectedLayoutSegment() !== null;
@@ -19,14 +20,16 @@ export function MasterDetail({
 }) {
   const open = useEntryOpen();
   return (
-    <main className="lg:grid lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <main className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
       <div
-        className={`lg:sticky lg:top-8 lg:block lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:p-1 ${open ? "hidden" : ""}`}
+        className={`px-4 pt-8 pb-28 sm:px-8 lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-line lg:bg-surface lg:px-2 lg:pt-4 lg:pb-4 ${open ? "hidden" : ""}`}
       >
         {list}
       </div>
-      <div className={`min-w-0 lg:block ${open ? "" : "hidden"}`}>
-        {children}
+      <div
+        className={`min-w-0 lg:block ${pagePadding} ${open ? "" : "hidden"}`}
+      >
+        <div className="max-w-4xl">{children}</div>
       </div>
     </main>
   );
@@ -42,7 +45,7 @@ export function ListHeading({
 }) {
   const Heading = useEntryOpen() ? "h2" : "h1";
   return (
-    <Heading id={id} className="text-2xl font-bold">
+    <Heading id={id} className="text-2xl font-bold lg:text-base">
       {children}
     </Heading>
   );

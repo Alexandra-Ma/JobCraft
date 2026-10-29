@@ -8,6 +8,8 @@ import { ListHeading } from "./master-detail";
 export type ListItem = {
   id: string;
   title: string;
+  /** Shown to the right of the title: a period, a year. */
+  aside?: string;
   detail: string;
   badges: string[];
 };
@@ -59,37 +61,51 @@ export function CollectionList({
   reorderable?: "skills" | "projects";
 }) {
   const headingId = `${basePath.split("/").at(-1)}-liste`;
+  const count = groups.reduce((total, group) => total + group.items.length, 0);
   return (
-    <section aria-labelledby={headingId} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ListHeading id={headingId}>{title}</ListHeading>
-        <Link
-          href={newPath}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 font-semibold text-white no-underline hover:bg-brand-hover"
-        >
-          <Plus aria-hidden="true" size={16} strokeWidth={2} />
-          {addLabel}
-        </Link>
+    <section aria-labelledby={headingId} className="space-y-4">
+      <div className="space-y-1 lg:px-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ListHeading id={headingId}>
+            {title} <span className="font-medium text-muted">{count}</span>
+          </ListHeading>
+          <Link
+            href={newPath}
+            aria-label={addLabel}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-surface px-3 font-semibold text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
+          >
+            <Plus aria-hidden="true" size={16} strokeWidth={2} />
+            Ajouter
+          </Link>
+        </div>
+        {note ? <p className="m-0 text-xs text-muted">{note}</p> : null}
       </div>
-      {note ? <p className="text-muted">{note}</p> : null}
       {groups.map((group) => (
-        <section key={group.title ?? "tout"} className="space-y-2">
+        <section key={group.title ?? "tout"} className="space-y-1">
           {group.title ? (
-            <h3 className="text-base font-semibold">{group.title}</h3>
+            <h3 className="px-2 pt-2 text-xs font-semibold tracking-wide text-muted uppercase">
+              {group.title}
+            </h3>
           ) : null}
-          <ol className="m-0 list-none divide-y divide-line-soft rounded-xl bg-surface p-0 shadow-[0_0_0_1px_var(--line)]">
+          <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
             {group.items.map((item, index) => (
-              <li
-                key={item.id}
-                className="flex items-center gap-2 py-2 pr-1 pl-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <EntryLink href={`${basePath}/${item.id}`}>
-                    {item.title}
-                  </EntryLink>
-                  <p className="m-0 text-muted">{item.detail}</p>
+              <li key={item.id} className="flex items-center gap-1">
+                <EntryLink href={`${basePath}/${item.id}`}>
+                  <span className="flex items-baseline justify-between gap-2">
+                    <strong className="font-semibold">{item.title}</strong>
+                    {item.aside ? (
+                      <span className="text-xs whitespace-nowrap text-muted">
+                        {item.aside}
+                      </span>
+                    ) : null}
+                  </span>
+                  {item.detail ? (
+                    <span className="block text-[13px] text-muted">
+                      {item.detail}
+                    </span>
+                  ) : null}
                   {item.badges.length > 0 ? (
-                    <p className="m-0 mt-1 flex flex-wrap gap-1">
+                    <span className="mt-1 flex flex-wrap gap-1">
                       {item.badges.map((badge) => (
                         <span
                           key={badge}
@@ -98,9 +114,9 @@ export function CollectionList({
                           {badge}
                         </span>
                       ))}
-                    </p>
+                    </span>
                   ) : null}
-                </div>
+                </EntryLink>
                 {reorderable ? (
                   <>
                     <form

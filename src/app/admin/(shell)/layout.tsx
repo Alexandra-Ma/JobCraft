@@ -14,9 +14,7 @@ export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="flex min-h-dvh">
       <AdminSidebar sections={sections} />
-      <div className="min-w-0 flex-1 px-4 pt-8 pb-28 text-sm sm:px-8 md:pb-10">
-        <div className="mx-auto w-full max-w-5xl">{children}</div>
-      </div>
+      <div className="min-w-0 flex-1 text-sm">{children}</div>
       <AdminTabBar sections={sections} />
     </div>
   );

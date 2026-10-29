@@ -1,3 +1,4 @@
+import { domainLabels } from "@/admin/labels";
 import { requireSession } from "@/admin/session";
 import { badgesOf, CollectionList } from "@/components/admin/collection-list";
 import { MasterDetail } from "@/components/admin/master-detail";
@@ -12,9 +13,10 @@ export default async function ExperiencesLayout({
     .toSorted((a, b) => b.period.start.localeCompare(a.period.start))
     .map((experience) => ({
       id: experience.id,
-      title: experience.title.fr,
-      detail: `${experience.employer.name} · ${experience.period.start} → ${experience.period.end ?? "en cours"}`,
-      badges: badgesOf(experience),
+      title: experience.employer.name,
+      aside: `${experience.period.start} → ${experience.period.end ?? "en cours"}`,
+      detail: experience.title.fr,
+      badges: [domainLabels[experience.domain], ...badgesOf(experience)],
     }));
 
   return (

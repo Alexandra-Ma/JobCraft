@@ -13,7 +13,8 @@ export default async function FormationLayout({
     .map((entry) => ({
       id: entry.id,
       title: entry.title.fr,
-      detail: `${entry.school.name} · ${entry.year}`,
+      aside: String(entry.year),
+      detail: entry.school.name,
       badges: badgesOf(entry),
     }));
 

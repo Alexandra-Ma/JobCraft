@@ -17,16 +17,16 @@ test("on a large screen, the list stays next to the element being edited", async
   const links = list(page).getByRole("listitem").getByRole("link");
   const first = links.nth(0);
   const second = links.nth(1);
-  const firstTitle = (await first.textContent()) ?? "";
   await first.click();
 
-  await expect(
-    page.getByRole("heading", { level: 1, name: firstTitle }),
-  ).toBeVisible();
+  await expect(first).toHaveAttribute("aria-current", "page");
+  // The card shows the employer, then the job title the page is named after.
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).not.toContainText("Expériences");
+  await expect(first).toContainText((await title.textContent()) ?? "");
   await expect(
     page.getByRole("heading", { level: 2, name: "Expériences" }),
   ).toBeVisible();
-  await expect(first).toHaveAttribute("aria-current", "page");
   // The back link only serves on small screens.
   await expect(
     page.getByRole("link", { name: "Expériences", exact: true }),
