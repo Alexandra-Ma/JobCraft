@@ -6,6 +6,9 @@ import { DeleteForm } from "@/components/admin/delete-form";
 import { EducationForm } from "@/components/admin/education-form";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function ModifierFormation({
   params,
 }: PageProps<"/admin/formation/[id]">) {

@@ -6,6 +6,9 @@ import { pagePadding } from "@/components/admin/frame";
 import { SectionList } from "@/components/admin/section-list";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function AdminHome() {
   await requireSession();
   const sections = corpusSections(corpusStore().readComplete());

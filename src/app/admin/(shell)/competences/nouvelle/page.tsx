@@ -3,6 +3,9 @@ import { requireSession } from "@/admin/session";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { SkillForm } from "@/components/admin/skill-form";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function NouvelleCompetence() {
   await requireSession();
 

@@ -4,6 +4,9 @@ import { AdminSidebar, AdminTabBar } from "@/components/admin/shell";
 import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 /**
  * The Backoffice frame: a sidebar on large screens, a tab bar at the bottom on small ones.
  * Each page still checks the session itself; this one guards the counts it reads.

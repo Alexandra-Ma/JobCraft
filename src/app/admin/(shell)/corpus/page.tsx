@@ -4,6 +4,9 @@ import { pagePadding } from "@/components/admin/frame";
 import { SectionList } from "@/components/admin/section-list";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 /** The Corpus tab on small screens: its sections, one tap away. */
 export default async function CorpusSections() {
   await requireSession();

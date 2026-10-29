@@ -3,6 +3,7 @@
 import {
   type ReactNode,
   useActionState,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -53,6 +54,19 @@ export function EntryForm({
   const values = showSaved ? saved.values : (state.values ?? initial);
   const errors = showSaved ? undefined : state.errors;
   const viewKey = `${state.submission}-${reset.count}`;
+
+  // Next keeps a page left behind mounted but hidden (React Activity). Leaving with
+  // unsaved changes means giving them up: the form comes back with its saved values.
+  const submission = useRef(state.submission);
+  submission.current = state.submission;
+  useLayoutEffect(
+    () => () =>
+      setReset((current) => ({
+        count: current.count + 1,
+        submission: submission.current,
+      })),
+    [],
+  );
 
   const changes = useUnsavedChanges(form, saved.submission, viewKey);
 

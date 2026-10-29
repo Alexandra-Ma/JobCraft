@@ -12,6 +12,9 @@ const englishLabel = (page: Page) =>
     .getByLabel("Anglais (facultatif)");
 const level = (page: Page) => skillForm(page).getByLabel("Niveau (facultatif)");
 
+const leaveDialog = (page: Page) =>
+  page.getByRole("dialog", { name: "Modifications non enregistrées" });
+
 async function openSkill(page: Page, id: string) {
   await logIn(page);
   await page.goto("/admin/competences");
@@ -27,7 +30,7 @@ test("the bar counts the unsaved changes, and cancelling them brings back the sa
 }) => {
   await openSkill(page, "react");
   const original = await englishLabel(page).inputValue();
-  await expect(page.getByText(/non enregistrée/)).toBeHidden();
+  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
 
   await englishLabel(page).fill("React (e2e)");
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
@@ -40,7 +43,7 @@ test("the bar counts the unsaved changes, and cancelling them brings back the sa
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
 
   await page.getByRole("button", { name: "Annuler les modifications" }).click();
-  await expect(page.getByText(/non enregistrée/)).toBeHidden();
+  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
   await expect(englishLabel(page)).toHaveValue(original);
 });
 
@@ -66,7 +69,7 @@ test("Profile and Contact share one bar and one save button", async ({
     1,
   );
   await page.getByRole("button", { name: "Annuler les modifications" }).click();
-  await expect(page.getByText(/non enregistrée/)).toBeHidden();
+  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
 });
 
 test("⌘S / Ctrl+S saves the open form", async ({ page }) => {
@@ -77,11 +80,11 @@ test("⌘S / Ctrl+S saves the open form", async ({ page }) => {
   await englishLabel(page).fill(`${original} (e2e)`);
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status).toHaveText("Enregistré : le site public est à jour.");
-  await expect(page.getByText(/non enregistrée/)).toBeHidden();
+  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
 
   await englishLabel(page).fill(original);
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText(/non enregistrée/)).toBeHidden();
+  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
   await expect(englishLabel(page)).toHaveValue(original);
 });
 
@@ -116,14 +119,65 @@ test("following a link with unsaved changes asks first", async ({ page }) => {
     .getByRole("navigation", { name: "Navigation du Backoffice" })
     .getByRole("link", { name: "Accueil" });
 
-  page.once("dialog", (dialog) => dialog.dismiss());
   await home.click();
+  await expect(leaveDialog(page)).toContainText(
+    "1 modification n'est pas enregistrée",
+  );
+  // The safe choice has the focus.
+  await expect(
+    leaveDialog(page).getByRole("button", { name: "Rester sur la page" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(leaveDialog(page)).toBeHidden();
   await expect(page).toHaveURL(/\/admin\/competences\/react$/);
   await expect(englishLabel(page)).toHaveValue("React (e2e)");
 
-  page.once("dialog", (dialog) => dialog.accept());
+  // Échap stays too.
   await home.click();
+  await page.keyboard.press("Escape");
+  await expect(leaveDialog(page)).toBeHidden();
+  await expect(page).toHaveURL(/\/admin\/competences\/react$/);
+
+  await home.click();
+  await leaveDialog(page)
+    .getByRole("button", { name: "Quitter sans enregistrer" })
+    .click();
   await expect(page).toHaveURL(/\/admin$/);
+});
+
+test("changes given up do not follow to the next pages, nor come back", async ({
+  page,
+}) => {
+  await openSkill(page, "react");
+  const original = await englishLabel(page).inputValue();
+  await englishLabel(page).fill("React (e2e)");
+  const nav = page.getByRole("navigation", {
+    name: "Navigation du Backoffice",
+  });
+
+  await nav.getByRole("link", { name: /^Expériences/ }).click();
+  await leaveDialog(page)
+    .getByRole("button", { name: "Quitter sans enregistrer" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/experiences$/);
+
+  // Next keeps the page left behind, hidden: its form no longer counts.
+  await page
+    .getByRole("region", { name: "Expériences" })
+    .getByRole("link")
+    .filter({ hasText: "elloha" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/experiences\/elloha$/);
+  await expect(leaveDialog(page)).toBeHidden();
+
+  // Back on the Skill, its saved values.
+  await nav.getByRole("link", { name: /^Compétences/ }).click();
+  await page
+    .getByRole("region", { name: "Compétences" })
+    .locator('a[href="/admin/competences/react"]')
+    .click();
+  await expect(englishLabel(page)).toHaveValue(original);
+  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
 });
 
 test("going back with unsaved changes asks first", async ({ page }) => {
@@ -131,13 +185,17 @@ test("going back with unsaved changes asks first", async ({ page }) => {
   await englishLabel(page).fill("React (e2e)");
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
 
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.goBack();
+  await leaveDialog(page)
+    .getByRole("button", { name: "Rester sur la page" })
+    .click();
   await expect(page).toHaveURL(/\/admin\/competences\/react$/);
   await expect(englishLabel(page)).toHaveValue("React (e2e)");
 
-  page.once("dialog", (dialog) => dialog.accept());
   await page.goBack();
+  await leaveDialog(page)
+    .getByRole("button", { name: "Quitter sans enregistrer" })
+    .click();
   await expect(page).toHaveURL(/\/admin\/competences$/);
 });
 
@@ -175,13 +233,20 @@ test("on a 320 px phone, the bar stays above the tab bar", async ({ page }) => {
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`axe, unsaved changes bar (${colorScheme})`, async ({ page }) => {
+  test(`axe, unsaved changes bar and dialog (${colorScheme})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme });
     await openSkill(page, "react");
     await englishLabel(page).fill("React (e2e)");
     await expect(
       page.getByText("1 modification non enregistrée"),
     ).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Navigation du Backoffice" })
+      .getByRole("link", { name: "Accueil" })
+      .click();
+    await expect(leaveDialog(page)).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute(
       "data-theme",
       colorScheme,

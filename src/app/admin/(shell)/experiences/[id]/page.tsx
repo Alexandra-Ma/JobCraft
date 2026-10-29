@@ -7,6 +7,9 @@ import { DeleteForm } from "@/components/admin/delete-form";
 import { ExperienceForm } from "@/components/admin/experience-form";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function ModifierExperience({
   params,
 }: PageProps<"/admin/experiences/[id]">) {

@@ -6,6 +6,9 @@ import { EntryHeader } from "@/components/admin/collection-list";
 import { ProjectForm } from "@/components/admin/project-form";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function NouveauProjet() {
   await requireSession();
   const { skills, experiences } = corpusStore().readComplete();

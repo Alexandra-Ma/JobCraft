@@ -3,6 +3,9 @@ import { pagePadding } from "@/components/admin/frame";
 import { ProfileContactForm } from "@/components/admin/profile-contact-form";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function ProfilEtContact() {
   await requireSession();
   const { profile, contact } = corpusStore().readComplete();

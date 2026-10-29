@@ -4,6 +4,9 @@ import { badgesOf, CollectionList } from "@/components/admin/collection-list";
 import { MasterDetail } from "@/components/admin/master-detail";
 import { corpusStore } from "@/corpus/store";
 
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
 export default async function ProjetsLayout({
   children,
 }: LayoutProps<"/admin/projets">) {
