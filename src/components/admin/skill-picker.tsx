@@ -3,19 +3,15 @@
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FieldErrors } from "@/admin/form";
-import { categoryLabels } from "@/admin/labels";
-import type { SkillChoice } from "@/admin/skill-choices";
-import { type SkillCategory, skillCategories } from "@/corpus/schema";
+import type { SkillChoice, SkillChoices } from "@/admin/skill-choices";
 import { Option } from "./listbox-option";
 
-type NewSkill = { label: string; category: SkillCategory };
+/** A Skill to create on save, in the category of that identifier. */
+type NewSkill = { label: string; category: string };
 
 /** Lower case, without accents: « réact » finds « React ». */
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
-
-const isCategory = (value: string): value is SkillCategory =>
-  skillCategories.some((category) => category === value);
 
 /** The Skills to create read back from a refused submission (`newSkills.N.…`). */
 function newSkillsOf(values: unknown): NewSkill[] {
@@ -28,9 +24,7 @@ function newSkillsOf(values: unknown): NewSkill[] {
     if (!item || typeof item !== "object") return [];
     const label = "label" in item ? item.label : undefined;
     const category = "category" in item ? item.category : undefined;
-    return typeof label === "string" &&
-      typeof category === "string" &&
-      isCategory(category)
+    return typeof label === "string" && typeof category === "string"
       ? [{ label, category }]
       : [];
   });
@@ -47,12 +41,12 @@ const nameOf = (skill: SkillChoice) =>
  * enregistré reste celui des liens (les nouvelles à la suite).
  */
 export function SkillPicker({
-  skills,
+  skills: { categories, skills },
   selected: initialSelected,
   values,
   errors,
 }: {
-  skills: SkillChoice[];
+  skills: SkillChoices;
   selected: string[];
   /** The form's values, for the Skills to create after a refused submission. */
   values: unknown;
@@ -65,7 +59,7 @@ export function SkillPicker({
   const [active, setActive] = useState(0);
   // The name being created, while its category is chosen.
   const [naming, setNaming] = useState<string | null>(null);
-  const [category, setCategory] = useState<SkillCategory>(skillCategories[0]);
+  const [category, setCategory] = useState(categories[0]?.id ?? "");
   const input = useRef<HTMLInputElement>(null);
   const categorySelect = useRef<HTMLSelectElement>(null);
   const id = useId();
@@ -139,14 +133,14 @@ export function SkillPicker({
 
   // Linked Skills, by category in the order of the site.
   const groups = [
-    ...skillCategories.map((group) => ({
-      title: categoryLabels[group],
+    ...categories.map((group) => ({
+      title: group.label,
       linked: skills
         .filter(
-          (skill) => skill.category === group && selected.includes(skill.id),
+          (skill) => skill.category === group.id && selected.includes(skill.id),
         )
         .map((skill) => ({ id: skill.id, label: nameOf(skill) })),
-      created: created.filter((skill) => skill.category === group),
+      created: created.filter((skill) => skill.category === group.id),
     })),
     // Not in the list of Skills (saved meanwhile): shown by identifier.
     {
@@ -303,24 +297,20 @@ export function SkillPicker({
             hidden={!expanded}
             className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-lg bg-surface p-0 shadow-[0_0_0_1px_var(--line),0_8px_24px_rgba(11,27,51,0.12)]"
           >
-            {skillCategories.map((group) => {
+            {categories.map((group) => {
               const inGroup = options.flatMap((option, index) =>
-                option.kind === "link" && option.skill.category === group
+                option.kind === "link" && option.skill.category === group.id
                   ? [{ skill: option.skill, index }]
                   : [],
               );
               return inGroup.length === 0 ? null : (
                 // biome-ignore lint/a11y/useSemanticElements: a group of options in a listbox, not a form fieldset.
-                <div
-                  key={group}
-                  role="group"
-                  aria-label={categoryLabels[group]}
-                >
+                <div key={group.id} role="group" aria-label={group.label}>
                   <div
                     aria-hidden="true"
                     className="sticky top-0 bg-surface px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-muted uppercase"
                   >
-                    {categoryLabels[group]}
+                    {group.label}
                   </div>
                   {inGroup.map(({ skill, index }) => (
                     <Option
@@ -363,15 +353,12 @@ export function SkillPicker({
                 ref={categorySelect}
                 id={`${id}-category`}
                 value={category}
-                onChange={(event) => {
-                  if (isCategory(event.target.value))
-                    setCategory(event.target.value);
-                }}
+                onChange={(event) => setCategory(event.target.value)}
                 className="block min-h-11 w-full rounded-lg bg-surface px-3 py-2 text-ink shadow-[0_0_0_1px_var(--line)]"
               >
-                {skillCategories.map((option) => (
-                  <option key={option} value={option}>
-                    {categoryLabels[option]}
+                {categories.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
                   </option>
                 ))}
               </select>

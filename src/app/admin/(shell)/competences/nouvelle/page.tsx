@@ -1,7 +1,9 @@
 import { saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
+import { categoryChoices } from "@/admin/skill-choices";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { SkillForm } from "@/components/admin/skill-form";
+import { corpusStore } from "@/corpus/store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -18,8 +20,9 @@ export default async function NouvelleCompetence() {
       />
       <SkillForm
         action={saveEntry.bind(null, "skills", null)}
-        initial={{ visibility: "public", category: "frontend" }}
+        initial={{ visibility: "public" }}
         creating
+        categories={categoryChoices(corpusStore().readComplete())}
       />
     </div>
   );

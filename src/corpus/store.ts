@@ -47,14 +47,41 @@ export type CorpusStore = {
 };
 
 export const collections = [
+  "skillCategories",
   "skills",
   "experiences",
   "education",
   "projects",
 ] as const;
 
-/** Les entités du Corpus qui sont des listes ordonnées, avec une Visibilité par élément. */
+/**
+ * Les entités du Corpus qui sont des listes ordonnées ; toutes portent une Visibilité
+ * par élément, sauf les Catégories de Compétences.
+ */
 export type Collection = (typeof collections)[number];
+
+/** The table of each collection. */
+const tables: Record<Collection, string> = {
+  skillCategories: "skill_categories",
+  skills: "skills",
+  experiences: "experiences",
+  education: "education",
+  projects: "projects",
+};
+
+/** Whether the elements of the collection have a Visibility, kept in its own column. */
+const hasVisibility = (collection: Collection) =>
+  collection !== "skillCategories";
+
+/** An element as stored: its Visibility (if any) in a column, the rest as JSON. */
+function rowsOf(corpus: Corpus, collection: Collection) {
+  const entries: { id: string; visibility?: string }[] = corpus[collection];
+  return entries.map(({ visibility, ...entry }) => ({
+    id: entry.id,
+    visibility: visibility ?? null,
+    data: JSON.stringify(entry),
+  }));
+}
 
 export function openCorpusStore(path: string): CorpusStore {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
@@ -86,6 +113,23 @@ export function openCorpusStore(path: string): CorpusStore {
     db.exec(`PRAGMA user_version = ${migrations.length}`);
   });
 
+  function insertRow(
+    collection: Collection,
+    row: { id: string; visibility: string | null; data: string },
+    position: number,
+    updatedAt: string,
+  ) {
+    if (hasVisibility(collection)) {
+      db.prepare(
+        `INSERT INTO ${tables[collection]} (id, position, visibility, data, updated_at) VALUES (?, ?, ?, ?, ?)`,
+      ).run(row.id, position, row.visibility ?? "public", row.data, updatedAt);
+    } else {
+      db.prepare(
+        `INSERT INTO ${tables[collection]} (id, position, data, updated_at) VALUES (?, ?, ?, ?)`,
+      ).run(row.id, position, row.data, updatedAt);
+    }
+  }
+
   // Les deux lectures sont gardées en mémoire jusqu'à la prochaine écriture.
   let complete: Corpus | undefined;
   let publicOnly: PublicCorpus | undefined;
@@ -107,19 +151,25 @@ export function openCorpusStore(path: string): CorpusStore {
           .data,
       );
     // La Visibilité vit dans sa colonne, pas dans le JSON de l'élément.
-    const list = (table: (typeof collections)[number]) =>
+    const list = (collection: Collection) =>
       (
         db
-          .prepare(`SELECT data, visibility FROM ${table} ORDER BY position`)
-          .all() as { data: string; visibility: string }[]
-      ).map((row) => ({ ...JSON.parse(row.data), visibility: row.visibility }));
+          .prepare(
+            hasVisibility(collection)
+              ? `SELECT data, visibility FROM ${tables[collection]} ORDER BY position`
+              : `SELECT data FROM ${tables[collection]} ORDER BY position`,
+          )
+          .all() as { data: string; visibility?: string }[]
+      ).map((row) => ({
+        ...JSON.parse(row.data),
+        ...(row.visibility ? { visibility: row.visibility } : {}),
+      }));
     complete = corpusSchema.parse({
       profile: single("profile"),
       contact: single("contact"),
-      skills: list("skills"),
-      experiences: list("experiences"),
-      education: list("education"),
-      projects: list("projects"),
+      ...Object.fromEntries(
+        collections.map((collection) => [collection, list(collection)]),
+      ),
     });
     return complete;
   }
@@ -143,18 +193,11 @@ export function openCorpusStore(path: string): CorpusStore {
           `INSERT INTO ${table} (id, data, updated_at) VALUES (1, ?, ?)`,
         ).run(JSON.stringify(corpus[table]), now);
       }
-      for (const table of collections) {
-        const insert = db.prepare(
-          `INSERT INTO ${table} (id, position, visibility, data, updated_at) VALUES (?, ?, ?, ?, ?)`,
-        );
-        corpus[table].forEach(({ visibility, ...entry }, position) => {
-          insert.run(
-            entry.id,
-            position,
-            visibility,
-            JSON.stringify(entry),
-            now,
-          );
+      for (const collection of collections) {
+        // An empty database already has today's categories only if it held a Corpus.
+        db.exec(`DELETE FROM ${tables[collection]}`);
+        rowsOf(corpus, collection).forEach((row, position) => {
+          insertRow(collection, row, position, now);
         });
       }
     });
@@ -196,11 +239,13 @@ export function openCorpusStore(path: string): CorpusStore {
           (
             db
               .prepare(
-                `SELECT id, visibility, data, updated_at FROM ${collection}`,
+                hasVisibility(collection)
+                  ? `SELECT id, visibility, data, updated_at FROM ${tables[collection]}`
+                  : `SELECT id, data, updated_at FROM ${tables[collection]}`,
               )
               .all() as {
               id: string;
-              visibility: string;
+              visibility?: string;
               data: string;
               updated_at: string;
             }[]
@@ -210,21 +255,17 @@ export function openCorpusStore(path: string): CorpusStore {
     );
     transaction(() => {
       for (const collection of changed) {
-        db.exec(`DELETE FROM ${collection}`);
-        const insert = db.prepare(
-          `INSERT INTO ${collection} (id, position, visibility, data, updated_at) VALUES (?, ?, ?, ?, ?)`,
-        );
-        corpus[collection].forEach(({ visibility, ...entry }, position) => {
-          const data = JSON.stringify(entry);
-          const before = previous.get(collection)?.get(entry.id);
+        db.exec(`DELETE FROM ${tables[collection]}`);
+        rowsOf(corpus, collection).forEach((row, position) => {
+          const before = previous.get(collection)?.get(row.id);
           // Un élément seulement déplacé garde sa date de modification.
           const unchanged =
-            before?.data === data && before.visibility === visibility;
-          insert.run(
-            entry.id,
+            before?.data === row.data &&
+            (before.visibility ?? null) === row.visibility;
+          insertRow(
+            collection,
+            row,
             position,
-            visibility,
-            data,
             unchanged ? before.updated_at : now,
           );
         });

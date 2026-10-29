@@ -11,7 +11,8 @@ export const instant = false;
 
 export default async function NouveauProjet() {
   await requireSession();
-  const { skills, experiences } = corpusStore().readComplete();
+  const corpus = corpusStore().readComplete();
+  const { experiences } = corpus;
 
   return (
     <div className="space-y-8">
@@ -24,7 +25,7 @@ export default async function NouveauProjet() {
         action={saveEntry.bind(null, "projects", null)}
         initial={{ visibility: "public", status: "in-progress" }}
         creating
-        skills={skillChoices(skills)}
+        skills={skillChoices(corpus)}
         experiences={settingChoices(experiences)}
       />
     </div>

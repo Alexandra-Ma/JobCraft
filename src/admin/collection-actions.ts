@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { corpusCacheTag } from "@/corpus/cached";
 import { referencesTo } from "@/corpus/references";
-import { type Corpus, skillCategories } from "@/corpus/schema";
+import type { Corpus } from "@/corpus/schema";
 import { corpusStore } from "@/corpus/store";
 import { type FormState, fieldErrors, formToObject, slugify } from "./form";
 import { requireSession } from "./session";
@@ -48,7 +48,8 @@ const editable = {
 export type EditableCollection = keyof typeof editable;
 
 const newSkillsSchema = z
-  .array(z.object({ label: z.string(), category: z.enum(skillCategories) }))
+  // The category must exist: the validation of the Corpus checks it.
+  .array(z.object({ label: z.string(), category: z.string() }))
   .default([]);
 
 /**

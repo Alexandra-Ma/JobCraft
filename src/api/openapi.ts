@@ -24,6 +24,10 @@ import {
 } from "./resources/projects";
 import { resumeSchema } from "./resources/resume";
 import {
+  skillCategoriesQuery,
+  skillCategoryListSchema,
+} from "./resources/skill-categories";
+import {
   skillDetailSchema,
   skillIdParams,
   skillListSchema,
@@ -117,8 +121,18 @@ export function buildOpenApiDocument(corpus: PublicCorpus) {
     operationId: "listSkills",
     summary: "Compétences par catégorie",
     description: "Les Compétences, rangées par catégorie.",
-    schema: skillListSchema,
-    query: skillsQuery,
+    schema: skillListSchema(corpus),
+    query: skillsQuery(corpus),
+  });
+
+  registerResource(registry, {
+    path: "/skill-categories",
+    operationId: "listSkillCategories",
+    summary: "Catégories de Compétences",
+    description:
+      "Les Catégories de Compétences, dans l'ordre du site ; seulement celles qui ont au moins une Compétence.",
+    schema: skillCategoryListSchema,
+    query: skillCategoriesQuery,
   });
 
   registerResource(registry, {

@@ -1,5 +1,5 @@
 import type { Corpus } from "@/corpus/schema";
-import { categoryLabels, statusLabels } from "./labels";
+import { statusLabels } from "./labels";
 import { corpusSections } from "./sections";
 
 /** What the ⌘K palette offers, by group. */
@@ -24,6 +24,9 @@ const privately = (visibility: string, detail: string) =>
  * creation of a new element.
  */
 export function paletteItems(corpus: Corpus): PaletteItem[] {
+  const categoryLabel = new Map(
+    corpus.skillCategories.map((category) => [category.id, category.label.fr]),
+  );
   const sections: PaletteItem[] = [
     { label: "Accueil", href: "/admin" },
     ...corpusSections(corpus),
@@ -53,7 +56,7 @@ export function paletteItems(corpus: Corpus): PaletteItem[] {
       label: skill.label.fr,
       detail: privately(
         skill.visibility,
-        `Compétence · ${categoryLabels[skill.category]}`,
+        `Compétence · ${categoryLabel.get(skill.category) ?? skill.category}`,
       ),
       href: `/admin/competences/${skill.id}`,
       keywords: [skill.label.en ?? "", ...(skill.aliases ?? [])],

@@ -1,8 +1,7 @@
 "use client";
 
 import { type FieldErrors, valueAt } from "@/admin/form";
-import { categoryLabels } from "@/admin/labels";
-import { skillCategories } from "@/corpus/schema";
+import type { CategoryChoice } from "@/admin/skill-choices";
 import { type EntryAction, EntryForm } from "./entry-form";
 import {
   IdField,
@@ -17,10 +16,13 @@ export function SkillForm({
   action,
   initial,
   creating,
+  categories,
 }: {
   action: EntryAction;
   initial: unknown;
   creating: boolean;
+  /** The Skill categories of the Corpus, in their order. */
+  categories: CategoryChoice[];
 }) {
   return (
     <EntryForm
@@ -28,7 +30,12 @@ export function SkillForm({
       initial={initial}
       label="Compétence"
       fields={(values, errors) => (
-        <SkillFields values={values} errors={errors} creating={creating} />
+        <SkillFields
+          values={values}
+          errors={errors}
+          creating={creating}
+          categories={categories}
+        />
       )}
     />
   );
@@ -38,10 +45,12 @@ function SkillFields({
   values,
   errors,
   creating,
+  categories,
 }: {
   values: unknown;
   errors?: FieldErrors;
   creating: boolean;
+  categories: CategoryChoice[];
 }) {
   const { id, edit, suggest } = useSuggestedId(valueAt(values, "id"));
   const text = (path: string) => valueAt(values, path);
@@ -60,11 +69,12 @@ function SkillFields({
       <SelectField
         name="category"
         label="Catégorie"
-        defaultValue={text("category") || "frontend"}
+        // A new Skill goes into the first category by default.
+        defaultValue={text("category") || (categories[0]?.id ?? "")}
         errors={errors}
-        options={skillCategories.map((category) => ({
-          value: category,
-          label: categoryLabels[category],
+        options={categories.map((category) => ({
+          value: category.id,
+          label: category.label,
         }))}
       />
       <TextField

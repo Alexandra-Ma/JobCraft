@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  type PublicCorpus,
-  type SkillCategory,
-  skillCategories,
-} from "@/corpus/schema";
+import type { PublicCorpus } from "@/corpus/schema";
 import type { Outcome } from "../http";
 import { type Lang, localize } from "../lang";
 import { notFound } from "../problem";
@@ -13,7 +9,10 @@ export const skillSchema = z
   .object({
     id: z.string(),
     label: z.string(),
-    category: z.enum(skillCategories),
+    category: z.string().meta({
+      description:
+        "Identifiant de sa Catégorie de Compétences (voir /skill-categories).",
+    }),
     level: z.string().optional(),
   })
   .meta({ id: "Skill", description: "Une Compétence." });
@@ -41,10 +40,18 @@ export const skillDetailSchema = skillSchema
 
 export type SkillDetail = z.infer<typeof skillDetailSchema>;
 
-export const skillCategoryParam = z
-  .enum(skillCategories)
-  .optional()
-  .meta({ description: "Ne garder que les Compétences de cette catégorie." });
+/** One of these values; none at all accepts nothing. */
+function oneOf(values: string[]) {
+  const [first, ...rest] = values;
+  return first === undefined ? z.never() : z.enum([first, ...rest]);
+}
+
+/** A category shown by the API: the list is taken from the Corpus, which can change. */
+export function skillCategoryParam(corpus: PublicCorpus) {
+  return oneOf(corpus.skillCategories.map((category) => category.id))
+    .optional()
+    .meta({ description: "Ne garder que les Compétences de cette catégorie." });
+}
 
 /** Identifiant d'une Compétence existante : la liste est tirée du Corpus, qui peut changer à tout moment. */
 export function skillIdParam(corpus: PublicCorpus) {
@@ -53,10 +60,8 @@ export function skillIdParam(corpus: PublicCorpus) {
   );
 }
 
-export const skillsQuery = z.object({
-  lang: langParam,
-  category: skillCategoryParam,
-});
+export const skillsQuery = (corpus: PublicCorpus) =>
+  z.object({ lang: langParam, category: skillCategoryParam(corpus) });
 
 export const skillIdParams = z.object({
   id: z
@@ -64,12 +69,13 @@ export const skillIdParams = z.object({
     .meta({ description: "Identifiant de la Compétence.", example: "react" }),
 });
 
-export const skillListSchema = collectionSchema("SkillList", skillSchema, {
-  lang: langParam,
-  category: skillCategoryParam,
-});
+export const skillListSchema = (corpus: PublicCorpus) =>
+  collectionSchema("SkillList", skillSchema, {
+    lang: langParam,
+    category: skillCategoryParam(corpus),
+  });
 
-export type SkillList = z.infer<typeof skillListSchema>;
+export type SkillList = z.infer<ReturnType<typeof skillListSchema>>;
 
 function toSkill(entry: PublicCorpus["skills"][number], lang: Lang): Skill {
   return {
@@ -83,13 +89,13 @@ function toSkill(entry: PublicCorpus["skills"][number], lang: Lang): Skill {
 /** Compétences rangées par catégorie, dans l'ordre des catégories puis du Corpus. */
 export function listSkills(
   corpus: PublicCorpus,
-  query: { lang: Lang; category?: SkillCategory },
+  query: { lang: Lang; category?: string },
 ): SkillList {
-  const data = skillCategories
-    .filter((category) => !query.category || category === query.category)
-    .flatMap((category) =>
+  const data = corpus.skillCategories
+    .filter(({ id }) => !query.category || id === query.category)
+    .flatMap(({ id }) =>
       corpus.skills
-        .filter((entry) => entry.category === category)
+        .filter((entry) => entry.category === id)
         .map((entry) => toSkill(entry, query.lang)),
     );
   return {

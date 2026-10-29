@@ -10,7 +10,7 @@ export const instant = false;
 
 export default async function NouvelleExperience() {
   await requireSession();
-  const { skills } = corpusStore().readComplete();
+  const corpus = corpusStore().readComplete();
 
   return (
     <div className="space-y-8">
@@ -28,7 +28,7 @@ export default async function NouvelleExperience() {
           skills: [],
         }}
         creating
-        skills={skillChoices(skills)}
+        skills={skillChoices(corpus)}
       />
     </div>
   );

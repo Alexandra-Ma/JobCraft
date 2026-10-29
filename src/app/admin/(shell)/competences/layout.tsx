@@ -1,8 +1,6 @@
-import { categoryLabels } from "@/admin/labels";
 import { requireSession } from "@/admin/session";
 import { badgesOf, CollectionList } from "@/components/admin/collection-list";
 import { MasterDetail } from "@/components/admin/master-detail";
-import { skillCategories } from "@/corpus/schema";
 import { corpusStore } from "@/corpus/store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -12,11 +10,11 @@ export default async function CompetencesLayout({
   children,
 }: LayoutProps<"/admin/competences">) {
   await requireSession();
-  const { skills } = corpusStore().readComplete();
+  const { skillCategories, skills } = corpusStore().readComplete();
   const groups = skillCategories.map((category) => ({
-    title: categoryLabels[category],
+    title: category.label.fr,
     items: skills
-      .filter((skill) => skill.category === category)
+      .filter((skill) => skill.category === category.id)
       .map((skill) => ({
         id: skill.id,
         title: skill.label.fr,

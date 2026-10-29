@@ -1,9 +1,13 @@
-import type { CorpusInput } from "../../src/corpus/schema.ts";
+import {
+  type CorpusInput,
+  defaultSkillCategories,
+} from "../../src/corpus/schema.ts";
 
 /**
  * Le Corpus des fixtures, enrichi d'éléments et de champs privés qui contiennent tous
  * « fuite » : en retrouver un dans une réponse publique est une fuite.
  * Les éléments publics citent la Compétence privée, pour vérifier que la référence est retirée.
+ * Une Catégorie de Compétences n'a que la Compétence privée : elle ne doit pas sortir non plus.
  */
 export function withPrivateMarkers(corpus: CorpusInput): CorpusInput {
   const [experience, ...experiences] = corpus.experiences;
@@ -17,6 +21,19 @@ export function withPrivateMarkers(corpus: CorpusInput): CorpusInput {
       phone: "fuite-telephone",
       address: "fuite-adresse",
     },
+    skillCategories: [
+      ...(corpus.skillCategories ?? defaultSkillCategories()).map(
+        (category) => ({
+          ...category,
+          aliases: [...(category.aliases ?? []), "fuite-synonyme-categorie"],
+        }),
+      ),
+      {
+        id: "fuite-categorie",
+        label: { fr: "fuite catégorie" },
+        nature: "skills",
+      },
+    ],
     skills: [
       ...corpus.skills.map((skill) => ({
         ...skill,
@@ -25,7 +42,7 @@ export function withPrivateMarkers(corpus: CorpusInput): CorpusInput {
       {
         id: "fuite-competence",
         label: { fr: "fuite compétence" },
-        category: "tooling",
+        category: "fuite-categorie",
         visibility: "prive",
       },
     ],

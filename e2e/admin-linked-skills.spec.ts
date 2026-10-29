@@ -49,7 +49,7 @@ test("on focus, every Skill not linked yet, by category, narrowed as one types",
   await expect(
     list.getByRole("option", { name: "React", exact: true }),
   ).toHaveCount(0);
-  await expect(list.getByRole("group", { name: "Outils" })).toBeVisible();
+  await expect(list.getByRole("group", { name: "Outillage" })).toBeVisible();
   const all = await list.getByRole("option").count();
 
   await search(page).fill("doc");
@@ -97,7 +97,7 @@ test("an unknown name creates the Skill on save, with its category", async ({
 
   const category = skills(page).getByLabel("Catégorie");
   await expect(category).toBeFocused();
-  await category.selectOption({ label: "Outils" });
+  await category.selectOption({ label: "Outillage" });
   await skills(page)
     .getByRole("button", { name: "Ajouter « Zustand e2e »" })
     .click();

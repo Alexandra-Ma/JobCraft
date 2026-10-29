@@ -30,4 +30,25 @@ export const migrations: string[] = [
     )
     .join("\n")}
   `,
+  // 2. Skill categories become data (ADR 0007). No Visibility: a category shows on the
+  // site as soon as it has a public Skill. An existing Corpus gets today's five; a new
+  // database gets its own when seeded. Written out in full: a published migration never
+  // changes, even if the defaults of the code do.
+  `
+  CREATE TABLE skill_categories (
+    id TEXT PRIMARY KEY,
+    position INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  INSERT INTO skill_categories (id, position, data, updated_at)
+  SELECT id, position, data, datetime('now') FROM (
+    SELECT 'frontend' AS id, 0 AS position, '{"id":"frontend","label":{"fr":"Frontend","en":"Frontend"},"symbol":"</>","nature":"skills","aliases":["front","front end"]}' AS data
+    UNION ALL SELECT 'backend', 1, '{"id":"backend","label":{"fr":"Backend","en":"Backend"},"symbol":"{ }","nature":"skills","aliases":["back","back end"]}'
+    UNION ALL SELECT 'tooling', 2, '{"id":"tooling","label":{"fr":"Outillage","en":"Tooling"},"symbol":">_","nature":"skills","aliases":["outils","tools"]}'
+    UNION ALL SELECT 'language', 3, '{"id":"language","label":{"fr":"Langues","en":"Languages"},"symbol":"Aa","nature":"languages"}'
+    UNION ALL SELECT 'business', 4, '{"id":"business","label":{"fr":"Métier","en":"Business"},"symbol":"§","nature":"business","aliases":["métiers"]}'
+  )
+  WHERE EXISTS (SELECT 1 FROM profile);
+  `,
 ];
