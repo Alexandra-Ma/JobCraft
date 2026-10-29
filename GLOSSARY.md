@@ -44,6 +44,11 @@ Un savoir-faire nommé (une technologie, une méthode…), qui tire sa
 crédibilité des Expériences et Projets où il a été mis en œuvre.
 _Avoid_: skill, techno, outil, mot-clé
 
+**Compétence orpheline**:
+Une Compétence citée par aucune Expérience ni aucun Projet, donc sans rien pour la
+justifier. Les langues et les compétences métier n'en sont jamais.
+_Avoid_: compétence inutilisée, compétence isolée
+
 **Route**:
 Une ressource de l'API exposant une partie du Corpus (le profil, les expériences, les
 compétences…), réellement appelable par n'importe quel client.
@@ -94,3 +99,35 @@ _Avoid_: dictionnaire, index, NER
 La réponse libre de Gally à une question sans rapport avec Alexandra. Elle ne parle
 jamais du parcours et elle est signalée comme ne venant pas du CV.
 _Avoid_: chat, conversation, réponse IA
+
+### Candidatures
+
+**Annonce**:
+Une offre d'emploi publiée par une entreprise, dont Alexandra garde le texte tel qu'il
+était, parce que les offres disparaissent en ligne.
+_Avoid_: offre, fiche de poste, job
+
+**Cible**:
+Le poste visé, avec ses mots-clés, qui remplace une Annonce quand Alexandra prépare un CV
+sans offre précise.
+_Avoid_: profil cible, persona, objectif
+
+**CV généré**:
+Un CV adapté à une Annonce ou à une Cible, rédigé à partir du Corpus sans rien y ajouter.
+Il est brouillon tant qu'il se modifie, puis figé quand il est prêt à partir.
+_Avoid_: CV ATS, CV personnalisé, version
+
+**CV importé**:
+Un CV fait en dehors de l'app, déposé en fichier pour pouvoir le joindre à des
+Candidatures. Il est figé par nature.
+_Avoid_: pièce jointe, CV manuel
+
+**Candidature**:
+Une démarche d'Alexandra auprès d'un destinataire : la réponse à une Annonce, une
+candidature spontanée, ou la transmission d'un CV sur demande. Son statut dit où elle en est.
+_Avoid_: postulation, application, dossier
+
+**Journal**:
+La suite datée de ce qui est arrivé à une Candidature ou à un CV (création, changements de
+statut, CV figé…). On y ajoute, on n'y réécrit rien.
+_Avoid_: historique, logs, audit
