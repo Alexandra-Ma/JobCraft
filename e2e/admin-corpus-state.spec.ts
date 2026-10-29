@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { logIn } from "./admin-login";
+import { confirmDeletion, logIn } from "./admin-login";
 import { expect, type Page, test } from "./fixtures";
 
 // The tests database is shared: what a test creates, it removes.
@@ -46,10 +46,7 @@ test("a Skill cited nowhere shows as an orphan, with a link to fix it", async ({
   await expect(page).toHaveURL(/\/admin\/competences\/orpheline-e2e$/);
 
   // Put back.
-  page.once("dialog", (dialog) => dialog.accept());
-  await page
-    .getByRole("button", { name: "Supprimer cette Compétence" })
-    .click();
+  await confirmDeletion(page, "cette Compétence");
   await expect(page).toHaveURL(/\/admin\/competences$/);
 });
 

@@ -1,52 +1,120 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import type { DeleteState } from "@/admin/collection-actions";
+import type { Usage } from "@/admin/usages";
+import {
+  Modal,
+  modalButtonClass,
+  modalDangerClass,
+  modalPrimaryClass,
+} from "./modal";
+import { showToast } from "./toaster";
 
-/** Supprimer un élément, après confirmation ; s'il est encore cité, on dit par quoi. */
+/**
+ * Supprimer un élément : s'il est encore utilisé, on dit par quoi (avec un lien vers
+ * chacun) au lieu de demander confirmation ; sinon, on confirme avant de supprimer.
+ * Le serveur revérifie : un usage apparu entre-temps donne le même message.
+ */
 export function DeleteForm({
   action,
   name,
+  usages,
 }: {
   action: () => Promise<DeleteState>;
-  /** L'élément, dans la phrase de confirmation (« cette Expérience »). */
+  /** L'élément, dans les phrases (« cette Expérience »). */
   name: string;
+  /** What uses the element, as the page was rendered. */
+  usages: Usage[];
 }) {
   const [state, formAction, pending] = useActionState<DeleteState>(action, {});
+  const [asked, setAsked] = useState<"confirm" | "blocked" | null>(null);
+  // A refusal from the server opens the « impossible » dialog, with its usages.
+  const [answered, setAnswered] = useState(state);
+  if (state !== answered) {
+    setAnswered(state);
+    setAsked(state.usages ? "blocked" : null);
+  }
+
+  // A success goes back to the list, which tells it; a failure is told here.
+  useEffect(() => {
+    if (state.error) showToast("error", state.error);
+  }, [state]);
+  const blockers = state.usages ?? usages;
+
   return (
-    <form
-      action={formAction}
-      onSubmit={(event) => {
-        if (!window.confirm(`Supprimer ${name} ? C'est définitif.`)) {
-          event.preventDefault();
-        }
-      }}
-      className="space-y-3 border-t border-line-soft pt-6"
-    >
+    <form action={formAction} className="border-t border-line-soft pt-6">
       <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 rounded-full bg-surface px-5 text-sm font-medium text-error shadow-[0_0_0_1px_var(--line)] hover:bg-neutral disabled:opacity-60"
+        type="button"
+        onClick={() => setAsked(usages.length > 0 ? "blocked" : "confirm")}
+        className="min-h-11 rounded-full bg-surface px-5 text-sm font-medium text-error shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
       >
         Supprimer {name}
       </button>
-      <output className="block">
-        {state.error ? (
+
+      <Modal
+        open={asked === "confirm"}
+        onClose={() => setAsked(null)}
+        // A non-breaking space before « ? », as French typography wants.
+        title={`Supprimer ${name}\u00a0?`}
+        actions={
           <>
-            <span className="text-error">{state.error}</span>
-            <ul className="list-disc pl-6">
-              {state.references?.map(({ label, href }) => (
-                <li key={href}>
-                  <Link href={href} className="text-accent">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {/* Inside the form: this one submits it. */}
+            <button
+              type="submit"
+              disabled={pending}
+              className={modalDangerClass}
+            >
+              {pending ? "Suppression…" : "Supprimer"}
+            </button>
+            <button
+              type="button"
+              data-autofocus
+              onClick={() => setAsked(null)}
+              className={modalPrimaryClass}
+            >
+              Annuler
+            </button>
           </>
-        ) : null}
-      </output>
+        }
+      >
+        <p>C'est définitif : l'élément disparaît du site et du Backoffice.</p>
+      </Modal>
+
+      <Modal
+        open={asked === "blocked"}
+        onClose={() => setAsked(null)}
+        title="Suppression impossible"
+        actions={
+          <button
+            type="button"
+            data-autofocus
+            onClick={() => setAsked(null)}
+            className={modalButtonClass}
+          >
+            Fermer
+          </button>
+        }
+      >
+        <p>
+          Ces éléments utilisent encore {name}. Modifiez-les d'abord, puis
+          réessayez.
+        </p>
+        <ul className="m-0 list-disc space-y-1 pl-5">
+          {blockers.map(({ label, href }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                onClick={() => setAsked(null)}
+                className="font-medium text-accent"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Modal>
     </form>
   );
 }

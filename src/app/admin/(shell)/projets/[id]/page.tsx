@@ -3,6 +3,7 @@ import { deleteEntry, saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
 import { settingChoices } from "@/admin/setting-choices";
 import { skillChoices } from "@/admin/skill-choices";
+import { usagesOf } from "@/admin/usages";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { ProjectForm } from "@/components/admin/project-form";
@@ -37,6 +38,7 @@ export default async function ModifierProjet({
       />
       <DeleteForm
         action={deleteEntry.bind(null, "projects", id)}
+        usages={usagesOf(corpusStore().readComplete(), "projects", id)}
         name="ce Projet"
       />
     </div>

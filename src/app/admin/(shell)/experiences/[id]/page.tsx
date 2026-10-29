@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { deleteEntry, saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
 import { skillChoices } from "@/admin/skill-choices";
+import { usagesOf } from "@/admin/usages";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { ExperienceForm } from "@/components/admin/experience-form";
@@ -35,6 +36,7 @@ export default async function ModifierExperience({
       />
       <DeleteForm
         action={deleteEntry.bind(null, "experiences", id)}
+        usages={usagesOf(corpusStore().readComplete(), "experiences", id)}
         name="cette Expérience"
       />
     </div>

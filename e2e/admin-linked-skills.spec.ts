@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { logIn } from "./admin-login";
+import { confirmDeletion, logIn } from "./admin-login";
 import { expect, type Page, test } from "./fixtures";
 
 // The tests database is shared: what a test saves, it puts back.
@@ -126,10 +126,7 @@ test("an unknown name creates the Skill on save, with its category", async ({
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
   await page.goto("/admin/competences/zustand-e2e");
-  page.once("dialog", (dialog) => dialog.accept());
-  await page
-    .getByRole("button", { name: "Supprimer cette Compétence" })
-    .click();
+  await confirmDeletion(page, "cette Compétence");
   await expect(page).toHaveURL(/\/admin\/competences$/);
 });
 

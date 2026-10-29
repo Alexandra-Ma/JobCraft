@@ -4,27 +4,34 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { corpusCacheTag } from "@/corpus/cached";
-import { referencesTo } from "@/corpus/references";
 import type { Corpus } from "@/corpus/schema";
 import { corpusStore } from "@/corpus/store";
 import { type FormState, fieldErrors, formToObject, slugify } from "./form";
 import { requireSession } from "./session";
+import {
+  doneParams,
+  elementLabel,
+  listPaths,
+  type Usage,
+  usagesOf,
+} from "./usages";
 
-/** Les collections éditables dans le Backoffice, la page de leur liste et la mise en forme de leur saisie. */
+/** Les collections éditables dans le Backoffice et la mise en forme de leur saisie. */
 const editable = {
+  skillCategories: {
+    defaults: {},
+    prepare: (values: Record<string, unknown>) => values,
+  },
   experiences: {
-    listPath: "/admin/experiences",
     // Sans case cochée ni ligne, le formulaire n'envoie pas la liste : elle est vide.
     defaults: { skills: [], missions: [] },
     prepare: (values: Record<string, unknown>) => values,
   },
   skills: {
-    listPath: "/admin/competences",
     defaults: {},
     prepare: (values: Record<string, unknown>) => values,
   },
   projects: {
-    listPath: "/admin/projets",
     defaults: { skills: [], challenges: [], screenshots: [], links: [] },
     // Cases à cocher : présentes seulement si cochées.
     prepare: ({ draft, featured, ...values }: Record<string, unknown>) => ({
@@ -34,7 +41,6 @@ const editable = {
     }),
   },
   education: {
-    listPath: "/admin/formation",
     defaults: {},
     // L'année est un nombre dans le Corpus, un texte dans le formulaire.
     prepare: ({ year, ...values }: Record<string, unknown>) => ({
@@ -102,7 +108,7 @@ export async function saveEntry(
   formData: FormData,
 ): Promise<FormState> {
   await requireSession();
-  const { listPath, defaults, prepare } = settingsOf(collection);
+  const { defaults, prepare } = settingsOf(collection);
   const submission = previous.submission + 1;
   const prepared: Record<string, unknown> = prepare({
     ...defaults,
@@ -156,7 +162,15 @@ export async function saveEntry(
     };
   }
   updateTag(corpusCacheTag);
-  if (id === null) redirect(listPath);
+  if (id === null) {
+    // Back to the list, which tells the creation.
+    const saved = corpusStore().readComplete();
+    const created = saved[collection][index]?.id ?? "";
+    const label = elementLabel(saved, collection, created);
+    redirect(
+      `${listPaths[collection]}?${doneParams.created}=${encodeURIComponent(label)}`,
+    );
+  }
   return {
     submission,
     values: corpusStore().readComplete()[collection][index],
@@ -165,43 +179,51 @@ export async function saveEntry(
 }
 
 export type DeleteState = {
+  /** Set when the element is still used: it was not deleted. */
+  usages?: Usage[];
+  /** The deletion failed for another reason. */
   error?: string;
-  references?: { label: string; href: string }[];
 };
 
-/** Supprime un élément, sauf s'il est encore cité ailleurs : on dit alors où. */
+/**
+ * Supprime un élément, sauf s'il est encore utilisé ailleurs : on dit alors par quoi.
+ * Supprimé, retour à la liste, qui l'annonce (`?supprime=` : la page de l'élément,
+ * rafraîchie par l'invalidation du cache, n'existe plus pour le faire).
+ */
 export async function deleteEntry(
   collection: EditableCollection,
   id: string,
 ): Promise<DeleteState> {
   await requireSession();
-  const { listPath } = settingsOf(collection);
   const corpus = corpusStore().readComplete();
-  const references = referencesTo(corpus, collection, id);
-  if (references.length > 0) {
+  // The page already showed the usages; checked again, they may have changed since.
+  const usages = usagesOf(corpus, collection, id);
+  if (usages.length > 0) return { usages };
+  const label = elementLabel(corpus, collection, id);
+  try {
+    corpusStore().saveCollection(
+      collection,
+      corpus[collection].filter((entry) => entry.id !== id),
+    );
+  } catch (error) {
+    console.error(error);
     return {
-      error: "Suppression impossible : cet élément est encore cité par :",
-      references: references.map((reference) => ({
-        label: reference.label,
-        href: `${settingsOf(reference.collection).listPath}/${reference.id}`,
-      })),
+      error: `La suppression de «\u00a0${label}\u00a0» a échoué\u00a0: rien n'a changé.`,
     };
   }
-  corpusStore().saveCollection(
-    collection,
-    corpus[collection].filter((entry) => entry.id !== id),
-  );
   updateTag(corpusCacheTag);
-  redirect(listPath);
+  redirect(
+    `${listPaths[collection]}?${doneParams.deleted}=${encodeURIComponent(label)}`,
+  );
 }
 
 /**
- * Monte (`-1`) ou descend (`1`) un élément, dans l'ordre affiché sur le site : les Projets
- * dans toute leur liste, les Compétences parmi celles de leur catégorie. Les Expériences et
+ * Monte (`-1`) ou descend (`1`) un élément, dans l'ordre affiché sur le site : les
+ * Catégories de Compétences et les Projets dans toute leur liste, les Compétences parmi celles de leur catégorie. Les Expériences et
  * les Formations, elles, sont triées par date sur le site : leur position ne change rien.
  */
 export async function moveEntry(
-  collection: "skills" | "projects",
+  collection: "skillCategories" | "skills" | "projects",
   id: string,
   offset: -1 | 1,
 ) {

@@ -106,6 +106,13 @@ export function openCorpusStore(path: string): CorpusStore {
     const { user_version: version } = db
       .prepare("PRAGMA user_version")
       .get() as { user_version: number };
+    // An older version of the code would set the version back, and a later deploy would
+    // replay migrations over tables that exist: better to refuse to start.
+    if (version > migrations.length) {
+      throw new Error(
+        `La base ${path} est en version ${version}, plus récente que ce code (${migrations.length}) : déployer le code à jour, ou restaurer une sauvegarde de cette version.`,
+      );
+    }
     for (const [index, migration] of migrations.entries()) {
       if (index < version) continue;
       db.exec(migration);

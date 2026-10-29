@@ -61,7 +61,7 @@ export function CollectionList({
   groups: ListGroup[];
   note?: string;
   /** La collection, si ses éléments se réordonnent sur le site. */
-  reorderable?: "skills" | "projects";
+  reorderable?: "skillCategories" | "skills" | "projects";
   /** Adds a text filter and the badges as filter tags. */
   filterable?: boolean;
 }) {

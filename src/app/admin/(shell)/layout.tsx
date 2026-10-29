@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { paletteItems } from "@/admin/palette-items";
 import { corpusSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { CommandPalette } from "@/components/admin/command-palette";
 import { AdminSidebar, AdminTabBar } from "@/components/admin/shell";
+import { Toaster } from "@/components/admin/toaster";
 import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes";
 import { corpusStore } from "@/corpus/store";
 
@@ -25,6 +27,10 @@ export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
       <AdminTabBar sections={sections} />
       <UnsavedChangesGuard />
       <CommandPalette items={paletteItems(corpus)} />
+      {/* It reads the address (`?supprime=`): rendered on the client only. */}
+      <Suspense fallback={null}>
+        <Toaster />
+      </Suspense>
     </div>
   );
 }

@@ -170,6 +170,47 @@ describe("Catégories de Compétences", () => {
     }
   });
 
+  it("rejoue sans dommage la migration 2 si une ancienne version a remis la base en version 1", () => {
+    const dir = mkdtempSync(join(tmpdir(), "corpus-replay-"));
+    try {
+      const path = join(dir, "cv.db");
+      const first = openCorpusStore(path);
+      first.seed(fixtureCorpus);
+      first.saveCollection("skillCategories", [
+        ...first.readComplete().skillCategories,
+        { id: "design", label: { fr: "Design" }, nature: "skills" },
+      ]);
+      first.close();
+      const raw = new DatabaseSync(path);
+      raw.exec("PRAGMA user_version = 1;");
+      raw.close();
+
+      const ids = open(path)
+        .readComplete()
+        .skillCategories.map((category) => category.id);
+
+      expect(ids.at(-1)).toBe("design");
+      expect(ids).toHaveLength(6);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuse une base plus récente que le code", () => {
+    const dir = mkdtempSync(join(tmpdir(), "corpus-future-"));
+    try {
+      const path = join(dir, "cv.db");
+      open(path).seed(fixtureCorpus);
+      const raw = new DatabaseSync(path);
+      raw.exec("PRAGMA user_version = 99;");
+      raw.close();
+
+      expect(() => openCorpusStore(path)).toThrow("plus récente que ce code");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("une base neuve reçoit les Catégories du Corpus chargé", () => {
     const store = open();
     store.seed({

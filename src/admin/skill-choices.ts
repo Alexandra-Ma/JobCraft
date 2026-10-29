@@ -1,7 +1,11 @@
-import type { Corpus } from "@/corpus/schema";
+import type { Corpus, SkillCategoryNature } from "@/corpus/schema";
 
 /** A Skill category, as the Backoffice forms offer it. */
-export type CategoryChoice = { id: string; label: string };
+export type CategoryChoice = {
+  id: string;
+  label: string;
+  nature: SkillCategoryNature;
+};
 
 export type SkillChoice = {
   id: string;
@@ -25,6 +29,7 @@ export function categoryChoices(corpus: Corpus): CategoryChoice[] {
   return corpus.skillCategories.map((category) => ({
     id: category.id,
     label: category.label.fr,
+    nature: category.nature,
   }));
 }
 

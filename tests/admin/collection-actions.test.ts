@@ -193,18 +193,37 @@ describe("Server Actions des collections", () => {
   it("refusent de supprimer une Compétence encore citée, en disant par quoi", async () => {
     const state = await deleteEntry("skills", "react");
 
-    expect(state.error).toContain("Suppression impossible");
-    expect(state.references).toContainEqual({
+    expect(state.usages).toContainEqual({
       label: "Projet « Ce site »",
       href: "/admin/projets/ce-site",
     });
     expect(complete().skills.map((skill) => skill.id)).toContain("react");
   });
 
-  it("suppriment un élément que rien ne cite", async () => {
+  it("refusent de supprimer une Catégorie qui contient encore des Compétences", async () => {
+    const state = await deleteEntry("skillCategories", "frontend");
+
+    expect(state.usages).toContainEqual({
+      label: "Compétence « React »",
+      href: "/admin/competences/react",
+    });
+    expect(complete().skillCategories.map((entry) => entry.id)).toContain(
+      "frontend",
+    );
+  });
+
+  it("suppriment un élément que rien ne cite, et la liste dit lequel", async () => {
+    const label = complete().education.find(
+      (entry) => entry.id === "titre-pro-developpeur-web",
+    )?.title.fr;
+
     await expect(
       deleteEntry("education", "titre-pro-developpeur-web"),
-    ).rejects.toThrow("redirect:/admin/formation");
+    ).rejects.toThrow(
+      `redirect:/admin/formation?supprime=${encodeURIComponent(label ?? "")}`,
+    );
+
+    expect(updateTag).toHaveBeenCalledWith("corpus");
 
     expect(complete().education.map((e) => e.id)).not.toContain(
       "titre-pro-developpeur-web",
@@ -319,7 +338,7 @@ describe("Server Actions des collections", () => {
       form(experienceForm(before)),
     );
     await expect(deleteEntry("skills", "zustand")).rejects.toThrow(
-      "redirect:/admin/competences",
+      "redirect:/admin/competences?supprime=Zustand",
     );
   });
 

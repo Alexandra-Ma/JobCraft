@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { type FieldErrors, valueAt } from "@/admin/form";
 import type { CategoryChoice } from "@/admin/skill-choices";
 import { type EntryAction, EntryForm } from "./entry-form";
@@ -54,6 +55,12 @@ function SkillFields({
 }) {
   const { id, edit, suggest } = useSuggestedId(valueAt(values, "id"));
   const text = (path: string) => valueAt(values, path);
+  const [category, setCategory] = useState(
+    text("category") || (categories[0]?.id ?? ""),
+  );
+  // The level is for languages only (ADR 0007); hidden, it is still sent and kept.
+  const hasLevel =
+    categories.find((choice) => choice.id === category)?.nature === "languages";
 
   return (
     <>
@@ -70,20 +77,23 @@ function SkillFields({
         name="category"
         label="Catégorie"
         // A new Skill goes into the first category by default.
-        defaultValue={text("category") || (categories[0]?.id ?? "")}
+        defaultValue={category}
+        onChange={setCategory}
         errors={errors}
         options={categories.map((category) => ({
           value: category.id,
           label: category.label,
         }))}
       />
-      <TextField
-        name="level"
-        label="Niveau (facultatif)"
-        hint="Pour les langues : le niveau CECRL, par exemple C1."
-        defaultValue={text("level")}
-        errors={errors}
-      />
+      <div hidden={!hasLevel}>
+        <TextField
+          name="level"
+          label="Niveau (facultatif)"
+          hint="Le niveau CECRL, par exemple C1."
+          defaultValue={text("level")}
+          errors={errors}
+        />
+      </div>
       <TextList
         name="aliases"
         legend="Synonymes"

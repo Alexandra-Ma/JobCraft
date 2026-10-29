@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { deleteEntry, saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
 import { categoryChoices } from "@/admin/skill-choices";
+import { usagesOf } from "@/admin/usages";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { SkillForm } from "@/components/admin/skill-form";
@@ -34,6 +35,7 @@ export default async function ModifierCompetence({
       />
       <DeleteForm
         action={deleteEntry.bind(null, "skills", id)}
+        usages={usagesOf(corpusStore().readComplete(), "skills", id)}
         name="cette Compétence"
       />
     </div>

@@ -1,0 +1,48 @@
+import { referencesTo } from "@/corpus/references";
+import type { Corpus } from "@/corpus/schema";
+import type { Collection } from "@/corpus/store";
+
+/** Where the Backoffice lists each collection; an element is at `<list>/<id>`. */
+export const listPaths: Record<Collection, string> = {
+  skillCategories: "/admin/competences/categories",
+  skills: "/admin/competences",
+  experiences: "/admin/experiences",
+  education: "/admin/formation",
+  projects: "/admin/projets",
+};
+
+/**
+ * Added to the list's address after a creation or a deletion, with the name of the
+ * element: the list tells it in a toast (the element's page cannot, see `deleteEntry`).
+ */
+export const doneParams = { created: "cree", deleted: "supprime" } as const;
+
+/** An element that uses another one, with a link to it in the Backoffice. */
+export type Usage = { label: string; href: string };
+
+/** What keeps the element from being deleted: the elements that still use it. */
+export function usagesOf(
+  corpus: Corpus,
+  collection: Collection,
+  id: string,
+): Usage[] {
+  return referencesTo(corpus, collection, id).map((reference) => ({
+    label: reference.label,
+    href: `${listPaths[reference.collection]}/${reference.id}`,
+  }));
+}
+
+/** The name of an element, as Alexandra reads it (its French title or label). */
+export function elementLabel(
+  corpus: Corpus,
+  collection: Collection,
+  id: string,
+): string {
+  const named: {
+    id: string;
+    label?: { fr: string };
+    title?: { fr: string };
+  }[] = corpus[collection];
+  const entry = named.find((item) => item.id === id);
+  return entry?.title?.fr ?? entry?.label?.fr ?? id;
+}

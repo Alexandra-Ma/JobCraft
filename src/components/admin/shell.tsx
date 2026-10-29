@@ -19,7 +19,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logout } from "@/admin/actions";
-import { corpusPath, type Section } from "@/admin/sections";
+import { corpusPath, currentHref, type Section } from "@/admin/sections";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { openPalette, useOpenShortcut } from "./command-palette";
 
@@ -164,16 +164,48 @@ export function AdminSidebar({ sections }: { sections: Section[] }) {
           Corpus
         </p>
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {sections.map((section) => (
-            <li key={section.href}>
-              <SidebarLink
-                {...section}
-                icon={icons[section.href] ?? BookOpen}
-                collapsed={collapsed}
-                current={isWithin(pathname, section.href)}
-              />
-            </li>
-          ))}
+          {sections.map(({ children, ...section }) => {
+            const within = isWithin(pathname, section.href);
+            // Unfolded, the sub-entries carry the count and the current page.
+            const unfolded = children !== undefined && !collapsed;
+            const current = currentHref(
+              pathname,
+              (children ?? []).map((child) => child.href),
+            );
+            return (
+              <li key={section.href}>
+                <SidebarLink
+                  {...section}
+                  count={unfolded ? undefined : section.count}
+                  icon={icons[section.href] ?? BookOpen}
+                  collapsed={collapsed}
+                  current={within && !unfolded}
+                />
+                {unfolded ? (
+                  <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 pl-8">
+                    {children.map((child) => (
+                      <li key={child.href}>
+                        <Link
+                          href={child.href}
+                          aria-current={
+                            child.href === current ? "page" : undefined
+                          }
+                          className={`${itemClass} min-h-9`}
+                        >
+                          <span className="flex-1">{child.label}</span>
+                          {child.count === undefined ? null : (
+                            <span className="text-xs tabular-nums text-muted">
+                              {child.count}
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       </nav>
       <div className="flex flex-col gap-1 border-t border-line-soft pt-3">
