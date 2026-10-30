@@ -355,7 +355,7 @@ test("review a draft: rewrite, add a bullet, see where a bullet comes from, save
 
   await page.keyboard.press("ControlOrMeta+s");
   await expect(
-    page.getByRole("status").filter({ hasText: /^Enregistré\.$/ }),
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
   ).toBeVisible();
 
   await page.reload();
@@ -407,6 +407,41 @@ test("moving a bullet slides it to its place, and the focus follows it", async (
   ).toBeFocused();
 });
 
+test("once saved, the save bar goes at once, without showing anything else", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await review(page, "Développeuse React (bandeau)");
+  await form.getByLabel("Nom du CV").fill("Bandeau sans flash");
+  const save = page.getByRole("button", { name: "Enregistrer" });
+  await expect(save).toBeVisible();
+
+  // Every text the bar shows after the click: only the one it had, then nothing.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Reflect.set(window, "saveBarTexts", seen);
+    for (const slot of document.querySelectorAll("[data-save-bar-slot]")) {
+      new MutationObserver(() => {
+        const text = slot.textContent ?? "";
+        if (text !== "" && seen.at(-1) !== text) seen.push(text);
+      }).observe(slot, { childList: true, subtree: true, characterData: true });
+    }
+  });
+  await save.click();
+  await expect(
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await page.waitForTimeout(500);
+  const texts: unknown = await page.evaluate(() =>
+    Reflect.get(window, "saveBarTexts"),
+  );
+  expect(texts).toEqual(
+    expect.not.arrayContaining([expect.stringMatching(/^[02-9]|\d{2,} modif/)]),
+  );
+  await expect(save).toHaveCount(0);
+});
+
 test("the name of a CV is changed in its review, and a bullet cannot be left empty", async ({
   page,
 }) => {
@@ -429,7 +464,7 @@ test("the name of a CV is changed in its review, and a bullet cannot be left emp
     .click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: /^Enregistré\.$/ }),
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", {

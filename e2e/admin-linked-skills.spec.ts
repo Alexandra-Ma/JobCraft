@@ -80,7 +80,9 @@ test("link and remove a Skill with the keyboard", async ({ page }) => {
 
   await remove.click();
   await expect(remove).toBeHidden();
-  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 });
 
 test("an unknown name creates the Skill on save, with its category", async ({
@@ -126,7 +128,9 @@ test("an unknown name creates the Skill on save, with its category", async ({
     .getByRole("button", { name: "Retirer Zustand e2e" })
     .click();
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
   await page.goto("/admin/competences/zustand-e2e");
   await confirmDeletion(page, "cette Compétence");
   await expect(page).toHaveURL(/\/admin\/competences$/);

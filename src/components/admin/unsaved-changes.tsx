@@ -112,19 +112,33 @@ export function useUnsavedChanges(
   baselineKey: number,
   viewKey: string,
 ) {
-  const [baseline, setBaseline] = useState<Map<string, string> | null>(null);
-  const [changes, setChanges] = useState(0);
+  // Each count says which baseline it compares with.
+  const [baseline, setBaseline] = useState<{
+    key: number;
+    fields: Map<string, string>;
+  } | null>(null);
+  const [counted, setCounted] = useState({ key: -1, changes: 0 });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new baseline after each save.
+  // A new baseline after each save.
   useEffect(() => {
-    if (form.current) setBaseline(initialSnapshot(form.current));
+    if (form.current) {
+      setBaseline({ key: baselineKey, fields: initialSnapshot(form.current) });
+    }
   }, [form, baselineKey]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: recount once the fields are remounted.
   useEffect(() => {
     const element = form.current;
     if (!element || !baseline) return;
-    const count = () => setChanges(changedFields(baseline, snapshot(element)));
+    const count = () => {
+      const changes = changedFields(baseline.fields, snapshot(element));
+      // The same count keeps the same state: no render, no loop with the observer.
+      setCounted((current) =>
+        current.key === baseline.key && current.changes === changes
+          ? current
+          : { key: baseline.key, changes },
+      );
+    };
     count();
     // Typing, checkboxes, and rows or images changed by the form itself.
     const observer = new MutationObserver(count);
@@ -142,6 +156,14 @@ export function useUnsavedChanges(
       element.removeEventListener("change", count);
     };
   }, [form, baseline, viewKey]);
+
+  // Right after a save, the fields are reset then remounted with the saved values
+  // before the new baseline is taken: until then nothing is unsaved, or the save bar
+  // would come back for an instant.
+  const changes =
+    baseline?.key === baselineKey && counted.key === baselineKey
+      ? counted.changes
+      : 0;
 
   useEffect(() => {
     if (changes > 0) armBackGuard();

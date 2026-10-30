@@ -77,7 +77,9 @@ test("saving in the French view keeps the English", async ({ page }) => {
   await place.fill(originalPlace);
   await page.keyboard.press("ControlOrMeta+s");
   await expect(place).toHaveValue(originalPlace);
-  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 });
 
 test("a field with an error shows, even in the other language's view", async ({

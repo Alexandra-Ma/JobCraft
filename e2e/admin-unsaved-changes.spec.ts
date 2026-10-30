@@ -35,7 +35,9 @@ test("the bar counts the unsaved changes, and cancelling them brings back the sa
 }) => {
   await openSkill(page, "react");
   const original = await englishLabel(page).inputValue();
-  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 
   await englishLabel(page).fill("React (e2e)");
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
@@ -48,7 +50,9 @@ test("the bar counts the unsaved changes, and cancelling them brings back the sa
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
 
   await page.getByRole("button", { name: "Annuler les modifications" }).click();
-  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
   await expect(englishLabel(page)).toHaveValue(original);
 });
 
@@ -74,7 +78,9 @@ test("Profile and Contact share one bar and one save button", async ({
     1,
   );
   await page.getByRole("button", { name: "Annuler les modifications" }).click();
-  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 });
 
 test("⌘S / Ctrl+S saves the open form", async ({ page }) => {
@@ -88,11 +94,15 @@ test("⌘S / Ctrl+S saves the open form", async ({ page }) => {
   await englishLabel(page).fill(`${original} (e2e)`);
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status).toBeVisible();
-  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 
   await englishLabel(page).fill(original);
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
   await expect(englishLabel(page)).toHaveValue(original);
 });
 
@@ -187,7 +197,9 @@ test("changes given up do not follow to the next pages, nor come back", async ({
     .locator('a[href="/admin/competences/react"]')
     .click();
   await expect(englishLabel(page)).toHaveValue(original);
-  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 });
 
 test("going back with unsaved changes asks first", async ({ page }) => {
