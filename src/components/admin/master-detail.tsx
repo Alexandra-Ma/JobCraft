@@ -3,6 +3,7 @@
 import { useSelectedLayoutSegment } from "next/navigation";
 import type { ReactNode } from "react";
 import { pagePadding } from "./frame";
+import { SaveBarSlot, saveBarHost } from "./save-bar";
 
 /** Whether an element of the collection is open next to its list. */
 const useEntryOpen = () => useSelectedLayoutSegment() !== null;
@@ -27,12 +28,14 @@ export function MasterDetail({
         {list}
       </div>
       <div
-        className={`min-w-0 lg:block ${pagePadding} ${open ? "" : "hidden"}`}
+        {...{ [saveBarHost]: "" }}
+        className={`min-w-0 flex-col lg:flex lg:min-h-dvh ${pagePadding} ${open ? "flex" : "hidden"}`}
       >
         {/* A reading width, except for a page that works side by side (the review of a CV). */}
         <div className="max-w-4xl has-[[data-full-width]]:max-w-none">
           {children}
         </div>
+        <SaveBarSlot />
       </div>
     </main>
   );

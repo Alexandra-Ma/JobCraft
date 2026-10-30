@@ -255,12 +255,12 @@ export function UnsavedChangesGuard() {
         return;
       }
       event.preventDefault();
-      const forms = shownForms(`form[${corpusFormAttribute}]`);
+      // Only a form with unsaved changes is saved: otherwise there is nothing to do.
+      const forms = shownForms(
+        `form[${corpusFormAttribute}][${unsavedAttribute}]`,
+      );
       const focused = document.activeElement?.closest("form");
-      const form =
-        forms.find((candidate) => candidate === focused) ??
-        forms.find((candidate) => candidate.hasAttribute(unsavedAttribute)) ??
-        (forms.length === 1 ? forms[0] : undefined);
+      const form = forms.find((candidate) => candidate === focused) ?? forms[0];
       form?.requestSubmit();
     };
 

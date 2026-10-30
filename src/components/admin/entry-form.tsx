@@ -2,18 +2,23 @@
 
 import {
   type ReactNode,
+  type RefObject,
   useActionState,
+  useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   type FieldErrors,
   type FormState,
   initialFormState,
 } from "@/admin/form";
 import { LanguageToggle, useLanguageView } from "./language-view";
+import { saveBarHost, saveBarSlot } from "./save-bar";
 import { fieldsInError, useSubmissionToast } from "./toaster";
 import {
   corpusFormAttribute,
@@ -50,6 +55,7 @@ export function EntryForm({
 }) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
   const form = useRef<HTMLFormElement>(null);
+  const formId = useId();
 
   // The last saved values: what « Annuler les modifications » brings back.
   const [saved, setSaved] = useState({ submission: 0, values: initial });
@@ -90,6 +96,7 @@ export function EntryForm({
   return (
     <form
       ref={form}
+      id={formId}
       action={formAction}
       // Les erreurs viennent du serveur, en français, à côté du champ fautif.
       noValidate
@@ -110,6 +117,8 @@ export function EntryForm({
         {fields(values, errors)}
       </div>
       <FormFooter
+        form={form}
+        formId={formId}
         pending={pending}
         changes={changes}
         onReset={() =>
@@ -132,27 +141,41 @@ function useSaveShortcut() {
 }
 
 /**
- * Le bouton d'enregistrement ; le résultat d'un envoi passe par un toast. Avec des
- * modifications non enregistrées, il devient une barre collante en bas de l'écran
- * (au-dessus de la barre d'onglets sur mobile), avec leur nombre.
+ * La barre d'enregistrement, règle de tout le Backoffice : elle n'apparaît qu'avec des
+ * modifications non enregistrées, collée en bas de l'écran (au-dessus de la barre
+ * d'onglets sur mobile), avec leur nombre ; elle disparaît une fois enregistré. Le
+ * résultat d'un envoi passe par un toast.
  */
 function FormFooter({
+  form,
+  formId,
   pending,
   changes,
   onReset,
 }: {
+  form: RefObject<HTMLFormElement | null>;
+  formId: string;
   pending: boolean;
   changes: number;
   onReset: () => void;
 }) {
   const shortcut = useSaveShortcut();
-  return (
+  // The bar goes in its column's slot, outside the form (its button names the form):
+  // it stays at the bottom of the screen down to the end of the page.
+  const [slot, setSlot] = useState<Element | null>(null);
+  // After the commit: the form's ref is attached once its children's layout effects ran.
+  useEffect(() => {
+    setSlot(
+      form.current
+        ?.closest(`[${saveBarHost}]`)
+        ?.querySelector(`:scope > [${saveBarSlot}]`) ?? null,
+    );
+  }, [form]);
+  // Nothing to save: no button. While a save is under way, the bar stays.
+  if (changes === 0 && !pending) return null;
+  const bar = (
     <div
-      className={
-        changes > 0
-          ? "sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-[5] -mx-3 space-y-2 rounded-xl bg-surface px-3 py-2 shadow-[0_0_0_1px_var(--line),0_4px_16px_rgba(11,27,51,0.12)] md:bottom-4"
-          : "space-y-2"
-      }
+      className={`rounded-xl bg-surface px-3 py-2 shadow-[0_0_0_1px_var(--line),0_4px_16px_rgba(11,27,51,0.12)] ${slot ? "" : "sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-[5] -mx-3 md:bottom-4"}`}
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {changes > 0 ? (
@@ -174,6 +197,7 @@ function FormFooter({
           ) : null}
           <button
             type="submit"
+            form={formId}
             disabled={pending}
             aria-keyshortcuts="Meta+S Control+S"
             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-6 font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
@@ -190,4 +214,5 @@ function FormFooter({
       </div>
     </div>
   );
+  return slot ? createPortal(bar, slot) : bar;
 }

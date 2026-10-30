@@ -77,7 +77,7 @@ test("saving in the French view keeps the English", async ({ page }) => {
   await place.fill(originalPlace);
   await page.keyboard.press("ControlOrMeta+s");
   await expect(place).toHaveValue(originalPlace);
-  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
+  await expect(page.getByText(/\d+ modifications? non enregistrées?/)).toBeHidden();
 });
 
 test("a field with an error shows, even in the other language's view", async ({
@@ -93,7 +93,7 @@ test("a field with an error shows, even in the other language's view", async ({
 
   await toggle(page).getByRole("button", { name: "EN", exact: true }).click();
   await expect(label.getByLabel("Français")).toBeHidden();
-  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(label.getByLabel("Français")).toBeVisible();
   await expect(label.getByLabel("Français")).toHaveAttribute(

@@ -87,7 +87,7 @@ test("create a category, put a Skill in it, reorder it, and delete it once empty
   await categoryForm
     .getByLabel("Nature")
     .selectOption({ label: "Savoir-faire" });
-  await categoryForm.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page).toHaveURL(/\/admin\/competences\/categories$/);
 
   // A Skill in the new category.
@@ -98,7 +98,7 @@ test("create a category, put a Skill in it, reorder it, and delete it once empty
     .getByLabel("Français")
     .fill("Figma e2e");
   await skillForm.getByLabel("Catégorie").selectOption({ label: "Design e2e" });
-  await skillForm.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page).toHaveURL(/\/admin\/competences$/);
   const skill = await (
     await page.request.get("/api/v1/skills/figma-e2e")

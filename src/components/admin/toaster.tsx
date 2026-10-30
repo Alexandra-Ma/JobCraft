@@ -129,7 +129,9 @@ export function Toaster() {
       ));
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-stretch gap-2 sm:left-auto sm:w-96 md:right-6 md:bottom-6">
+    // Above the save bar while it shows (a form with unsaved changes), not over it:
+    // on three lines on a phone, on one from 640 px.
+    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-stretch gap-2 sm:left-auto sm:w-96 md:right-6 md:bottom-6 [body:has(form[data-unsaved-changes])_&]:bottom-[calc(13rem+env(safe-area-inset-bottom))] sm:[body:has(form[data-unsaved-changes])_&]:bottom-[calc(9rem+env(safe-area-inset-bottom))] md:[body:has(form[data-unsaved-changes])_&]:bottom-24">
       {/* Always in the page, so that a message added later is announced. */}
       <output className="flex flex-col gap-2">{shown("success")}</output>
       <div role="alert" className="flex flex-col gap-2">

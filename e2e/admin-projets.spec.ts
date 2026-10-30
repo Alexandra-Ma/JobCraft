@@ -25,7 +25,7 @@ test("une capture téléversée sur un Projet s'affiche dans le Rendu Humain", a
   // L'aperçu est décoratif (alt vide) : le texte alternatif se saisit à côté.
   await expect(capture.locator("img")).toHaveAttribute("src", /^\/uploads\//);
   await capture.getByLabel("Français").fill("Capture téléversée (test e2e)");
-  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(
     page
       .getByRole("status")
@@ -47,10 +47,7 @@ test("une capture téléversée sur un Projet s'affiche dans le Rendu Humain", a
   await page
     .getByRole("button", { name: `Supprimer la capture ${count}` })
     .click();
-  await page
-    .getByRole("form", { name: "Projet" })
-    .getByRole("button", { name: "Enregistrer" })
-    .click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(
     page
       .getByRole("status")

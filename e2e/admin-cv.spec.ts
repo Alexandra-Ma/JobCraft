@@ -350,7 +350,7 @@ test("review a draft: rewrite, add a bullet, see where a bullet comes from, save
     "Une puce écrite à la main. (ajoutée à la main)",
   );
   await expect(
-    form.getByText(/modifications? non enregistrées?/),
+    page.getByText(/\d+ modifications? non enregistrées?/),
   ).toBeVisible();
 
   await page.keyboard.press("ControlOrMeta+s");
@@ -417,7 +417,7 @@ test("the name of a CV is changed in its review, and a bullet cannot be left emp
     .getByRole("textbox", { name: /^Puce 1/ })
     .first()
     .fill("");
-  await form.getByRole("button", { name: /^Enregistrer/ }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(form.getByText("Champ obligatoire.")).toBeVisible();
   await expect(
     page.getByRole("alert").filter({ hasText: /erreurs/ }),
@@ -427,7 +427,7 @@ test("the name of a CV is changed in its review, and a bullet cannot be left emp
     .getByRole("button", { name: "Supprimer la puce 1" })
     .first()
     .click();
-  await form.getByRole("button", { name: /^Enregistrer/ }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: /^Enregistré\.$/ }),
   ).toBeVisible();
