@@ -36,6 +36,8 @@ export default defineConfig({
       ADMIN_PASSWORD_HASH:
         "scrypt:32768:8:1:luO0kUhS6pTO1rU3tZS53w==:c21Z2dkqKXAwPpjBGgSZz9B2Y8sPuWF13PiREaCnCmA=",
       SESSION_SECRET: "secret-de-session-e2e",
+      // The CV generator without a LLM: no API call in the tests.
+      CV_PROVIDER: "demo",
     },
     url: `http://localhost:${port}/api/v1/profile`,
     reuseExistingServer: !process.env.CI,

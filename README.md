@@ -57,6 +57,7 @@ Variables d'environnement (voir `.env.example`) :
 | `ADMIN_PASSWORD_HASH` | Hash scrypt du mot de passe du Backoffice (`/admin`), généré par `pnpm admin:secrets`. |
 | `UPLOADS_DIR` | Dossier des images téléversées depuis le Backoffice, servies sous `/uploads/`. Facultatif : par défaut `uploads/` à côté de la base. |
 | `BACKUPS_DIR` | Dossier des sauvegardes quotidiennes. Facultatif : par défaut `backups/` à côté de la base. |
+| `CV_PROVIDER` | Le fournisseur du générateur de CV : `demo` rédige un CV à partir du Corpus, sans LLM (développement, tests e2e). Facultatif : sans valeur, la génération n'est pas disponible. |
 | `SESSION_SECRET` | Secret de signature des sessions du Backoffice, généré par `pnpm admin:secrets`. Le changer déconnecte partout. |
 
 ## Backoffice
@@ -69,6 +70,7 @@ Sous `/admin`, après connexion. L'enregistrement est explicite : rien n'est pub
 - Supprimer un élément demande confirmation dans une modale ; s'il est encore utilisé, une modale dit par quoi, avec un lien vers chacun. Une création ou une suppression réussie s'annonce dans un toast, sur la liste.
 - Les Catégories de Compétences se gèrent sous « Compétences › Catégories » : libellé, symbole affiché sur le site, Nature (Savoir-faire, Métier, Langues : elle décide des Compétences orphelines et du niveau CECRL), synonymes publics, que l'Assistant reconnaît ; leur ordre est celui du site. Une Catégorie qui contient encore des Compétences ne se supprime pas.
 - Les Compétences d'une Expérience ou d'un Projet se lient en les cherchant par leur nom (ou un synonyme), au clavier ou à la souris, et se retirent d'un clic ; elles sont rangées par catégorie. Un nom inconnu propose de créer la Compétence, avec sa catégorie : elle n'est créée qu'à l'enregistrement, dans la même écriture que l'élément (ou pas du tout s'il est refusé).
+- **Générateur de CV** (« Génération » dans la navigation) : à partir d'une Cible (poste visé, mots-clés, entreprise), un CV est rédigé depuis le Corpus complet, sans rien y ajouter. Chaque puce cite les Faits dont elle vient ; un garde-fou écarte tout ce que le Corpus ne justifie pas, et le rapport montre les mots-clés couverts et les Écarts. Les règles suivies sont dans `docs/regles-ats.md` (validées, sources citées).
 - **⌘K** (Mac) ou **Ctrl+K**, le bouton « Rechercher » de la barre latérale ou l'onglet « Rechercher » sur mobile ouvrent la palette : aller à une section, ouvrir un élément du Corpus par son nom (privés compris), créer un élément. Flèches, Entrée, Échap ; chaque mot tapé doit figurer dans le nom ou la description de l'élément.
 - **⌘S** (Mac) ou **Ctrl+S** enregistre le formulaire ouvert. Profil et Contact forment un seul formulaire : un enregistrement écrit les deux, ou aucun si l'un est invalide.
 - Quitter une page avec des modifications non enregistrées (lien, bouton retour, fermeture de l'onglet) demande confirmation. Il n'y a pas de brouillon : une saisie abandonnée est perdue.

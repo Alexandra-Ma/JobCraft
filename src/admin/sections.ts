@@ -55,3 +55,15 @@ export function corpusSections(corpus: Corpus): Section[] {
     { href: "/admin/projets", label: "Projets", count: corpus.projects.length },
   ];
 }
+
+/** Where the CV generated are listed, and where a new one starts. */
+export const cvPath = "/admin/cv";
+export const newCvPath = "/admin/cv/nouveau";
+
+/** The CV generator's entries in the navigation. */
+export function generationSections(cvCount: number): Section[] {
+  return [
+    { href: newCvPath, label: "Nouveau CV" },
+    { href: cvPath, label: "CV générés", count: cvCount },
+  ];
+}

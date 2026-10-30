@@ -43,6 +43,12 @@ export type CorpusStore = {
    * The site keeps serving what it has cached until it is rebuilt.
    */
   restoreFrom(file: string): Promise<void>;
+  /**
+   * The connection itself, for the other stores of the same database (the CV generated,
+   * the Journal): they share its migrations, and an in-memory database exists in one
+   * connection only. Nothing else uses it.
+   */
+  connection(): DatabaseSync;
   close(): void;
 };
 
@@ -308,6 +314,7 @@ export function openCorpusStore(path: string): CorpusStore {
     saveCollections,
     backupTo,
     restoreFrom,
+    connection: () => db,
     close: () => db.close(),
   };
 }

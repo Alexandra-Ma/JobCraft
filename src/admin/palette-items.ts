@@ -1,9 +1,10 @@
+import type { CvRow } from "@/corpus/cv-store";
 import type { Corpus } from "@/corpus/schema";
 import { statusLabels } from "./labels";
-import { corpusSections } from "./sections";
+import { corpusSections, generationSections, newCvPath } from "./sections";
 
 /** What the ⌘K palette offers, by group. */
-export type PaletteGroup = "corpus" | "sections" | "actions";
+export type PaletteGroup = "corpus" | "cvs" | "sections" | "actions";
 
 export type PaletteItem = {
   group: PaletteGroup;
@@ -23,13 +24,17 @@ const privately = (visibility: string, detail: string) =>
  * title or name (private ones included: the Backoffice is Alexandra's alone) and the
  * creation of a new element.
  */
-export function paletteItems(corpus: Corpus): PaletteItem[] {
+export function paletteItems(
+  corpus: Corpus,
+  cvs: readonly CvRow[] = [],
+): PaletteItem[] {
   const categoryLabel = new Map(
     corpus.skillCategories.map((category) => [category.id, category.label.fr]),
   );
   const sections: PaletteItem[] = [
     { label: "Accueil", href: "/admin" },
     ...corpusSections(corpus),
+    ...generationSections(cvs.length).filter(({ href }) => href !== newCvPath),
   ].map(({ label, href }) => ({
     group: "sections",
     label,
@@ -90,6 +95,7 @@ export function paletteItems(corpus: Corpus): PaletteItem[] {
     { label: "Nouvelle Compétence", href: "/admin/competences/nouvelle" },
     { label: "Nouvelle Formation", href: "/admin/formation/nouvelle" },
     { label: "Nouveau Projet", href: "/admin/projets/nouveau" },
+    { label: "Nouveau CV", href: newCvPath },
   ].map(({ label, href }) => ({
     group: "actions",
     label,
@@ -98,14 +104,28 @@ export function paletteItems(corpus: Corpus): PaletteItem[] {
     keywords: ["ajouter", "créer"],
   }));
 
-  return [...entries, ...sections, ...actions];
+  // The CV by their private name (« Malt · Développeuse React »).
+  const cvItems: PaletteItem[] = cvs.map((cv) => ({
+    group: "cvs",
+    label: cv.name,
+    detail: cv.status === "frozen" ? "CV · figé" : "CV · brouillon",
+    href: `/admin/cv/${cv.id}`,
+    keywords: cv.cible ? [cv.cible.title, ...cv.cible.keywords] : [],
+  }));
+
+  return [...entries, ...cvItems, ...sections, ...actions];
 }
 
 /** Lower case, without accents: « experience » finds « Expérience ». */
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-const groupOrder: readonly PaletteGroup[] = ["corpus", "sections", "actions"];
+const groupOrder: readonly PaletteGroup[] = [
+  "corpus",
+  "cvs",
+  "sections",
+  "actions",
+];
 
 /**
  * The items matching what was typed, Corpus first: every word must appear in the label,
@@ -119,7 +139,9 @@ export function searchPalette(
   const words = fold(query).split(/\s+/).filter(Boolean);
   const first = words[0];
   if (first === undefined) {
-    return items.filter((item) => item.group !== "corpus");
+    return items.filter(
+      (item) => item.group === "sections" || item.group === "actions",
+    );
   }
   const found = items.filter((item) => {
     const text = fold([item.label, item.detail, ...item.keywords].join(" "));

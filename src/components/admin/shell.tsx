@@ -4,6 +4,8 @@ import {
   BookOpen,
   Briefcase,
   Download,
+  FilePlus2,
+  FileText,
   FolderKanban,
   GraduationCap,
   House,
@@ -19,7 +21,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logout } from "@/admin/actions";
-import { corpusPath, currentHref, type Section } from "@/admin/sections";
+import {
+  corpusPath,
+  currentHref,
+  cvPath,
+  newCvPath,
+  type Section,
+} from "@/admin/sections";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { openPalette, useOpenShortcut } from "./command-palette";
 
@@ -32,6 +40,8 @@ const icons: Record<string, LucideIcon> = {
   "/admin/competences": Sparkles,
   "/admin/formation": GraduationCap,
   "/admin/projets": FolderKanban,
+  [newCvPath]: FilePlus2,
+  [cvPath]: FileText,
 };
 
 const isWithin = (pathname: string, href: string) =>
@@ -74,8 +84,91 @@ function SidebarLink({
   );
 }
 
+/** A titled group of the sidebar (Corpus, Génération), with its sub-entries. */
+function SidebarGroup({
+  title,
+  sections,
+  collapsed,
+  pathname,
+}: {
+  title: string;
+  sections: Section[];
+  collapsed: boolean;
+  pathname: string;
+}) {
+  const groupCurrent = currentHref(
+    pathname,
+    sections.map((section) => section.href),
+  );
+  return (
+    <>
+      <p
+        className={
+          collapsed
+            ? "sr-only"
+            : "mt-4 mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-muted"
+        }
+      >
+        {title}
+      </p>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {sections.map(({ children, ...section }) => {
+          // The most precise entry of the group is the current one.
+          const within = section.href === groupCurrent;
+          // Unfolded, the sub-entries carry the count and the current page.
+          const unfolded = children !== undefined && !collapsed;
+          const current = currentHref(
+            pathname,
+            (children ?? []).map((child) => child.href),
+          );
+          return (
+            <li key={section.href}>
+              <SidebarLink
+                {...section}
+                count={unfolded ? undefined : section.count}
+                icon={icons[section.href] ?? BookOpen}
+                collapsed={collapsed}
+                current={within && !unfolded}
+              />
+              {unfolded ? (
+                <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 pl-8">
+                  {children.map((child) => (
+                    <li key={child.href}>
+                      <Link
+                        href={child.href}
+                        aria-current={
+                          child.href === current ? "page" : undefined
+                        }
+                        className={`${itemClass} min-h-9`}
+                      >
+                        <span className="flex-1">{child.label}</span>
+                        {child.count === undefined ? null : (
+                          <span className="text-xs tabular-nums text-muted">
+                            {child.count}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
 /** The permanent navigation of the Backoffice on large screens, collapsible to an icon rail. */
-export function AdminSidebar({ sections }: { sections: Section[] }) {
+export function AdminSidebar({
+  sections,
+  generation,
+}: {
+  sections: Section[];
+  /** The CV generator's entries. */
+  generation: Section[];
+}) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const shortcut = useOpenShortcut();
@@ -154,59 +247,18 @@ export function AdminSidebar({ sections }: { sections: Section[] }) {
           collapsed={collapsed}
           current={pathname === homePath}
         />
-        <p
-          className={
-            collapsed
-              ? "sr-only"
-              : "mt-4 mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-muted"
-          }
-        >
-          Corpus
-        </p>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {sections.map(({ children, ...section }) => {
-            const within = isWithin(pathname, section.href);
-            // Unfolded, the sub-entries carry the count and the current page.
-            const unfolded = children !== undefined && !collapsed;
-            const current = currentHref(
-              pathname,
-              (children ?? []).map((child) => child.href),
-            );
-            return (
-              <li key={section.href}>
-                <SidebarLink
-                  {...section}
-                  count={unfolded ? undefined : section.count}
-                  icon={icons[section.href] ?? BookOpen}
-                  collapsed={collapsed}
-                  current={within && !unfolded}
-                />
-                {unfolded ? (
-                  <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 pl-8">
-                    {children.map((child) => (
-                      <li key={child.href}>
-                        <Link
-                          href={child.href}
-                          aria-current={
-                            child.href === current ? "page" : undefined
-                          }
-                          className={`${itemClass} min-h-9`}
-                        >
-                          <span className="flex-1">{child.label}</span>
-                          {child.count === undefined ? null : (
-                            <span className="text-xs tabular-nums text-muted">
-                              {child.count}
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+        <SidebarGroup
+          title="Corpus"
+          sections={sections}
+          collapsed={collapsed}
+          pathname={pathname}
+        />
+        <SidebarGroup
+          title="Génération"
+          sections={generation}
+          collapsed={collapsed}
+          pathname={pathname}
+        />
       </nav>
       <div className="flex flex-col gap-1 border-t border-line-soft pt-3">
         {/* A plain link: the route answers with a file, not a page. */}
@@ -275,6 +327,14 @@ export function AdminTabBar({ sections }: { sections: Section[] }) {
       >
         <BookOpen aria-hidden="true" size={20} strokeWidth={1.8} />
         Corpus
+      </Link>
+      <Link
+        href={cvPath}
+        aria-current={isWithin(pathname, cvPath) ? "page" : undefined}
+        className={tabClass}
+      >
+        <FileText aria-hidden="true" size={20} strokeWidth={1.8} />
+        CV
       </Link>
       <button
         type="button"

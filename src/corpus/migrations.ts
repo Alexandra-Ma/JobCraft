@@ -54,4 +54,37 @@ export const migrations: string[] = [
   WHERE EXISTS (SELECT 1 FROM profile)
     AND NOT EXISTS (SELECT 1 FROM skill_categories);
   `,
+  // 3. The CV generator (step 2): the Cibles a CV is written for, the CV themselves
+  // (content and report as JSON, checked by Zod in the code), and the Journal of what
+  // happens to a CV (ADR 0006: append-only).
+  `
+  CREATE TABLE IF NOT EXISTS cibles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS cvs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    origin TEXT NOT NULL CHECK (origin IN ('generated', 'imported')),
+    cible_id INTEGER REFERENCES cibles (id),
+    status TEXT NOT NULL CHECK (status IN ('draft', 'frozen')),
+    generation TEXT NOT NULL CHECK (generation IN ('running', 'done', 'failed', 'cancelled')),
+    content TEXT,
+    report TEXT,
+    model TEXT,
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS journal (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cv_id INTEGER REFERENCES cvs (id),
+    type TEXT NOT NULL,
+    data TEXT NOT NULL DEFAULT '{}',
+    declared_at TEXT NOT NULL,
+    recorded_at TEXT NOT NULL
+  );
+  `,
 ];
