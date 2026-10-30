@@ -4,6 +4,7 @@ import { corpusSections, generationSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { CommandPalette } from "@/components/admin/command-palette";
 import { GenerationWatcher } from "@/components/admin/generations";
+import { SaveBarSlot, saveBarHost } from "@/components/admin/save-bar";
 import { AdminSidebar, AdminTabBar } from "@/components/admin/shell";
 import { Toaster } from "@/components/admin/toaster";
 import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes";
@@ -29,7 +30,13 @@ export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
         sections={sections}
         generation={generationSections(cvs.length)}
       />
-      <div className="min-w-0 flex-1 text-sm">{children}</div>
+      <div
+        {...{ [saveBarHost]: "" }}
+        className="flex min-w-0 flex-1 flex-col text-sm"
+      >
+        {children}
+        <SaveBarSlot />
+      </div>
       <AdminTabBar sections={sections} />
       <UnsavedChangesGuard />
       <GenerationWatcher />

@@ -14,7 +14,7 @@ export function ContactFields({
   values: unknown;
   errors?: FieldErrors;
 }) {
-  const { rows, add, remove, move } = useRows(
+  const { rows, add, remove, move, rowRef } = useRows(
     (values as { contact?: { links?: Link[] } }).contact?.links ?? [],
   );
 
@@ -50,6 +50,7 @@ export function ContactFields({
         {rows.map(({ key, value: link }, index) => (
           <fieldset
             key={key}
+            ref={rowRef(key)}
             className="space-y-3 rounded-xl bg-surface p-4 shadow-[0_0_0_1px_var(--line)]"
           >
             <legend className="sr-only">Lien {index + 1}</legend>

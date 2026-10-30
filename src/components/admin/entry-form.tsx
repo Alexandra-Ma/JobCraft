@@ -2,18 +2,24 @@
 
 import {
   type ReactNode,
+  type RefObject,
   useActionState,
+  useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   type FieldErrors,
   type FormState,
   initialFormState,
 } from "@/admin/form";
 import { LanguageToggle, useLanguageView } from "./language-view";
+import { saveBarHost, saveBarSlot } from "./save-bar";
+import { fieldsInError, useSubmissionToast } from "./toaster";
 import {
   corpusFormAttribute,
   unsavedProps,
@@ -35,14 +41,21 @@ export function EntryForm({
   initial,
   label,
   fields,
+  languages = true,
+  savedMessage = "Enregistré : le site public est à jour.",
 }: {
   action: EntryAction;
   initial: unknown;
   label: string;
   fields: (values: unknown, errors?: FieldErrors) => ReactNode;
+  /** The FR / EN / FR + EN switch, for forms with bilingual fields. */
+  languages?: boolean;
+  /** Said once a save went through. */
+  savedMessage?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
   const form = useRef<HTMLFormElement>(null);
+  const formId = useId();
 
   // The last saved values: what « Annuler les modifications » brings back.
   const [saved, setSaved] = useState({ submission: 0, values: initial });
@@ -70,11 +83,20 @@ export function EntryForm({
   );
 
   const changes = useUnsavedChanges(form, saved.submission, viewKey);
+  useSubmissionToast(
+    state.submission,
+    state.errors
+      ? { kind: "error", message: state.errors[""] ?? fieldsInError }
+      : state.saved
+        ? { kind: "success", message: savedMessage }
+        : undefined,
+  );
   const languageView = useLanguageView();
 
   return (
     <form
       ref={form}
+      id={formId}
       action={formAction}
       // Les erreurs viennent du serveur, en français, à côté du champ fautif.
       noValidate
@@ -86,16 +108,18 @@ export function EntryForm({
       data-language-view={languageView}
       className="group/language space-y-6"
     >
-      <div className="flex justify-end">
-        <LanguageToggle />
-      </div>
+      {languages ? (
+        <div className="flex justify-end">
+          <LanguageToggle />
+        </div>
+      ) : null}
       <div key={viewKey} className="space-y-6">
         {fields(values, errors)}
       </div>
       <FormFooter
+        form={form}
+        formId={formId}
         pending={pending}
-        saved={state.saved && !showSaved}
-        errors={errors}
         changes={changes}
         onReset={() =>
           setReset({ count: reset.count + 1, submission: state.submission })
@@ -117,38 +141,41 @@ function useSaveShortcut() {
 }
 
 /**
- * Le bouton d'enregistrement et le résultat du dernier envoi, annoncé aux lecteurs
- * d'écran. Avec des modifications non enregistrées, il devient une barre collante en bas
- * de l'écran (au-dessus de la barre d'onglets sur mobile), avec leur nombre.
+ * La barre d'enregistrement, règle de tout le Backoffice : elle n'apparaît qu'avec des
+ * modifications non enregistrées, collée en bas de l'écran (au-dessus de la barre
+ * d'onglets sur mobile), avec leur nombre ; elle disparaît une fois enregistré. Le
+ * résultat d'un envoi passe par un toast.
  */
 function FormFooter({
+  form,
+  formId,
   pending,
-  saved,
-  errors,
   changes,
   onReset,
 }: {
+  form: RefObject<HTMLFormElement | null>;
+  formId: string;
   pending: boolean;
-  saved?: boolean;
-  errors?: FieldErrors;
   changes: number;
   onReset: () => void;
 }) {
   const shortcut = useSaveShortcut();
-  const formError = errors?.[""];
-  const message = errors
-    ? (formError ??
-      "Le formulaire contient des erreurs, voir les champs signalés.")
-    : saved && changes === 0
-      ? "Enregistré : le site public est à jour."
-      : "";
-  return (
+  // The bar goes in its column's slot, outside the form (its button names the form):
+  // it stays at the bottom of the screen down to the end of the page.
+  const [slot, setSlot] = useState<Element | null>(null);
+  // After the commit: the form's ref is attached once its children's layout effects ran.
+  useEffect(() => {
+    setSlot(
+      form.current
+        ?.closest(`[${saveBarHost}]`)
+        ?.querySelector(`:scope > [${saveBarSlot}]`) ?? null,
+    );
+  }, [form]);
+  // Nothing to save: no button. While a save is under way, the bar stays.
+  if (changes === 0 && !pending) return null;
+  const bar = (
     <div
-      className={
-        changes > 0
-          ? "sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-[5] -mx-3 space-y-2 rounded-xl bg-surface px-3 py-2 shadow-[0_0_0_1px_var(--line),0_4px_16px_rgba(11,27,51,0.12)] md:bottom-4"
-          : "space-y-2"
-      }
+      className={`rounded-xl bg-surface px-3 py-2 shadow-[0_0_0_1px_var(--line),0_4px_16px_rgba(11,27,51,0.12)] ${slot ? "" : "sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-[5] -mx-3 md:bottom-4"}`}
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {changes > 0 ? (
@@ -170,6 +197,7 @@ function FormFooter({
           ) : null}
           <button
             type="submit"
+            form={formId}
             disabled={pending}
             aria-keyshortcuts="Meta+S Control+S"
             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-6 font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
@@ -184,9 +212,7 @@ function FormFooter({
           </button>
         </div>
       </div>
-      <output className={`block ${errors ? "text-error" : "text-muted"}`}>
-        {message}
-      </output>
     </div>
   );
+  return slot ? createPortal(bar, slot) : bar;
 }

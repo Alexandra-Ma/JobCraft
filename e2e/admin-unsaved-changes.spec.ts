@@ -35,7 +35,9 @@ test("the bar counts the unsaved changes, and cancelling them brings back the sa
 }) => {
   await openSkill(page, "react");
   const original = await englishLabel(page).inputValue();
-  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 
   await englishLabel(page).fill("React (e2e)");
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
@@ -48,7 +50,9 @@ test("the bar counts the unsaved changes, and cancelling them brings back the sa
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
 
   await page.getByRole("button", { name: "Annuler les modifications" }).click();
-  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
   await expect(englishLabel(page)).toHaveValue(original);
 });
 
@@ -74,22 +78,31 @@ test("Profile and Contact share one bar and one save button", async ({
     1,
   );
   await page.getByRole("button", { name: "Annuler les modifications" }).click();
-  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 });
 
 test("⌘S / Ctrl+S saves the open form", async ({ page }) => {
   await openSkill(page, "sass");
   const original = await englishLabel(page).inputValue();
-  const status = skillForm(page).getByRole("status");
+  // The outcome of a save is told by a toast.
+  const status = page
+    .getByRole("status")
+    .filter({ hasText: "Enregistré : le site public est à jour." });
 
   await englishLabel(page).fill(`${original} (e2e)`);
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(status).toHaveText("Enregistré : le site public est à jour.");
-  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
+  await expect(status).toBeVisible();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 
   await englishLabel(page).fill(original);
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
   await expect(englishLabel(page)).toHaveValue(original);
 });
 
@@ -103,9 +116,11 @@ test("an invalid field keeps its message, and the changes stay unsaved", async (
   const original = await englishLabel(page).inputValue();
   await french.fill("");
   await englishLabel(page).fill("React (e2e)");
-  await skillForm(page).getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
 
-  await expect(skillForm(page).getByRole("status")).toContainText("erreurs");
+  await expect(
+    page.getByRole("alert").filter({ hasText: /erreurs/ }),
+  ).toBeVisible();
   await expect(french).toHaveAttribute("aria-invalid", "true");
   await expect(
     page.getByText("2 modifications non enregistrées"),
@@ -182,7 +197,9 @@ test("changes given up do not follow to the next pages, nor come back", async ({
     .locator('a[href="/admin/competences/react"]')
     .click();
   await expect(englishLabel(page)).toHaveValue(original);
-  await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeHidden();
 });
 
 test("going back with unsaved changes asks first", async ({ page }) => {
@@ -221,7 +238,7 @@ test("on a 320 px phone, the bar stays above the tab bar", async ({ page }) => {
   await openSkill(page, "react");
   await englishLabel(page).fill("React (e2e)");
 
-  const save = skillForm(page).getByRole("button", { name: "Enregistrer" });
+  const save = page.getByRole("button", { name: "Enregistrer" });
   await expect(save).toBeInViewport();
   const tabBar = page.getByRole("navigation", {
     name: "Navigation du Backoffice",
@@ -265,7 +282,9 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("no form shows a change right after loading", async ({ page }) => {
+test("no form shows a change, nor a save button, right after loading", async ({
+  page,
+}) => {
   await logIn(page);
   for (const path of [
     "/admin/profil-et-contact",
@@ -277,13 +296,16 @@ test("no form shows a change right after loading", async ({ page }) => {
     "/admin/projets/nouveau",
   ]) {
     await page.goto(path);
-    await expect(
-      page.getByRole("button", { name: "Enregistrer" }),
-    ).toBeVisible();
+    await expect(page.locator("main form").first()).toBeVisible();
     // Let the counter look at the form once the page is ready.
     await page.waitForLoadState("networkidle");
+    // Nothing to save: no save bar, no button.
     await expect(
-      page.locator("form").getByText(/non enregistrée/),
+      page.getByText(/\d+ modifications? non enregistrées?/),
+      path,
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Enregistrer" }),
       path,
     ).toHaveCount(0);
   }
@@ -301,4 +323,32 @@ test("a field typed into as soon as the page shows still counts", async ({
     .fill("React (e2e)");
 
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
+});
+
+test("the save bar appears with a change and goes once saved", async ({
+  page,
+}) => {
+  await openSkill(page, "sass");
+  const save = page.getByRole("button", { name: "Enregistrer" });
+  await expect(save).toHaveCount(0);
+  // ⌘S without changes does nothing.
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Enregistré" }),
+  ).toHaveCount(0);
+
+  const original = await englishLabel(page).inputValue();
+  await englishLabel(page).fill(`${original} (barre)`);
+  await expect(save).toBeVisible();
+  await save.click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Enregistré : le site public est à jour." }),
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+
+  await englishLabel(page).fill(original);
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(save).toHaveCount(0);
 });

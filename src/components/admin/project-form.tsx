@@ -219,7 +219,7 @@ function ProjectFields({
         <fieldset className="space-y-3">
           <legend className="font-semibold">Défis</legend>
           {challenges.rows.map(({ key, value }, index) => (
-            <div key={key} className={cardClass}>
+            <div key={key} ref={challenges.rowRef(key)} className={cardClass}>
               <LocalizedField
                 name={`challenges.${index}.title`}
                 label={`Défi ${index + 1} : titre`}
@@ -271,7 +271,7 @@ function ProjectFields({
       <fieldset className="space-y-3">
         <legend className="font-semibold">Captures d'écran</legend>
         {screenshots.rows.map(({ key, value }, index) => (
-          <div key={key} className="space-y-3">
+          <div key={key} ref={screenshots.rowRef(key)} className="space-y-3">
             <ImageField
               name={`screenshots.${index}`}
               label={`Capture ${index + 1}`}
@@ -295,7 +295,7 @@ function ProjectFields({
       <fieldset className="space-y-3">
         <legend className="font-semibold">Liens</legend>
         {links.rows.map(({ key, value }, index) => (
-          <fieldset key={key} className={cardClass}>
+          <fieldset key={key} ref={links.rowRef(key)} className={cardClass}>
             <legend className="sr-only">Lien {index + 1}</legend>
             <div className="grid gap-4 sm:grid-cols-[1fr_1fr_2fr]">
               <SelectField

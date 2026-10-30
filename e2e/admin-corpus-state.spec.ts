@@ -32,7 +32,7 @@ test("a Skill cited nowhere shows as an orphan, with a link to fix it", async ({
     .getByRole("group", { name: "Libellé" })
     .getByLabel("Français")
     .fill("Orpheline e2e");
-  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page).toHaveURL(/\/admin\/competences$/);
 
   await page

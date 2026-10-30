@@ -303,6 +303,19 @@ export function openCvStore(db: DatabaseSync) {
       return Number(changed) > 0;
     },
 
+    /**
+     * Saves what Alexandra changed in a draft CV (ticket 06): its name and its content.
+     * Refused (`false`) for a CV still being generated, or frozen.
+     */
+    saveEdit(cvId: number, name: string, content: GeneratedCv): boolean {
+      const changed = db
+        .prepare(
+          "UPDATE cvs SET name = ?, content = ?, updated_at = ? WHERE id = ? AND status = 'draft' AND generation = 'done'",
+        )
+        .run(name, JSON.stringify(content), now(), cvId).changes;
+      return Number(changed) > 0;
+    },
+
     /** Starts again a generation that failed or was cancelled, for the same source. */
     restart(cvId: number) {
       db.prepare(

@@ -266,6 +266,238 @@ test("an Annonce needs its text or its link; Recommencer empties the form", asyn
   await expect(form.getByLabel("Ou son lien")).toBeVisible();
 });
 
+/** A CV written by the demo provider, open on its review. */
+async function review(page: Page, title: string) {
+  await page.goto("/admin/cv/nouveau");
+  await generate(page, title, "React, Kubernetes");
+  await expect(
+    page.getByRole("status").filter({ hasText: "CV prêt" }),
+  ).toBeVisible();
+  const form = page.getByRole("form", { name: "Relecture du CV" });
+  await expect(form).toBeVisible();
+  await form.getByRole("button", { name: "Tout déplier" }).click();
+  return form;
+}
+
+test("the blocks of a review are folded at first; one opens by its title, all with Tout déplier", async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto("/admin/cv/nouveau");
+  await generate(page, "Développeuse React (blocs)", "React");
+  const form = page.getByRole("form", { name: "Relecture du CV" });
+  const section = form.getByRole("button", {
+    name: /^Expérience professionnelle/,
+  });
+  await expect(section).toHaveAttribute("aria-expanded", "false");
+  await expect(form.getByRole("textbox", { name: /^Puce 1/ })).toHaveCount(0);
+
+  // With the keyboard: the section, then its first Experience.
+  await section.focus();
+  await page.keyboard.press("Enter");
+  await expect(section).toHaveAttribute("aria-expanded", "true");
+  const experience = form
+    .getByRole("group", { name: /^Expérience professionnelle/ })
+    .getByRole("button", { expanded: false })
+    .first();
+  await experience.press("Enter");
+  await expect(
+    form.getByRole("textbox", { name: /^Puce 1/ }).first(),
+  ).toBeVisible();
+  // Its buttons sit on the line of its title.
+  await expect(
+    form.getByRole("button", { name: "Descendre l'expérience 1" }),
+  ).toBeVisible();
+
+  await form.getByRole("button", { name: "Tout replier" }).click();
+  await expect(section).toHaveAttribute("aria-expanded", "false");
+  await form.getByRole("button", { name: "Tout déplier" }).click();
+  await expect(form.getByRole("button", { expanded: false })).toHaveCount(0);
+});
+
+test("review a draft: rewrite, add a bullet, see where a bullet comes from, save", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await review(page, "Développeuse React (relecture)");
+  const preview = page.getByRole("complementary", { name: "Aperçu du CV" });
+
+  // The title aimed at: the preview follows as one types.
+  await form.getByLabel("Intitulé visé").fill("Développeuse frontend senior");
+  await expect(preview.getByText("Développeuse frontend senior")).toBeVisible();
+
+  // A bullet selected shows its Faits, with a link to the Corpus.
+  const firstBullet = form.getByRole("textbox", { name: /^Puce 1/ }).first();
+  await firstBullet.focus();
+  // Only the selected bullet shows its origin.
+  const origin = form.getByText("Origine").filter({ visible: true });
+  await expect(origin).toHaveCount(1);
+  await expect(
+    form.getByRole("link", { name: /^Expérience « / }).first(),
+  ).toBeVisible();
+  await firstBullet.fill("Puce réécrite pendant la relecture.");
+  await expect(
+    preview.getByText("Puce réécrite pendant la relecture."),
+  ).toBeVisible();
+
+  // A bullet added with the keyboard: « ajoutée à la main ».
+  const add = form.getByRole("button", { name: "Ajouter une puce" }).first();
+  await add.focus();
+  await page.keyboard.press("Enter");
+  const added = form.getByRole("textbox", { name: /ajoutée à la main/ }).last();
+  await added.fill("Une puce écrite à la main.");
+  await expect(preview).toContainText(
+    "Une puce écrite à la main. (ajoutée à la main)",
+  );
+  await expect(
+    page.getByText(/\d+ modifications? non enregistrées?/),
+  ).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
+  ).toBeVisible();
+
+  await page.reload();
+  const reloaded = page.getByRole("form", { name: "Relecture du CV" });
+  await reloaded.getByRole("button", { name: "Tout déplier" }).click();
+  await expect(reloaded.getByLabel("Intitulé visé")).toHaveValue(
+    "Développeuse frontend senior",
+  );
+  await expect(
+    reloaded.getByRole("textbox", { name: /ajoutée à la main/ }).last(),
+  ).toHaveValue("Une puce écrite à la main.");
+});
+
+test("moving a bullet slides it to its place, and the focus follows it", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await review(page, "Développeuse React (déplacer)");
+  const preview = page.getByRole("complementary", { name: "Aperçu du CV" });
+  const first = form.getByRole("textbox", { name: /^Puce 1/ }).first();
+  const text = await first.inputValue();
+
+  // Down with the keyboard: the bullet slides, the focus stays on its arrow.
+  const down = form
+    .getByRole("button", { name: "Descendre la puce 1" })
+    .first();
+  await down.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    form.getByRole("textbox", { name: /^Puce 2/ }).first(),
+  ).toHaveValue(text);
+  const moving = await form
+    .getByRole("textbox", { name: /^Puce 2/ })
+    .first()
+    .evaluate(
+      (field) => field.closest("div.rounded-lg")?.getAnimations().length ?? 0,
+    );
+  expect(moving).toBeGreaterThan(0);
+  // The arrow pressed moved with its bullet: it is now « Descendre la puce 2 ».
+  await expect(
+    form.getByRole("button", { name: "Descendre la puce 2" }).first(),
+  ).toBeFocused();
+  await expect(preview.getByRole("listitem").nth(1)).toHaveText(text);
+
+  // Back to the top: « Monter » is then disabled, the focus goes to « Descendre ».
+  await form.getByRole("button", { name: "Monter la puce 2" }).first().click();
+  await expect(
+    form.getByRole("button", { name: "Descendre la puce 1" }).first(),
+  ).toBeFocused();
+});
+
+test("once saved, the save bar goes at once, without showing anything else", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await review(page, "Développeuse React (bandeau)");
+  await form.getByLabel("Nom du CV").fill("Bandeau sans flash");
+  const save = page.getByRole("button", { name: "Enregistrer" });
+  await expect(save).toBeVisible();
+
+  // Every text the bar shows after the click: only the one it had, then nothing.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Reflect.set(window, "saveBarTexts", seen);
+    for (const slot of document.querySelectorAll("[data-save-bar-slot]")) {
+      new MutationObserver(() => {
+        const text = slot.textContent ?? "";
+        if (text !== "" && seen.at(-1) !== text) seen.push(text);
+      }).observe(slot, { childList: true, subtree: true, characterData: true });
+    }
+  });
+  await save.click();
+  await expect(
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await page.waitForTimeout(500);
+  const texts: unknown = await page.evaluate(() =>
+    Reflect.get(window, "saveBarTexts"),
+  );
+  expect(texts).toEqual(
+    expect.not.arrayContaining([expect.stringMatching(/^[02-9]|\d{2,} modif/)]),
+  );
+  await expect(save).toHaveCount(0);
+});
+
+test("the name of a CV is changed in its review, and a bullet cannot be left empty", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await review(page, "Développeuse React (nom)");
+  await form.getByLabel("Nom du CV").fill("CV pour Malt, version courte");
+  await form
+    .getByRole("textbox", { name: /^Puce 1/ })
+    .first()
+    .fill("");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(form.getByText("Champ obligatoire.")).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: /erreurs/ }),
+  ).toBeVisible();
+
+  await form
+    .getByRole("button", { name: "Supprimer la puce 1" })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "CV pour Malt, version courte",
+    }),
+  ).toBeVisible();
+});
+
+test("on a 320 px phone, the review fits the screen and passes axe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await logIn(page);
+  const form = await review(page, "Développeuse React (320 px relecture)");
+  await form
+    .getByRole("textbox", { name: /^Puce 1/ })
+    .first()
+    .focus();
+  await expect(form.getByText("Origine").filter({ visible: true })).toHaveCount(
+    1,
+  );
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("the job aimed at is required", async ({ page }) => {
   await logIn(page);
   await page.goto("/admin/cv/nouveau");

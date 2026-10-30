@@ -46,7 +46,7 @@ test("créer une Expérience la publie sur l'API, la supprimer la retire", async
   await expect(
     form.getByRole("button", { name: "Retirer React", exact: true }),
   ).toBeVisible();
-  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(page).toHaveURL(/\/admin\/experiences$/);
   const created = page.getByRole("status").filter({
@@ -112,8 +112,12 @@ test("axe, formulaire d'Expérience avec des erreurs", async ({ page }) => {
   await logIn(page);
   await page.goto("/admin/experiences/nouvelle");
   const form = page.getByRole("form", { name: "Expérience" });
-  await form.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(form.getByRole("status")).toContainText("erreurs");
+  // A change shows the save bar; the required fields stay empty.
+  await form.getByLabel("Lieu").fill("Perpignan");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: /erreurs/ }),
+  ).toBeVisible();
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

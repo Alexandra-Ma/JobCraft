@@ -22,10 +22,12 @@ const contactForm = (page: Page) =>
   form(page).getByRole("region", { name: "Contact" });
 
 async function save(page: Page) {
-  await form(page).getByRole("button", { name: "Enregistrer" }).click();
-  await expect(form(page).getByRole("status")).toHaveText(
-    "Enregistré : le site public est à jour.",
-  );
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Enregistré : le site public est à jour." }),
+  ).toBeVisible();
 }
 
 test("modifier le titre du Profil le publie aussitôt", async ({ page }) => {
@@ -72,9 +74,11 @@ test("une erreur s'affiche à côté du champ, sans perdre la saisie", async ({
   await section.getByLabel("Adresse e-mail").fill("pas-une-adresse@");
   await section.getByLabel("Téléphone").fill("saisie gardée");
 
-  await form(page).getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
 
-  await expect(form(page).getByRole("status")).toContainText("erreurs");
+  await expect(
+    page.getByRole("alert").filter({ hasText: /erreurs/ }),
+  ).toBeVisible();
   await expect(section.getByLabel("Adresse e-mail")).toHaveAttribute(
     "aria-invalid",
     "true",
@@ -103,7 +107,7 @@ test("les liens de Contact s'ajoutent, se réordonnent et se suppriment", async 
   await section
     .locator(`[name="contact.links.${last}.url"]`)
     .fill("http://mastodon.social/@x");
-  await form(page).getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(section.getByText("Adresse https:// invalide.")).toBeVisible();
 
   await section
@@ -129,7 +133,7 @@ test("les liens de Contact s'ajoutent, se réordonnent et se suppriment", async 
 test("axe, formulaires Profil et Contact avec une erreur", async ({ page }) => {
   await openForms(page);
   await contactForm(page).getByLabel("Adresse e-mail").fill("x@");
-  await form(page).getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(
     contactForm(page).getByText("Adresse e-mail invalide."),
   ).toBeVisible();

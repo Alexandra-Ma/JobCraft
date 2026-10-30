@@ -2,7 +2,7 @@
 
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { doneParams } from "@/admin/usages";
 
 type Toast = { id: number; kind: "success" | "error"; message: string };
@@ -29,6 +29,30 @@ export function showToast(kind: Toast["kind"], message: string) {
   window.setTimeout(() => dismiss(toast.id), duration[kind]);
 }
 
+/** What a form says once a submission ended: a success, or an error. */
+export type Outcome = { kind: Toast["kind"]; message: string };
+
+/**
+ * Tells by a toast, once, how a form's submission ended: the pattern of the whole
+ * Backoffice (a field's own error stays beside the field). `submission` changes at
+ * each submission; a page shown again (React Activity) does not tell it twice.
+ */
+export function useSubmissionToast(
+  submission: unknown,
+  outcome: Outcome | undefined,
+) {
+  const told = useRef(submission);
+  useEffect(() => {
+    if (told.current === submission) return;
+    told.current = submission;
+    if (outcome) showToast(outcome.kind, outcome.message);
+  });
+}
+
+/** Said when a refused submission has errors beside its fields. */
+export const fieldsInError =
+  "Le formulaire contient des erreurs\u00a0: voir les champs signalés.";
+
 function dismiss(id: number) {
   publish(toasts.filter((toast) => toast.id !== id));
 }
@@ -47,8 +71,17 @@ export function Toaster() {
 
   // Back on a list after a creation or a deletion: told once, then out of the address.
   // Non-breaking spaces, as French typography wants: « » and « : » stay with their words.
+  // The effect can run again before the address is cleaned (a new `router`, the
+  // same address): the same announcement is told only once.
+  const announced = useRef<string | null>(null);
   useEffect(() => {
-    if (created === null && deleted === null) return;
+    if (created === null && deleted === null) {
+      announced.current = null;
+      return;
+    }
+    const announcement = `${pathname}|${created}|${deleted}`;
+    if (announced.current === announcement) return;
+    announced.current = announcement;
     if (created !== null) {
       showToast(
         "success",
@@ -105,7 +138,9 @@ export function Toaster() {
       ));
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-stretch gap-2 sm:left-auto sm:w-96 md:right-6 md:bottom-6">
+    // Above the save bar while it shows (a form with unsaved changes), not over it:
+    // on three lines on a phone, on one from 640 px.
+    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-stretch gap-2 sm:left-auto sm:w-96 md:right-6 md:bottom-6 [body:has(form[data-unsaved-changes])_&]:bottom-[calc(13rem+env(safe-area-inset-bottom))] sm:[body:has(form[data-unsaved-changes])_&]:bottom-[calc(9rem+env(safe-area-inset-bottom))] md:[body:has(form[data-unsaved-changes])_&]:bottom-24">
       {/* Always in the page, so that a message added later is announced. */}
       <output className="flex flex-col gap-2">{shown("success")}</output>
       <div role="alert" className="flex flex-col gap-2">

@@ -5,6 +5,7 @@ import { type AnnonceFormState, annonceFormAction } from "@/admin/cv-actions";
 import { type Plateforme, plateformeOf } from "@/generator/plateforme";
 import { TextField } from "./fields";
 import { PlateformeField } from "./plateforme-field";
+import { fieldsInError, useSubmissionToast } from "./toaster";
 
 const initial: AnnonceFormState = {
   step: "paste",
@@ -60,7 +61,13 @@ export function AnnonceForm({
           plateformeOf(plateformes, state.values.url)?.name,
     );
   }
-  const formError = errors?.[""] ?? unavailable;
+  // A refused step is told by a toast; a field's error stays beside it.
+  useSubmissionToast(
+    state,
+    errors
+      ? { kind: "error", message: errors[""] ?? fieldsInError }
+      : undefined,
+  );
   const review = state.step === "review";
 
   return (
@@ -188,8 +195,9 @@ export function AnnonceForm({
             {pending ? "Analyse…" : "Analyser l'Annonce"}
           </button>
         )}
-        <output className={formError ? "text-error" : "text-muted"}>
-          {formError ??
+        {/* Not an outcome: why nothing can be generated now, said at once. */}
+        <output className={unavailable ? "text-error" : "text-muted"}>
+          {unavailable ??
             (pending
               ? review
                 ? "Rédaction du CV à partir du Corpus…"
