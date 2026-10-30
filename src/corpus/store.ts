@@ -121,7 +121,8 @@ export function openCorpusStore(path: string): CorpusStore {
     }
     for (const [index, migration] of migrations.entries()) {
       if (index < version) continue;
-      db.exec(migration);
+      if (typeof migration === "function") migration(db);
+      else db.exec(migration);
     }
     db.exec(`PRAGMA user_version = ${migrations.length}`);
   });

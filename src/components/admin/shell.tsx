@@ -30,6 +30,7 @@ import {
 } from "@/admin/sections";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { openPalette, useOpenShortcut } from "./command-palette";
+import { useUnseenGenerations } from "./generations";
 
 const homePath = "/admin";
 const collapsedKey = "cv-admin-sidebar-collapsed";
@@ -48,7 +49,23 @@ const isWithin = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
 
 const itemClass =
-  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-ink no-underline hover:bg-accent-soft hover:text-accent aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent";
+  "flex min-h-10 items-center gap-3 rounded-lg px-3 text-ink no-underline hover:bg-accent-soft hover:text-accent aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent";
+
+/** A sub-entry (Liste, Catégories): shorter than an entry. */
+const subItemClass = itemClass.replace("min-h-10", "min-h-8");
+
+/** The dot on an entry with something new, also said to screen readers. */
+function NewDot() {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="absolute top-2 left-7 size-2 rounded-full bg-accent shadow-[0_0_0_2px_var(--surface)]"
+      />
+      <span className="sr-only">, nouveau</span>
+    </>
+  );
+}
 
 /** One link of the sidebar; its label stays readable by screen readers when collapsed. */
 function SidebarLink({
@@ -58,13 +75,20 @@ function SidebarLink({
   icon: Icon,
   collapsed,
   current,
-}: Section & { icon: LucideIcon; collapsed: boolean; current: boolean }) {
+  dot = false,
+}: Section & {
+  icon: LucideIcon;
+  collapsed: boolean;
+  current: boolean;
+  /** Something new to see there (a CV generated while away). */
+  dot?: boolean;
+}) {
   return (
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
       title={collapsed ? label : undefined}
-      className={itemClass}
+      className={`${itemClass} relative`}
     >
       <Icon
         aria-hidden="true"
@@ -80,6 +104,7 @@ function SidebarLink({
           {count}
         </span>
       )}
+      {dot ? <NewDot /> : null}
     </Link>
   );
 }
@@ -96,6 +121,7 @@ function SidebarGroup({
   collapsed: boolean;
   pathname: string;
 }) {
+  const unseen = useUnseenGenerations();
   const groupCurrent = currentHref(
     pathname,
     sections.map((section) => section.href),
@@ -106,12 +132,12 @@ function SidebarGroup({
         className={
           collapsed
             ? "sr-only"
-            : "mt-4 mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-muted"
+            : "mt-3 mb-0.5 px-3 text-xs font-semibold uppercase tracking-wider text-muted"
         }
       >
         {title}
       </p>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         {sections.map(({ children, ...section }) => {
           // The most precise entry of the group is the current one.
           const within = section.href === groupCurrent;
@@ -129,9 +155,10 @@ function SidebarGroup({
                 icon={icons[section.href] ?? BookOpen}
                 collapsed={collapsed}
                 current={within && !unfolded}
+                dot={section.href === cvPath && unseen}
               />
               {unfolded ? (
-                <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 pl-8">
+                <ul className="m-0 mt-0.5 flex list-none flex-col gap-0.5 p-0 pl-8">
                   {children.map((child) => (
                     <li key={child.href}>
                       <Link
@@ -139,7 +166,7 @@ function SidebarGroup({
                         aria-current={
                           child.href === current ? "page" : undefined
                         }
-                        className={`${itemClass} min-h-9`}
+                        className={subItemClass}
                       >
                         <span className="flex-1">{child.label}</span>
                         {child.count === undefined ? null : (
@@ -189,7 +216,7 @@ export function AdminSidebar({
 
   return (
     <aside
-      className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-4 border-r border-line bg-surface p-3 text-sm md:flex ${collapsed ? "w-[4.25rem]" : "w-60"}`}
+      className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-3 border-r border-line bg-surface p-3 text-sm md:flex ${collapsed ? "w-[4.25rem]" : "w-60"}`}
     >
       <div className="flex items-center justify-between gap-2">
         {collapsed ? null : (
@@ -238,7 +265,7 @@ export function AdminSidebar({
       </button>
       <nav
         aria-label="Navigation du Backoffice"
-        className="flex flex-1 flex-col gap-1 overflow-y-auto"
+        className="flex flex-1 flex-col gap-0.5 overflow-y-auto"
       >
         <SidebarLink
           href={homePath}
@@ -260,7 +287,7 @@ export function AdminSidebar({
           pathname={pathname}
         />
       </nav>
-      <div className="flex flex-col gap-1 border-t border-line-soft pt-3">
+      <div className="flex flex-col gap-0.5 border-t border-line-soft pt-2">
         {/* A plain link: the route answers with a file, not a page. */}
         <a
           href="/admin/export"
@@ -303,6 +330,7 @@ const tabClass =
 /** The navigation of the Backoffice on small screens: a tab bar at the bottom. */
 export function AdminTabBar({ sections }: { sections: Section[] }) {
   const pathname = usePathname();
+  const unseen = useUnseenGenerations();
   const inCorpus =
     isWithin(pathname, corpusPath) ||
     sections.some((section) => isWithin(pathname, section.href));
@@ -333,8 +361,17 @@ export function AdminTabBar({ sections }: { sections: Section[] }) {
         aria-current={isWithin(pathname, cvPath) ? "page" : undefined}
         className={tabClass}
       >
-        <FileText aria-hidden="true" size={20} strokeWidth={1.8} />
+        <span className="relative">
+          <FileText aria-hidden="true" size={20} strokeWidth={1.8} />
+          {unseen ? (
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-1 size-2 rounded-full bg-accent shadow-[0_0_0_2px_var(--surface)]"
+            />
+          ) : null}
+        </span>
         CV
+        {unseen ? <span className="sr-only">, nouveau</span> : null}
       </Link>
       <button
         type="button"

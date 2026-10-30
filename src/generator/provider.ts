@@ -10,6 +10,8 @@ export type GenerationRequest = {
   schema: z.ZodType;
   /** Set on the second try: why the first output was refused. */
   previousError?: string;
+  /** Aborted when Alexandra cancels the generation. */
+  signal?: AbortSignal;
 };
 
 export type GenerationResult = {
@@ -42,6 +44,18 @@ export function scriptedProvider(outputs: unknown[]) {
   return { provider, requests };
 }
 
+/** Waits, unless the generation is cancelled meanwhile. */
+function pause(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(new Error("Génération annulée."));
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(new Error("Génération annulée."));
+    });
+  });
+}
+
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -52,6 +66,8 @@ const fold = (text: string) =>
  */
 export const demoProvider: Provider = {
   async generate(request) {
+    // `CV_DEMO_DELAY_MS`: the time a real LLM takes, to see the steps and to cancel.
+    await pause(Number(process.env.CV_DEMO_DELAY_MS ?? 0), request.signal);
     const content = promptContentSchema.parse(JSON.parse(request.content));
     const text = new Map(content.facts.map((fact) => [fact.path, fact.text]));
     const mentions = (term: string) =>

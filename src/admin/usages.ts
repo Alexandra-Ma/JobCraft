@@ -46,3 +46,11 @@ export function elementLabel(
   const entry = named.find((item) => item.id === id);
   return entry?.title?.fr ?? entry?.label?.fr ?? id;
 }
+
+/**
+ * What keeps a CV from being deleted: the Candidatures it was sent with. None yet: the
+ * Candidatures come with step 3, which must fill this in (`suivi-candidatures/spec.md`).
+ */
+export function cvUsagesOf(_cvId: number): Usage[] {
+  return [];
+}

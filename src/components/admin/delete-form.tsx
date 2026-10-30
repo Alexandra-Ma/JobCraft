@@ -21,12 +21,15 @@ export function DeleteForm({
   action,
   name,
   usages,
+  consequence = "C'est définitif : l'élément disparaît du site et du Backoffice.",
 }: {
   action: () => Promise<DeleteState>;
   /** L'élément, dans les phrases (« cette Expérience »). */
   name: string;
   /** What uses the element, as the page was rendered. */
   usages: Usage[];
+  /** What deleting means, when it is not « gone from the site and the Backoffice ». */
+  consequence?: string;
 }) {
   const [state, formAction, pending] = useActionState<DeleteState>(action, {});
   const [asked, setAsked] = useState<"confirm" | "blocked" | null>(null);
@@ -79,7 +82,7 @@ export function DeleteForm({
           </>
         }
       >
-        <p>C'est définitif : l'élément disparaît du site et du Backoffice.</p>
+        <p>{consequence}</p>
       </Modal>
 
       <Modal

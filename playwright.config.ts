@@ -38,6 +38,8 @@ export default defineConfig({
       SESSION_SECRET: "secret-de-session-e2e",
       // The CV generator without a LLM: no API call in the tests.
       CV_PROVIDER: "demo",
+      // As long as a LLM would take, give or take: to see the steps and to cancel.
+      CV_DEMO_DELAY_MS: "1500",
     },
     url: `http://localhost:${port}/api/v1/profile`,
     reuseExistingServer: !process.env.CI,
