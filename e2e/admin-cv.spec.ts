@@ -564,6 +564,140 @@ test("the saved PDF shows beside the review, and the files need a session", asyn
   await stranger.close();
 });
 
+test("freeze a CV once saved, download its saved files, rename it, then duplicate it", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await review(page, "Développeuse React (à figer)");
+  const header = page.getByRole("heading", { level: 1 });
+  const name = await header.textContent();
+
+  // The saved version is the one frozen: changes not saved yet are told first.
+  await form.getByLabel("Intitulé visé").fill("Développeuse React senior");
+  await page.getByRole("button", { name: "Figer ce CV" }).click();
+  const unsaved = page.getByRole("dialog", {
+    name: "Modifications non enregistrées",
+  });
+  await expect(unsaved).toBeVisible();
+  await unsaved.getByRole("button", { name: "Fermer" }).click();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Figer ce CV" }).click();
+  const confirm = page.getByRole("dialog", { name: "Figer ce CV ?" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Figer", exact: true }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "CV figé" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/cv\/\d+$/);
+  const frozenUrl = page.url();
+  await expect(page.getByRole("form", { name: "Relecture du CV" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("button", { name: "Figer ce CV" })).toHaveCount(
+    0,
+  );
+  // The CV beside, as in the review, without the choice of view.
+  const preview = page.getByRole("complementary", { name: "Aperçu du CV" });
+  await expect(preview.getByRole("article")).toContainText(
+    "Développeuse React senior",
+  );
+  await expect(
+    preview.getByRole("button", { name: "PDF enregistré" }),
+  ).toHaveCount(0);
+
+  // The files saved when frozen: the same bytes at each download.
+  const pdf = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Télécharger le PDF" }).click();
+  expect((await pdf).suggestedFilename()).toMatch(/^[A-Za-z_]+_CV\.pdf$/);
+  const href = `${await page
+    .getByRole("link", { name: "Télécharger le DOCX" })
+    .getAttribute("href")}`;
+  const first = await (await page.request.get(href)).body();
+  const second = await (await page.request.get(href)).body();
+  expect(first.equals(second)).toBe(true);
+
+  // Its name still changes: a private label.
+  const nameForm = page.getByRole("form", { name: "Nom du CV" });
+  await nameForm.getByLabel("Nom du CV").fill("Malt · envoyé (e2e)");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(header).toHaveText("Malt · envoyé (e2e)");
+  expect(name).not.toBe("Malt · envoyé (e2e)");
+
+  await page.getByRole("button", { name: "Dupliquer" }).click();
+  await expect(header).toHaveText("Copie de Malt · envoyé (e2e)");
+  expect(page.url()).not.toBe(frozenUrl);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Création effectuée" }),
+  ).toBeVisible();
+  // A draft, without the Annonce or the Cible, linked to the CV it comes from.
+  await expect(
+    page.getByRole("form", { name: "Relecture du CV" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cible" })).toHaveCount(0);
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Malt · envoyé (e2e)", exact: true })
+    .click();
+  await expect(page).toHaveURL(frozenUrl);
+
+  // The home page shows the latest CV.
+  await page.goto("/admin");
+  await expect(
+    page
+      .getByRole("region", { name: "Derniers CV générés" })
+      .getByRole("link", { name: "Copie de Malt · envoyé (e2e)", exact: true }),
+  ).toBeVisible();
+});
+
+test("on a 320 px phone, a frozen CV and the home page fit the screen and pass axe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await logIn(page);
+  await review(page, "Développeuse React (320 px figé)");
+  await page.getByRole("button", { name: "Figer ce CV" }).click();
+  await page
+    .getByRole("dialog", { name: "Figer ce CV ?" })
+    .getByRole("button", { name: "Figer", exact: true })
+    .click();
+  await expect(page.getByRole("button", { name: "Dupliquer" })).toBeVisible();
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.screenshot({ path: test.info().outputPath("frozen-wide.png") });
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  for (const { path, shown } of [
+    {
+      path: page.url(),
+      shown: page.getByRole("button", { name: "Dupliquer" }),
+    },
+    {
+      path: "/admin",
+      shown: page.getByRole("region", { name: "Derniers CV générés" }),
+    },
+  ]) {
+    await page.goto(path);
+    await expect(shown).toBeVisible();
+    await page.screenshot({
+      path: test
+        .info()
+        .outputPath(`${path === "/admin" ? "home" : "frozen"}.png`),
+      fullPage: true,
+    });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  }
+});
+
 test("the job aimed at is required", async ({ page }) => {
   await logIn(page);
   await page.goto("/admin/cv/nouveau");

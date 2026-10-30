@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { z } from "zod";
+import { cvsDir, removeCvFiles } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import { analyzeAnnonce } from "@/generator/annonce-analysis";
@@ -16,6 +18,7 @@ import {
 } from "@/generator/cv";
 import { applyEdit, cvEditSchema, unknownFacts } from "@/generator/cv-edit";
 import { factIndex } from "@/generator/facts";
+import { freezeCv } from "@/generator/freeze";
 import { defaultName, runGeneration } from "@/generator/generate";
 import { plateformeOf } from "@/generator/plateforme";
 import type { Provider } from "@/generator/provider";
@@ -269,10 +272,13 @@ export async function deleteCvAction(cvId: number): Promise<DeleteState> {
   const usages = cvUsagesOf(cvId);
   if (usages.length > 0) return { usages };
   const store = cvStore();
-  const name = store.get(cvId)?.name ?? "";
+  const cv = store.get(cvId);
+  const name = cv?.name ?? "";
   cancelGeneration(store, cvId);
   try {
     store.remove(cvId);
+    // A frozen CV's files go with it (ticket 08).
+    if (cv?.files) removeCvFiles(cvsDir(), cv.files);
   } catch (error) {
     console.error(error);
     return {
@@ -322,4 +328,86 @@ export async function saveCvAction(
   // The list and the header show the new name.
   refresh();
   return { submission, values: edit.data, saved: true };
+}
+
+/** What « Figer » or « Dupliquer » says when it fails; a success opens the CV. */
+export type CvStepState = { error?: string };
+
+/**
+ * Freezes a draft CV (ticket 08): its files are saved as they are, its content no
+ * longer changes. Back on the CV, which tells it.
+ */
+export async function freezeCvAction(cvId: number): Promise<CvStepState> {
+  await requireSession();
+  const store = cvStore();
+  let frozen: boolean;
+  try {
+    frozen = await freezeCv(
+      store,
+      cvId,
+      corpusStore().readComplete(),
+      cvsDir(),
+    );
+  } catch (error) {
+    console.error(error);
+    return {
+      error:
+        "Les fichiers du CV n'ont pas pu être enregistrés\u00a0: il n'est pas figé.",
+    };
+  }
+  if (!frozen) {
+    return {
+      error: "Ce CV ne se fige pas\u00a0: il l'est déjà, ou n'est pas rédigé.",
+    };
+  }
+  refresh();
+  redirect(`/admin/cv/${cvId}?${doneParams.frozen}`);
+}
+
+/**
+ * A new draft from a frozen CV (ticket 08), without its Annonce or its Cible, opened
+ * at once; the copy's page tells it.
+ */
+export async function duplicateCvAction(cvId: number): Promise<CvStepState> {
+  await requireSession();
+  const store = cvStore();
+  const copyId = store.duplicate(cvId);
+  if (copyId === undefined) {
+    return { error: "Seul un CV figé se duplique." };
+  }
+  const name = store.get(copyId)?.name ?? "";
+  refresh();
+  redirect(
+    `/admin/cv/${copyId}?${doneParams.created}=${encodeURIComponent(name)}`,
+  );
+}
+
+const nameSchema = z.object({
+  name: z.string().trim().min(1, "Le nom du CV est obligatoire."),
+});
+
+/** Renames a frozen CV: its name is a private label, never in its files. */
+export async function renameCvAction(
+  cvId: number,
+  previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireSession();
+  const submission = previous.submission + 1;
+  const values = formToObject(formData);
+  const parsed = nameSchema.safeParse(values);
+  if (!parsed.success) {
+    return { submission, values, errors: fieldErrors(parsed.error, []) };
+  }
+  if (!cvStore().rename(cvId, parsed.data.name)) {
+    return {
+      submission,
+      values,
+      errors: {
+        "": "Ce CV n'est pas figé\u00a0: son nom se change dans sa relecture.",
+      },
+    };
+  }
+  refresh();
+  return { submission, values: parsed.data, saved: true };
 }

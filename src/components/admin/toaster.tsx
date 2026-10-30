@@ -66,20 +66,21 @@ export function Toaster() {
   const params = useSearchParams();
   const created = params.get(doneParams.created);
   const deleted = params.get(doneParams.deleted);
+  const frozen = params.get(doneParams.frozen);
   const pathname = usePathname();
   const router = useRouter();
 
-  // Back on a list after a creation or a deletion: told once, then out of the address.
+  // Back on a list after a creation or a deletion, on a CV once frozen: told once, then out of the address.
   // Non-breaking spaces, as French typography wants: « » and « : » stay with their words.
   // The effect can run again before the address is cleaned (a new `router`, the
   // same address): the same announcement is told only once.
   const announced = useRef<string | null>(null);
   useEffect(() => {
-    if (created === null && deleted === null) {
+    if (created === null && deleted === null && frozen === null) {
       announced.current = null;
       return;
     }
-    const announcement = `${pathname}|${created}|${deleted}`;
+    const announcement = `${pathname}|${created}|${deleted}|${frozen}`;
     if (announced.current === announcement) return;
     announced.current = announcement;
     if (created !== null) {
@@ -94,8 +95,11 @@ export function Toaster() {
         `Suppression effectuée\u00a0: «\u00a0${deleted}\u00a0».`,
       );
     }
+    if (frozen !== null) {
+      showToast("success", "CV figé\u00a0: ses fichiers sont enregistrés.");
+    }
     router.replace(pathname);
-  }, [created, deleted, pathname, router]);
+  }, [created, deleted, frozen, pathname, router]);
 
   useEffect(() => {
     listeners.add(setList);

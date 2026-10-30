@@ -132,7 +132,8 @@ _Avoid_: profil cible, persona, objectif
 
 **CV généré**:
 Un CV adapté à une Annonce ou à une Cible, rédigé à partir du Corpus sans rien y ajouter.
-Il est brouillon tant qu'il se modifie, puis figé quand il est prêt à partir.
+Il est brouillon tant qu'il se modifie, puis figé quand il est prêt à partir. Un CV figé
+se duplique en un nouveau brouillon, qui ne garde ni l'Annonce ni la Cible.
 _Avoid_: CV ATS, CV personnalisé, version
 
 **Écart**:

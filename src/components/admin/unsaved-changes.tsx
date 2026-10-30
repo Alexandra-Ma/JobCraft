@@ -19,7 +19,7 @@ const shownForms = (selector: string) =>
   );
 
 /** The unsaved changes of the forms on the page. */
-const unsavedChanges = () =>
+export const unsavedChanges = () =>
   shownForms(`form[${unsavedAttribute}]`).reduce(
     (total, form) => total + Number(form.getAttribute(unsavedAttribute)),
     0,

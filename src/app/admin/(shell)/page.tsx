@@ -6,7 +6,9 @@ import { requireSession } from "@/admin/session";
 import { Card } from "@/components/admin/card";
 import { CorpusState } from "@/components/admin/corpus-state";
 import { pagePadding } from "@/components/admin/frame";
+import { LatestCvs } from "@/components/admin/latest-cvs";
 import { SectionList } from "@/components/admin/section-list";
+import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -50,6 +52,7 @@ export default async function AdminHome() {
       {/* As in the design: cards side by side as long as each keeps 19rem. */}
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
         <CorpusState {...corpusState(corpus)} />
+        <LatestCvs cvs={cvStore().list().slice(0, 3)} />
         <Card id="le-corpus" title="Le Corpus">
           <SectionList sections={sections} labelledBy="le-corpus" flush />
         </Card>

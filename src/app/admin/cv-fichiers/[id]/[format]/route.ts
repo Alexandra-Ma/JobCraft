@@ -1,10 +1,9 @@
 import { hasValidSession } from "@/admin/session";
+import { cvsDir, readCvFile } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import { cvFileName } from "@/generator/cv-layout";
-import { profilePhoto } from "@/generator/cv-photo";
-import { renderDocx } from "@/generator/render-docx";
-import { renderPdf } from "@/generator/render-pdf";
+import { renderCv } from "@/generator/freeze";
 
 const types = {
   pdf: "application/pdf",
@@ -14,7 +13,8 @@ const types = {
 const isFormat = (value: string): value is keyof typeof types => value in types;
 
 /**
- * A CV as a file, PDF or DOCX, rendered by code from its saved content (ticket 07).
+ * A CV as a file, PDF or DOCX: a draft's rendered by code from its saved content
+ * (ticket 07), a frozen CV's as it was saved when frozen (ticket 08), the stable link.
  * Downloaded under the candidate's name; `?apercu` shows the PDF in the page instead.
  */
 export async function GET(
@@ -31,13 +31,20 @@ export async function GET(
       status: 404,
     });
   }
-  const photo = cv.content.photo
-    ? await profilePhoto(corpusStore().readComplete())
-    : undefined;
-  const file =
-    format === "pdf"
-      ? await renderPdf(cv.content, photo)
-      : await renderDocx(cv.content, photo);
+  let file: Buffer;
+  if (cv.files) {
+    try {
+      file = readCvFile(cvsDir(), cv.files[format]);
+    } catch (error) {
+      console.error(error);
+      return new Response(
+        "Le fichier enregistré de ce CV est introuvable : restaurez une sauvegarde.",
+        { status: 500 },
+      );
+    }
+  } else {
+    file = await renderCv(cv.content, format, corpusStore().readComplete());
+  }
   const inline =
     format === "pdf" && new URL(request.url).searchParams.has("apercu");
   const name = cvFileName(cv.content, format);

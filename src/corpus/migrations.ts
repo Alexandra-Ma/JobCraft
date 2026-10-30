@@ -178,4 +178,19 @@ export const migrations: Migration[] = [
       }
     }
   },
+  // 7. A CV frozen keeps its files as sent (ticket 08), named in the folder of the
+  // CV; a copy knows the CV it was duplicated from.
+  (db) => {
+    const columns = db.prepare("PRAGMA table_info(cvs)").all();
+    for (const [name, type] of [
+      ["pdf_file", "TEXT"],
+      ["docx_file", "TEXT"],
+      ["frozen_at", "TEXT"],
+      ["copied_from", "INTEGER REFERENCES cvs (id)"],
+    ]) {
+      if (!columns.some((column) => column.name === name)) {
+        db.exec(`ALTER TABLE cvs ADD COLUMN ${name} ${type}`);
+      }
+    }
+  },
 ];
