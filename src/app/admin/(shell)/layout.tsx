@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { paletteItems } from "@/admin/palette-items";
-import { corpusSections } from "@/admin/sections";
+import { corpusSections, generationSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { CommandPalette } from "@/components/admin/command-palette";
 import { AdminSidebar, AdminTabBar } from "@/components/admin/shell";
 import { Toaster } from "@/components/admin/toaster";
 import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes";
+import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -19,14 +20,18 @@ export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
   await requireSession();
   const corpus = corpusStore().readComplete();
   const sections = corpusSections(corpus);
+  const cvs = cvStore().list();
 
   return (
     <div className="flex min-h-dvh">
-      <AdminSidebar sections={sections} />
+      <AdminSidebar
+        sections={sections}
+        generation={generationSections(cvs.length)}
+      />
       <div className="min-w-0 flex-1 text-sm">{children}</div>
       <AdminTabBar sections={sections} />
       <UnsavedChangesGuard />
-      <CommandPalette items={paletteItems(corpus)} />
+      <CommandPalette items={paletteItems(corpus, cvs)} />
       {/* It reads the address (`?supprime=`): rendered on the client only. */}
       <Suspense fallback={null}>
         <Toaster />

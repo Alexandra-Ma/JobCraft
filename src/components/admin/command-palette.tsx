@@ -19,6 +19,7 @@ export function openPalette() {
 
 const groupLabels: Record<PaletteGroup, string> = {
   corpus: "Corpus",
+  cvs: "CV",
   sections: "Sections",
   actions: "Actions",
 };
@@ -98,7 +99,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
     navigate(item.href);
   };
 
-  const groups = (["corpus", "sections", "actions"] as const)
+  const groups = (["corpus", "cvs", "sections", "actions"] as const)
     .map((group) => ({
       group,
       entries: results.flatMap((item, index) =>

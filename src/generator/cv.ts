@@ -1,0 +1,123 @@
+import { z } from "zod";
+
+/** A Cible: the job aimed at when there is no Annonce. */
+export const cibleSchema = z.object({
+  title: z.string().trim().min(1, "Le poste visé est obligatoire."),
+  keywords: z.array(z.string().trim().min(1)).default([]),
+  company: z.string().trim().min(1).optional(),
+});
+
+export type Cible = z.infer<typeof cibleSchema>;
+
+const factPaths = z
+  .array(z.string())
+  .describe("Paths of the Faits it comes from");
+
+/**
+ * What the Provider is asked for: the choices and the rewording, by identifiers of the
+ * Corpus and paths of Faits. The code builds the CV from it (`mergeDraft`).
+ */
+export const cvDraftSchema = z.object({
+  title: z.string().describe("The job title for the CV, taken from the Corpus"),
+  summary: z.object({ text: z.string(), facts: factPaths }),
+  experiences: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      bullets: z.array(z.object({ text: z.string(), facts: factPaths })),
+    }),
+  ),
+  skills: z.array(z.string()).describe("Identifiers or names of Skills"),
+  education: z.array(z.string()).describe("Identifiers of Formations"),
+  keywords: z.array(z.object({ term: z.string(), facts: factPaths })),
+});
+
+export type CvDraft = z.infer<typeof cvDraftSchema>;
+
+/** A bullet of the CV: it cites its Faits, or says it was added by hand. */
+export const bulletSchema = z.union([
+  z.object({ text: z.string().min(1), facts: z.array(z.string()).min(1) }),
+  z.object({ text: z.string().min(1), manual: z.literal(true) }),
+]);
+
+export type Bullet = z.infer<typeof bulletSchema>;
+
+/** A CV généré, as stored and rendered. */
+export const generatedCvSchema = z.object({
+  header: z.object({
+    name: z.string(),
+    title: z.string(),
+    email: z.string(),
+    phone: z.string().optional(),
+    links: z.array(z.object({ label: z.string(), url: z.string() })),
+  }),
+  summary: bulletSchema,
+  sections: z.array(
+    z.discriminatedUnion("kind", [
+      z.object({
+        kind: z.literal("experience"),
+        items: z.array(
+          z.object({
+            experienceId: z.string(),
+            title: z.string(),
+            employer: z.string(),
+            location: z.string(),
+            start: z.string(),
+            end: z.string().optional(),
+            bullets: z.array(bulletSchema),
+          }),
+        ),
+      }),
+      z.object({
+        kind: z.literal("skills"),
+        skills: z.array(z.object({ skillId: z.string(), label: z.string() })),
+      }),
+      z.object({
+        kind: z.literal("education"),
+        items: z.array(
+          z.object({
+            educationId: z.string(),
+            title: z.string(),
+            school: z.string(),
+            location: z.string(),
+            year: z.number(),
+          }),
+        ),
+      }),
+      z.object({
+        kind: z.literal("languages"),
+        languages: z.array(
+          z.object({
+            skillId: z.string(),
+            label: z.string(),
+            level: z.string().optional(),
+          }),
+        ),
+      }),
+    ]),
+  ),
+});
+
+export type GeneratedCv = z.infer<typeof generatedCvSchema>;
+
+/** What the CV covers of the Annonce or the Cible, and its Écarts. */
+export const reportSchema = z.object({
+  keywords: z.array(z.object({ term: z.string(), facts: z.array(z.string()) })),
+  /** Keywords no Fait of the Corpus justifies: told, never written in the CV. */
+  gaps: z.array(z.string()),
+  /** What the merge set aside because the Corpus does not back it. */
+  removed: z.array(z.string()),
+});
+
+export type Report = z.infer<typeof reportSchema>;
+
+/** The French headings of the sections (`docs/regles-ats.md`). */
+export const sectionTitles: Record<
+  GeneratedCv["sections"][number]["kind"],
+  string
+> = {
+  experience: "Expérience professionnelle",
+  skills: "Compétences",
+  education: "Formation",
+  languages: "Langues",
+};

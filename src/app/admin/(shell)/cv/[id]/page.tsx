@@ -1,0 +1,26 @@
+import { notFound } from "next/navigation";
+import { requireSession } from "@/admin/session";
+import { EntryHeader } from "@/components/admin/collection-list";
+import { CvView } from "@/components/admin/cv-view";
+import { cvStore } from "@/corpus/cv-store";
+
+// Reads the session: navigating here waits for the server (no instant navigation).
+export const instant = false;
+
+export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
+  await requireSession();
+  const { id } = await params;
+  const cv = /^\d+$/.test(id) ? cvStore().get(Number(id)) : undefined;
+  if (!cv) notFound();
+
+  return (
+    <div className="space-y-8">
+      <EntryHeader
+        title={cv.name}
+        listPath="/admin/cv"
+        listTitle="CV générés"
+      />
+      <CvView cv={cv} />
+    </div>
+  );
+}
