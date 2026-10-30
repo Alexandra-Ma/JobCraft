@@ -1,11 +1,24 @@
 import { Download } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteCvAction, saveCvAction } from "@/admin/cv-actions";
+import {
+  deleteCvAction,
+  duplicateCvAction,
+  freezeCvAction,
+  renameCvAction,
+  saveCvAction,
+} from "@/admin/cv-actions";
 import { factOrigins } from "@/admin/fact-origins";
 import { requireSession } from "@/admin/session";
 import { cvUsagesOf } from "@/admin/usages";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { CvDocument } from "@/components/admin/cv-document";
 import { CvEditor } from "@/components/admin/cv-editor";
+import {
+  CvNameForm,
+  DuplicateForm,
+  FreezeForm,
+} from "@/components/admin/cv-steps";
 import { CvView } from "@/components/admin/cv-view";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { cvPageAttribute, PreviewSlot } from "@/components/admin/preview-slot";
@@ -17,6 +30,13 @@ import { photoUsable } from "@/generator/cv-photo";
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
 
+const longDay = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Paris",
+});
+
 export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
   await requireSession();
   const { id } = await params;
@@ -26,6 +46,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
     cv.generation === "failed" ? cvStore().failure(cv.id) : undefined;
   // A draft once written: Alexandra has the last word (ticket 06).
   const editable = cv.status === "draft" && cv.generation === "done";
+  const frozen = cv.status === "frozen" && cv.content !== undefined;
   const corpus = corpusStore().readComplete();
   const origins = cv.content ? factOrigins(corpus, cv.content, cv.report) : {};
   const photo = photoUsable(corpus)
@@ -40,6 +61,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
       cv={cv}
       {...(failure ? { failure } : {})}
       origins={origins}
+      document={!frozen}
       {...(editable && cv.content
         ? {
             editor: (
@@ -56,7 +78,8 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
         : {})}
     />
   );
-  // The files, rendered from the saved CV (ticket 07).
+  // The files: a draft's rendered from its saved version (ticket 07), a frozen CV's as
+  // saved when frozen (ticket 08).
   const downloads =
     cv.generation === "done" && cv.content ? (
       <section aria-labelledby="fichiers" className="space-y-2">
@@ -77,8 +100,22 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
           ))}
         </div>
         <p className="text-sm text-muted">
-          La version enregistrée. Envoyez le format que demande l'offre, le DOCX
-          quand elle ne dit rien.
+          {cv.frozenAt
+            ? `Tels qu'enregistrés le ${longDay.format(new Date(cv.frozenAt))}, quand le CV a été figé.`
+            : "La version enregistrée."}{" "}
+          Envoyez le format que demande l'offre, le DOCX quand elle ne dit rien.
+        </p>
+        <div className="pt-2">
+          {cv.status === "frozen" ? (
+            <DuplicateForm action={duplicateCvAction.bind(null, cv.id)} />
+          ) : (
+            <FreezeForm action={freezeCvAction.bind(null, cv.id)} />
+          )}
+        </div>
+        <p className="text-sm text-muted">
+          {cv.status === "frozen"
+            ? "Figé : son contenu ne se modifie plus. Dupliquez-le pour le réutiliser, sans son Annonce ni sa Cible."
+            : "Au moment de l'envoyer, figez-le : ses fichiers sont gardés tels quels."}
         </p>
       </section>
     ) : null;
@@ -87,17 +124,34 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
       action={deleteCvAction.bind(null, cv.id)}
       name="ce CV"
       usages={cvUsagesOf(cv.id)}
-      consequence="C'est définitif : le CV, son Annonce ou sa Cible, et son historique disparaissent du Backoffice."
+      consequence={
+        cv.files
+          ? "C'est définitif : le CV, ses fichiers enregistrés, son Annonce ou sa Cible, et son historique disparaissent du Backoffice."
+          : "C'est définitif : le CV, son Annonce ou sa Cible, et son historique disparaissent du Backoffice."
+      }
     />
   );
 
   return (
     <div className="space-y-8">
-      <EntryHeader
-        title={cv.name}
-        listPath="/admin/cv"
-        listTitle="CV générés"
-      />
+      <div>
+        <EntryHeader
+          title={cv.name}
+          listPath="/admin/cv"
+          listTitle="CV générés"
+        />
+        {cv.copiedFrom ? (
+          <p className="mt-1 text-muted">
+            Copie de{" "}
+            <Link
+              href={`/admin/cv/${cv.copiedFrom.id}`}
+              className="font-medium text-accent underline"
+            >
+              {cv.copiedFrom.name}
+            </Link>
+          </p>
+        ) : null}
+      </div>
       {editable ? (
         // The review: everything on the left, the preview alone on the right, as
         // wide as an A4 page at most; the page takes the whole width.
@@ -112,6 +166,31 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
             {deletion}
           </div>
           <PreviewSlot />
+        </div>
+      ) : frozen && cv.content ? (
+        // Frozen: the CV stays on the right, as in the review, without the choice of
+        // view (ticket 08). On a phone, it comes right after the files.
+        <div
+          data-full-width
+          className="grid gap-8 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]"
+        >
+          <div className="contents xl:block xl:min-w-0 xl:space-y-8">
+            <div className="order-1 space-y-8">
+              <CvNameForm
+                action={renameCvAction.bind(null, cv.id)}
+                name={cv.name}
+              />
+              {downloads}
+            </div>
+            <div className="order-3 min-w-0">{view}</div>
+            <div className="order-4">{deletion}</div>
+          </div>
+          <aside
+            aria-label="Aperçu du CV"
+            className="order-2 min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto"
+          >
+            <CvDocument content={cv.content} {...(photo ? { photo } : {})} />
+          </aside>
         </div>
       ) : (
         <>

@@ -14,8 +14,13 @@ export const listPaths: Record<Collection, string> = {
 /**
  * Added to the list's address after a creation or a deletion, with the name of the
  * element: the list tells it in a toast (the element's page cannot, see `deleteEntry`).
+ * `frozen`, without a value, on a CV's address once it is frozen (ticket 08).
  */
-export const doneParams = { created: "cree", deleted: "supprime" } as const;
+export const doneParams = {
+  created: "cree",
+  deleted: "supprime",
+  frozen: "fige",
+} as const;
 
 /** An element that uses another one, with a link to it in the Backoffice. */
 export type Usage = { label: string; href: string };

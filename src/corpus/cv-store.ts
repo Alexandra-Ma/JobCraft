@@ -16,6 +16,7 @@ import {
   type Plateforme,
   plateformeOf,
 } from "@/generator/plateforme";
+import type { CvFiles } from "./cv-files";
 import { corpusStore } from "./store";
 
 /** The steps of a generation, in order (ADR 0005). */
@@ -48,6 +49,11 @@ export type CvRow = {
   content?: GeneratedCv;
   report?: Report;
   model?: string;
+  /** A frozen CV's files, saved as they were sent (ticket 08). */
+  files?: CvFiles;
+  frozenAt?: string;
+  /** The frozen CV this one is a copy of, while it exists. */
+  copiedFrom?: { id: number; name: string };
   createdAt: string;
   updatedAt: string;
 };
@@ -71,6 +77,11 @@ const rowSchema = z.object({
   content: z.string().nullable(),
   report: z.string().nullable(),
   model: z.string().nullable(),
+  pdf_file: z.string().nullable(),
+  docx_file: z.string().nullable(),
+  frozen_at: z.string().nullable(),
+  copied_from: z.number().nullable(),
+  copied_from_name: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -113,6 +124,13 @@ function toCv(raw: unknown): CvRow {
     ...(content ? { content } : {}),
     ...(report ? { report } : {}),
     ...(row.model ? { model: row.model } : {}),
+    ...(row.pdf_file && row.docx_file
+      ? { files: { pdf: row.pdf_file, docx: row.docx_file } }
+      : {}),
+    ...(row.frozen_at ? { frozenAt: row.frozen_at } : {}),
+    ...(row.copied_from !== null && row.copied_from_name !== null
+      ? { copiedFrom: { id: row.copied_from, name: row.copied_from_name } }
+      : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -124,7 +142,9 @@ export type JournalEvent = {
     | "generation-started"
     | "generation-done"
     | "generation-failed"
-    | "generation-cancelled";
+    | "generation-cancelled"
+    | "frozen"
+    | "duplicated";
   data?: Record<string, unknown>;
 };
 
@@ -133,11 +153,13 @@ const select = `
     annonces.text AS annonce_text, annonces.url AS annonce_url,
     annonces.extraction AS annonce_extraction, annonces.company AS annonce_company,
     annonces.title AS annonce_title, annonces.keywords AS annonce_keywords,
-    annonces.posted_at AS annonce_posted_at, plateformes.name AS annonce_plateforme
+    annonces.posted_at AS annonce_posted_at, plateformes.name AS annonce_plateforme,
+    originals.name AS copied_from_name
   FROM cvs
   LEFT JOIN cibles ON cibles.id = cvs.cible_id
   LEFT JOIN annonces ON annonces.id = cvs.annonce_id
-  LEFT JOIN plateformes ON plateformes.id = annonces.plateforme_id`;
+  LEFT JOIN plateformes ON plateformes.id = annonces.plateforme_id
+  LEFT JOIN cvs AS originals ON originals.id = cvs.copied_from`;
 
 const plateformeRows = z.array(
   z.object({ id: z.number(), name: z.string(), domains: z.string() }),
@@ -316,6 +338,70 @@ export function openCvStore(db: DatabaseSync) {
       return Number(changed) > 0;
     },
 
+    /**
+     * Freezes a draft once written, with the files rendered for it (ticket 08): its
+     * content no longer changes. Refused (`false`) for any other CV.
+     */
+    freeze(cvId: number, files: CvFiles): boolean {
+      const at = now();
+      const changed = db
+        .prepare(
+          "UPDATE cvs SET status = 'frozen', pdf_file = ?, docx_file = ?, frozen_at = ?, updated_at = ? WHERE id = ? AND status = 'draft' AND generation = 'done'",
+        )
+        .run(files.pdf, files.docx, at, at, cvId).changes;
+      if (changed) record(cvId, { type: "frozen" });
+      return Number(changed) > 0;
+    },
+
+    /** Renames a frozen CV: its name is a private label, not what was sent. */
+    rename(cvId: number, name: string): boolean {
+      const changed = db
+        .prepare(
+          "UPDATE cvs SET name = ?, updated_at = ? WHERE id = ? AND status = 'frozen'",
+        )
+        .run(name, now(), cvId).changes;
+      return Number(changed) > 0;
+    },
+
+    /**
+     * A new draft from a frozen CV, « Copie de … », linked to it: the same content,
+     * without its Annonce or its Cible, so without a report (Alexandra's decision of
+     * 2026-10-30). Undefined for a CV that is not frozen.
+     */
+    duplicate(cvId: number): number | undefined {
+      const original = z
+        .object({
+          name: z.string(),
+          content: z.string(),
+          model: z.string().nullable(),
+        })
+        .safeParse(
+          db
+            .prepare(
+              "SELECT name, content, model FROM cvs WHERE id = ? AND status = 'frozen' AND content IS NOT NULL",
+            )
+            .get(cvId),
+        );
+      if (!original.success) return undefined;
+      const at = now();
+      const copyId = Number(
+        db
+          .prepare(
+            "INSERT INTO cvs (name, origin, status, generation, content, model, copied_from, created_at, updated_at) VALUES (?, 'generated', 'draft', 'done', ?, ?, ?, ?, ?)",
+          )
+          .run(
+            `Copie de ${original.data.name}`,
+            original.data.content,
+            original.data.model,
+            cvId,
+            at,
+            at,
+          ).lastInsertRowid,
+      );
+      record(copyId, { type: "duplicated", data: { from: cvId } });
+      return copyId;
+    },
+
     /** Starts again a generation that failed or was cancelled, for the same source. */
     restart(cvId: number) {
       db.prepare(
@@ -326,7 +412,8 @@ export function openCvStore(db: DatabaseSync) {
 
     /**
      * Deletes a CV, its Annonce or its Cible, and its lines of the Journal (they only
-     * tell its own story). Its generation, if any, must be cancelled first.
+     * tell its own story). Its generation, if any, must be cancelled first; a frozen
+     * CV's files are the caller's to remove.
      * Step 3: an Annonce a Candidature uses will have to stay.
      */
     remove(cvId: number) {
@@ -343,6 +430,10 @@ export function openCvStore(db: DatabaseSync) {
       db.exec("BEGIN IMMEDIATE");
       try {
         db.prepare("DELETE FROM journal WHERE cv_id = ?").run(cvId);
+        // Its copies stay, no longer linked to it.
+        db.prepare(
+          "UPDATE cvs SET copied_from = NULL WHERE copied_from = ?",
+        ).run(cvId);
         db.prepare("DELETE FROM cvs WHERE id = ?").run(cvId);
         if (links.success && links.data.cible_id !== null) {
           db.prepare("DELETE FROM cibles WHERE id = ?").run(

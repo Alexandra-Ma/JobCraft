@@ -77,11 +77,14 @@ export function CvView({
   failure,
   origins,
   editor,
+  document = true,
 }: {
   cv: CvRow;
   failure?: string;
   origins: FactOrigins;
   editor?: ReactNode;
+  /** `false` when the page shows the CV beside, as for a frozen CV. */
+  document?: boolean;
 }) {
   return (
     <div className="space-y-8">
@@ -98,7 +101,8 @@ export function CvView({
         {...(failure ? { failure } : {})}
       />
 
-      {editor ?? (cv.content ? <CvDocument content={cv.content} /> : null)}
+      {editor ??
+        (document && cv.content ? <CvDocument content={cv.content} /> : null)}
 
       {cv.report ? <CvReport report={cv.report} origins={origins} /> : null}
     </div>

@@ -31,7 +31,9 @@ export default async function CvLayout({ children }: LayoutProps<"/admin/cv">) {
       aside: day.format(new Date(cv.createdAt)),
       detail: cv.source
         ? `${cv.source.kind === "annonce" ? "Annonce" : "Cible"} · ${aimOf(cv.source).title}`
-        : "",
+        : cv.copiedFrom
+          ? `Copie de ${cv.copiedFrom.name}`
+          : "",
       badges: [
         cv.status === "frozen" ? "figé" : "brouillon",
         ...generationBadges[cv.generation],
