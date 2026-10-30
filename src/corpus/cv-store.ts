@@ -195,6 +195,32 @@ export function openCvStore(db: DatabaseSync) {
       record(cvId, { type: "generation-started" });
     },
 
+    /**
+     * Deletes a CV, its Cible and its lines of the Journal (they only tell its own
+     * story). Its generation, if any, must be cancelled first.
+     */
+    remove(cvId: number) {
+      const cibleId = z
+        .object({ cible_id: z.number().nullable() })
+        .safeParse(
+          db.prepare("SELECT cible_id FROM cvs WHERE id = ?").get(cvId),
+        );
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        db.prepare("DELETE FROM journal WHERE cv_id = ?").run(cvId);
+        db.prepare("DELETE FROM cvs WHERE id = ?").run(cvId);
+        if (cibleId.success && cibleId.data.cible_id !== null) {
+          db.prepare("DELETE FROM cibles WHERE id = ?").run(
+            cibleId.data.cible_id,
+          );
+        }
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    },
+
     /** Where every generation stands, for the live follow-up. */
     states(): GenerationState[] {
       return z

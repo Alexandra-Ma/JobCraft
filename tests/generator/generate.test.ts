@@ -80,4 +80,19 @@ describe("Génération d'un CV", () => {
       "languages",
     ]);
   });
+
+  it("supprime un CV avec sa Cible et son Journal, sans toucher aux autres", async () => {
+    const kept = await generateCv(corpus(), cible, demoProvider, store());
+    const removed = await generateCv(corpus(), cible, demoProvider, store());
+    const db = corpusStore().connection();
+    const count = (sql: string) =>
+      Object.values(db.prepare(sql).get(removed) ?? {})[0];
+
+    store().remove(removed);
+
+    expect(store().get(removed)).toBeUndefined();
+    expect(count("SELECT COUNT(*) FROM journal WHERE cv_id = ?")).toBe(0);
+    expect(store().get(kept)?.generation).toBe("done");
+    expect(store().journal(kept).length).toBeGreaterThan(0);
+  });
 });

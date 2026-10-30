@@ -10,7 +10,9 @@ import { type Cible, cibleSchema } from "@/generator/cv";
 import { defaultName, runGeneration } from "@/generator/generate";
 import type { Provider } from "@/generator/provider";
 import { providerFromEnv } from "@/generator/provider-from-env";
+import type { DeleteState } from "./collection-actions";
 import { requireSession } from "./session";
+import { cvUsagesOf, doneParams } from "./usages";
 
 export type CibleFormState = {
   values?: { title: string; keywords: string; company: string };
@@ -98,4 +100,27 @@ export async function restartGenerationAction(cvId: number) {
   store.restart(cvId);
   inBackground(cvId, cv.cible, provider);
   refresh();
+}
+
+/**
+ * Deletes a CV, unless a Candidature uses it (step 3); a generation under way is
+ * cancelled first. Back to the list, which tells it.
+ */
+export async function deleteCvAction(cvId: number): Promise<DeleteState> {
+  await requireSession();
+  const usages = cvUsagesOf(cvId);
+  if (usages.length > 0) return { usages };
+  const store = cvStore();
+  const name = store.get(cvId)?.name ?? "";
+  cancelGeneration(store, cvId);
+  try {
+    store.remove(cvId);
+  } catch (error) {
+    console.error(error);
+    return {
+      error: `La suppression de «\u00a0${name}\u00a0» a échoué\u00a0: rien n'a changé.`,
+    };
+  }
+  refresh();
+  redirect(`/admin/cv?${doneParams.deleted}=${encodeURIComponent(name)}`);
 }
