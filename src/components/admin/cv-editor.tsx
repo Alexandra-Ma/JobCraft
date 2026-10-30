@@ -9,7 +9,9 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
 import type { z } from "zod";
 import type { FactOrigins } from "@/admin/fact-origins";
 import type { FieldErrors } from "@/admin/form";
@@ -24,6 +26,7 @@ import {
 import { CvDocument, month } from "./cv-document";
 import { type EntryAction, EntryForm } from "./entry-form";
 import { TextField } from "./fields";
+import { cvPageAttribute, previewSlotAttribute } from "./preview-slot";
 import { RowButton, RowControls, useRows } from "./rows";
 
 type Section = z.infer<typeof looseSectionsSchema>[number];
@@ -188,12 +191,7 @@ export function CvEditor({
         languages={false}
         savedMessage="Enregistré."
         fields={(values, errors) => (
-          // The whole width of the screen: the fields take what the preview, at most
-          // as wide as an A4 page, leaves.
-          <div
-            data-full-width
-            className="grid gap-8 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]"
-          >
+          <>
             <div className="min-w-0 space-y-6">
               <div className="flex flex-wrap gap-2">
                 <RowButton
@@ -217,7 +215,7 @@ export function CvEditor({
               />
             </div>
             <LivePreview saved={saved} />
-          </div>
+          </>
         )}
       />
     </FoldContext>
@@ -654,15 +652,38 @@ function BulletField({
   );
 }
 
+const wideQuery = "(min-width: 80rem)";
+const subscribeWide = (onChange: () => void) => {
+  const query = window.matchMedia(wideQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+
+/** Whether the screen is wide enough for the preview's own column (`xl`). */
+const useWide = () =>
+  useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(wideQuery).matches,
+    () => false,
+  );
+
 /**
  * The CV as it will be, rebuilt from the form at each change. While a field is invalid
- * (an empty bullet…), it keeps showing the last valid state.
+ * (an empty bullet…), it keeps showing the last valid state. On a wide screen it goes
+ * to the page's right column, for itself alone; below, it follows the fields.
  */
 function LivePreview({ saved }: { saved: GeneratedCv }) {
-  const anchor = useRef<HTMLElement>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
   const [cv, setCv] = useState(saved);
+  const [slot, setSlot] = useState<Element | null>(null);
+  const wide = useWide();
 
   useEffect(() => {
+    setSlot(
+      anchor.current
+        ?.closest(`[${cvPageAttribute}]`)
+        ?.querySelector(`[${previewSlotAttribute}]`) ?? null,
+    );
     const form = anchor.current?.closest("form");
     if (!form) return;
     const update = () => {
@@ -682,14 +703,17 @@ function LivePreview({ saved }: { saved: GeneratedCv }) {
     };
   }, [saved]);
 
-  return (
-    <aside
-      ref={anchor}
-      aria-label="Aperçu du CV"
-      className="min-w-0 space-y-2 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto"
-    >
+  const preview = (
+    <aside aria-label="Aperçu du CV" className="min-w-0 space-y-2">
       <p className="text-sm font-semibold text-muted">Aperçu</p>
       <CvDocument content={cv} />
     </aside>
+  );
+  return (
+    <>
+      {/* Where the form is, for the preview shown elsewhere. */}
+      <span ref={anchor} hidden />
+      {wide && slot ? createPortal(preview, slot) : preview}
+    </>
   );
 }
