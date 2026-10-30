@@ -61,6 +61,7 @@ function SourceView({
           {annonce.postedAt
             ? `Publiée le ${longDay.format(new Date(annonce.postedAt))}`
             : `Ajoutée le ${longDay.format(new Date(addedAt))}`}
+          {annonce.plateforme ? ` sur ${annonce.plateforme}` : ""}
           {annonce.url ? (
             <>
               {" · "}

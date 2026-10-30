@@ -167,6 +167,85 @@ test("from an Annonce pasted, its job corrected, to a CV that keeps the Annonce"
   ).toBeVisible();
 });
 
+/** Pastes an Annonce and analyses it: the form at its review step. */
+async function analyze(page: Page, text: string) {
+  await page.goto("/admin/cv/nouveau");
+  const form = page.getByRole("form", { name: "Annonce" });
+  await form.getByLabel("Texte de l'Annonce").fill(text);
+  await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
+  await expect(form.getByLabel("Poste", { exact: true })).toBeVisible();
+  return form;
+}
+
+test("the link preselects the Plateforme; a new one is created and offered next time", async ({
+  page,
+}) => {
+  // New at each run, retries included: the database outlives a retry.
+  const suffix = Date.now().toString(36);
+  const name = `Jobs ${suffix}`;
+  const site = `jobs-${suffix}.example`;
+  await logIn(page);
+  let form = await analyze(page, "Dev React (Plateforme e2e)");
+  const plateforme = form.getByRole("combobox", {
+    name: "Plateforme (facultatif)",
+  });
+  await expect(plateforme).toHaveValue("");
+
+  // A known domain preselects its Plateforme.
+  await form
+    .getByLabel("Lien de l'offre (facultatif)")
+    .fill("https://fr.linkedin.com/jobs/view/42");
+  await expect(plateforme).toHaveValue("LinkedIn");
+
+  // A name nobody knows, chosen with the keyboard: created on generation.
+  await form
+    .getByLabel("Lien de l'offre (facultatif)")
+    .fill(`https://www.${site}/offre/7`);
+  await plateforme.fill(name);
+  await expect(
+    page.getByRole("option", { name: `Nouvelle Plateforme « ${name} »` }),
+  ).toBeVisible();
+  await plateforme.press("Enter");
+  await expect(page.getByRole("option").first()).toBeHidden();
+  await form.getByRole("button", { name: "Générer le CV" }).click();
+  await expect(page).toHaveURL(/\/admin\/cv\/\d+$/);
+  await expect(page.getByRole("region", { name: "Annonce" })).toContainText(
+    `sur ${name}`,
+  );
+
+  // Offered next time, and found again by the domain it learnt.
+  form = await analyze(page, "Dev Vue (Plateforme e2e)");
+  const next = form.getByRole("combobox", { name: "Plateforme (facultatif)" });
+  await next.fill(suffix);
+  await expect(page.getByRole("option", { name })).toBeVisible();
+  await next.fill("");
+  await form
+    .getByLabel("Lien de l'offre (facultatif)")
+    .fill(`https://${site}/offre/8`);
+  await expect(next).toHaveValue(name);
+});
+
+test("on a 320 px phone, the review of an Annonce fits the screen and passes axe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await logIn(page);
+  const form = await analyze(page, "Dev React (320 px)");
+  await form
+    .getByRole("combobox", { name: "Plateforme (facultatif)" })
+    .fill("Link");
+  await expect(page.getByRole("option", { name: "LinkedIn" })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("an Annonce needs its text or its link; Recommencer empties the form", async ({
   page,
 }) => {

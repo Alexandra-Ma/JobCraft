@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Plateforme } from "@/generator/plateforme";
 import { AnnonceForm } from "./annonce-form";
 import { CibleForm } from "./cible-form";
 
@@ -13,7 +14,13 @@ const sources = [
  * A new CV is written for an Annonce (an offer, pasted or by its link) or for a Cible
  * (a job aimed at, without an offer). `unavailable`: why no generation is possible.
  */
-export function NewCvForm({ unavailable }: { unavailable?: string }) {
+export function NewCvForm({
+  plateformes,
+  unavailable,
+}: {
+  plateformes: Pick<Plateforme, "name" | "domains">[];
+  unavailable?: string;
+}) {
   const [source, setSource] = useState<"annonce" | "cible">("annonce");
   return (
     <div className="space-y-6">
@@ -32,7 +39,7 @@ export function NewCvForm({ unavailable }: { unavailable?: string }) {
         ))}
       </fieldset>
       {source === "annonce" ? (
-        <AnnonceForm unavailable={unavailable} />
+        <AnnonceForm plateformes={plateformes} unavailable={unavailable} />
       ) : (
         <CibleForm unavailable={unavailable} />
       )}

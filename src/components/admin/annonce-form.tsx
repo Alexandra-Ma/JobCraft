@@ -1,14 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { type AnnonceFormState, annonceFormAction } from "@/admin/cv-actions";
+import { type Plateforme, plateformeOf } from "@/generator/plateforme";
 import { TextField } from "./fields";
+import { PlateformeField } from "./plateforme-field";
 
 const initial: AnnonceFormState = {
   step: "paste",
   values: {
     text: "",
     url: "",
+    plateforme: "",
     extraction: "pasted",
     title: "",
     company: "",
@@ -34,9 +37,29 @@ const secondary =
  * (job, company, date, keywords) checked and corrected before generating.
  * `unavailable`: why no generation is possible, said at once.
  */
-export function AnnonceForm({ unavailable }: { unavailable?: string }) {
+export function AnnonceForm({
+  plateformes,
+  unavailable,
+}: {
+  plateformes: Pick<Plateforme, "name" | "domains">[];
+  unavailable?: string;
+}) {
   const [state, action, pending] = useActionState(annonceFormAction, initial);
   const { values, errors } = state;
+  // The Plateforme follows the link of the offer until Alexandra chooses one herself.
+  const [plateforme, setPlateforme] = useState(values.plateforme);
+  const [chosen, setChosen] = useState(false);
+  const [shown, setShown] = useState(state);
+  if (shown !== state) {
+    setShown(state);
+    setPlateforme(state.values.plateforme);
+    // Preselected by the link: still follows it.
+    setChosen(
+      state.values.plateforme !== "" &&
+        state.values.plateforme !==
+          plateformeOf(plateformes, state.values.url)?.name,
+    );
+  }
   const formError = errors?.[""] ?? unavailable;
   const review = state.step === "review";
 
@@ -60,6 +83,26 @@ export function AnnonceForm({ unavailable }: { unavailable?: string }) {
             label="Entreprise (facultatif)"
             defaultValue={values.company}
             errors={errors}
+          />
+          <TextField
+            name="url"
+            label="Lien de l'offre (facultatif)"
+            type="url"
+            defaultValue={values.url}
+            errors={errors}
+            onInput={(link) => {
+              if (!chosen)
+                setPlateforme(plateformeOf(plateformes, link)?.name ?? "");
+            }}
+          />
+          <PlateformeField
+            names={plateformes.map((known) => known.name)}
+            value={plateforme}
+            onChange={(name) => {
+              setPlateforme(name);
+              setChosen(name.trim() !== "");
+            }}
+            {...(errors?.plateforme ? { error: errors.plateforme } : {})}
           />
           <TextField
             name="postedAt"
@@ -90,7 +133,6 @@ export function AnnonceForm({ unavailable }: { unavailable?: string }) {
             rows={10}
             required
           />
-          <input type="hidden" name="url" value={values.url} />
         </>
       ) : (
         <>
