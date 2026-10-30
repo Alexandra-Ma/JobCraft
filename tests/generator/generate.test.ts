@@ -43,7 +43,8 @@ describe("Génération d'un CV", () => {
     ).toEqual(["generation-started", "generation-done"]);
     // The ATS rules are the system prompt; the Corpus goes by Faits.
     expect(requests[0]?.system).toContain("Règle absolue : rien n'est inventé");
-    expect(requests[0]?.content).toContain("experiences/elloha/missions/0");
+    expect(requests[0]?.context).toContain("experiences/elloha/missions/0");
+    expect(requests[0]?.content).toContain("Kubernetes");
   });
 
   it("réessaie une fois une sortie invalide, en disant pourquoi", async () => {

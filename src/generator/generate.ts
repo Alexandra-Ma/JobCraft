@@ -27,12 +27,13 @@ export async function runGeneration(
 ): Promise<void> {
   try {
     store.step(cvId, "analysis");
-    const { system, content } = buildPrompt(corpus, cible);
+    const { system, context, content } = buildPrompt(corpus, cible);
     store.step(cvId, "selection");
     store.step(cvId, "writing");
     const ask = (previousError?: string) =>
       provider.generate({
         system,
+        context,
         content,
         schema: cvDraftSchema,
         ...(previousError ? { previousError } : {}),
@@ -40,9 +41,14 @@ export async function runGeneration(
       });
     let result = await ask();
     let draft = cvDraftSchema.safeParse(result.output);
+    // Both tries are paid for.
+    let inputTokens = result.inputTokens;
+    let outputTokens = result.outputTokens;
     if (!draft.success && !signal?.aborted) {
       result = await ask(z.prettifyError(draft.error));
       draft = cvDraftSchema.safeParse(result.output);
+      inputTokens += result.inputTokens;
+      outputTokens += result.outputTokens;
     }
     if (signal?.aborted) return;
     if (!draft.success) {
@@ -55,8 +61,8 @@ export async function runGeneration(
       content: cv,
       report,
       model: result.model,
-      inputTokens: result.inputTokens,
-      outputTokens: result.outputTokens,
+      inputTokens,
+      outputTokens,
     });
   } catch (error) {
     // Cancelled: the store already says so.

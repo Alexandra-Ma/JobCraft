@@ -4,13 +4,16 @@ import { useActionState } from "react";
 import { type CibleFormState, generateCvAction } from "@/admin/cv-actions";
 import { TextField } from "./fields";
 
-/** The Cible a CV is written for: the job aimed at, its keywords, the company. */
-export function CibleForm() {
+/**
+ * The Cible a CV is written for: the job aimed at, its keywords, the company.
+ * `unavailable`: why no generation is possible (no Provider, no key), said at once.
+ */
+export function CibleForm({ unavailable }: { unavailable?: string }) {
   const [state, action, pending] = useActionState<CibleFormState, FormData>(
     generateCvAction,
     {},
   );
-  const formError = state.errors?.[""];
+  const formError = state.errors?.[""] ?? unavailable;
   return (
     <form action={action} noValidate aria-label="Cible" className="space-y-6">
       <TextField

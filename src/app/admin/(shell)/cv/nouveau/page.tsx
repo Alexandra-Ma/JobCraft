@@ -1,12 +1,14 @@
 import { requireSession } from "@/admin/session";
 import { CibleForm } from "@/components/admin/cible-form";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { providerFromEnv } from "@/generator/provider-from-env";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
 
 export default async function NouveauCv() {
   await requireSession();
+  const choice = providerFromEnv();
 
   return (
     <div className="space-y-8">
@@ -20,7 +22,9 @@ export default async function NouveauCv() {
         rien y ajouter. Ce qu'il ne couvre pas apparaît en Écart dans le
         rapport.
       </p>
-      <CibleForm />
+      <CibleForm
+        unavailable={"unavailable" in choice ? choice.unavailable : undefined}
+      />
     </div>
   );
 }

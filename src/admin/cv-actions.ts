@@ -24,9 +24,6 @@ const text = (formData: FormData, name: string) => {
   return typeof value === "string" ? value : "";
 };
 
-const noProvider =
-  "Aucun fournisseur de LLM n'est configuré : la génération n'est pas disponible (variable CV_PROVIDER).";
-
 /** Runs the generation after the response (ADR 0005): the page follows it live. */
 function inBackground(cvId: number, cible: Cible, provider: Provider) {
   after(() =>
@@ -74,10 +71,12 @@ export async function generateCvAction(
       ),
     };
   }
-  const provider = providerFromEnv();
-  if (!provider) return { values, errors: { "": noProvider } };
+  const choice = providerFromEnv();
+  if ("unavailable" in choice) {
+    return { values, errors: { "": choice.unavailable } };
+  }
   const id = cvStore().start(cible.data, defaultName(cible.data));
-  inBackground(id, cible.data, provider);
+  inBackground(id, cible.data, choice.provider);
   // The list and the count in the navigation show the new CV.
   refresh();
   redirect(`/admin/cv/${id}`);
@@ -95,10 +94,12 @@ export async function restartGenerationAction(cvId: number) {
   await requireSession();
   const store = cvStore();
   const cv = store.get(cvId);
-  const provider = providerFromEnv();
-  if (!cv?.cible || !provider || cv.generation === "running") return;
+  const choice = providerFromEnv();
+  if (!cv?.cible || "unavailable" in choice || cv.generation === "running") {
+    return;
+  }
   store.restart(cvId);
-  inBackground(cvId, cv.cible, provider);
+  inBackground(cvId, cv.cible, choice.provider);
   refresh();
 }
 
