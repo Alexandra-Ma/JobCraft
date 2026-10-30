@@ -14,6 +14,7 @@ import {
   initialFormState,
 } from "@/admin/form";
 import { LanguageToggle, useLanguageView } from "./language-view";
+import { fieldsInError, useSubmissionToast } from "./toaster";
 import {
   corpusFormAttribute,
   unsavedProps,
@@ -35,11 +36,17 @@ export function EntryForm({
   initial,
   label,
   fields,
+  languages = true,
+  savedMessage = "Enregistré : le site public est à jour.",
 }: {
   action: EntryAction;
   initial: unknown;
   label: string;
   fields: (values: unknown, errors?: FieldErrors) => ReactNode;
+  /** The FR / EN / FR + EN switch, for forms with bilingual fields. */
+  languages?: boolean;
+  /** Said once a save went through. */
+  savedMessage?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
   const form = useRef<HTMLFormElement>(null);
@@ -70,6 +77,14 @@ export function EntryForm({
   );
 
   const changes = useUnsavedChanges(form, saved.submission, viewKey);
+  useSubmissionToast(
+    state.submission,
+    state.errors
+      ? { kind: "error", message: state.errors[""] ?? fieldsInError }
+      : state.saved
+        ? { kind: "success", message: savedMessage }
+        : undefined,
+  );
   const languageView = useLanguageView();
 
   return (
@@ -86,16 +101,16 @@ export function EntryForm({
       data-language-view={languageView}
       className="group/language space-y-6"
     >
-      <div className="flex justify-end">
-        <LanguageToggle />
-      </div>
+      {languages ? (
+        <div className="flex justify-end">
+          <LanguageToggle />
+        </div>
+      ) : null}
       <div key={viewKey} className="space-y-6">
         {fields(values, errors)}
       </div>
       <FormFooter
         pending={pending}
-        saved={state.saved && !showSaved}
-        errors={errors}
         changes={changes}
         onReset={() =>
           setReset({ count: reset.count + 1, submission: state.submission })
@@ -117,31 +132,20 @@ function useSaveShortcut() {
 }
 
 /**
- * Le bouton d'enregistrement et le résultat du dernier envoi, annoncé aux lecteurs
- * d'écran. Avec des modifications non enregistrées, il devient une barre collante en bas
- * de l'écran (au-dessus de la barre d'onglets sur mobile), avec leur nombre.
+ * Le bouton d'enregistrement ; le résultat d'un envoi passe par un toast. Avec des
+ * modifications non enregistrées, il devient une barre collante en bas de l'écran
+ * (au-dessus de la barre d'onglets sur mobile), avec leur nombre.
  */
 function FormFooter({
   pending,
-  saved,
-  errors,
   changes,
   onReset,
 }: {
   pending: boolean;
-  saved?: boolean;
-  errors?: FieldErrors;
   changes: number;
   onReset: () => void;
 }) {
   const shortcut = useSaveShortcut();
-  const formError = errors?.[""];
-  const message = errors
-    ? (formError ??
-      "Le formulaire contient des erreurs, voir les champs signalés.")
-    : saved && changes === 0
-      ? "Enregistré : le site public est à jour."
-      : "";
   return (
     <div
       className={
@@ -184,9 +188,6 @@ function FormFooter({
           </button>
         </div>
       </div>
-      <output className={`block ${errors ? "text-error" : "text-muted"}`}>
-        {message}
-      </output>
     </div>
   );
 }

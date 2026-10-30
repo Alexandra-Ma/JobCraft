@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { type CibleFormState, generateCvAction } from "@/admin/cv-actions";
 import { TextField } from "./fields";
+import { fieldsInError, useSubmissionToast } from "./toaster";
 
 /**
  * The Cible a CV is written for: the job aimed at, its keywords, the company.
@@ -13,7 +14,13 @@ export function CibleForm({ unavailable }: { unavailable?: string }) {
     generateCvAction,
     {},
   );
-  const formError = state.errors?.[""] ?? unavailable;
+  // A refused submission is told by a toast; a field's error stays beside it.
+  useSubmissionToast(
+    state,
+    state.errors
+      ? { kind: "error", message: state.errors[""] ?? fieldsInError }
+      : undefined,
+  );
   return (
     <form action={action} noValidate aria-label="Cible" className="space-y-6">
       <TextField
@@ -45,8 +52,10 @@ export function CibleForm({ unavailable }: { unavailable?: string }) {
         >
           {pending ? "Génération…" : "Générer le CV"}
         </button>
-        <output className={formError ? "text-error" : "text-muted"}>
-          {formError ?? (pending ? "Rédaction du CV à partir du Corpus…" : "")}
+        {/* Not an outcome: why nothing can be generated now, said at once. */}
+        <output className={unavailable ? "text-error" : "text-muted"}>
+          {unavailable ??
+            (pending ? "Rédaction du CV à partir du Corpus…" : "")}
         </output>
       </div>
     </form>

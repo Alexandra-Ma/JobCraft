@@ -23,9 +23,11 @@ const contactForm = (page: Page) =>
 
 async function save(page: Page) {
   await form(page).getByRole("button", { name: "Enregistrer" }).click();
-  await expect(form(page).getByRole("status")).toHaveText(
-    "Enregistré : le site public est à jour.",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Enregistré : le site public est à jour." }),
+  ).toBeVisible();
 }
 
 test("modifier le titre du Profil le publie aussitôt", async ({ page }) => {
@@ -74,7 +76,9 @@ test("une erreur s'affiche à côté du champ, sans perdre la saisie", async ({
 
   await form(page).getByRole("button", { name: "Enregistrer" }).click();
 
-  await expect(form(page).getByRole("status")).toContainText("erreurs");
+  await expect(
+    page.getByRole("alert").filter({ hasText: /erreurs/ }),
+  ).toBeVisible();
   await expect(section.getByLabel("Adresse e-mail")).toHaveAttribute(
     "aria-invalid",
     "true",

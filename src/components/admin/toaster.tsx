@@ -2,7 +2,7 @@
 
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { doneParams } from "@/admin/usages";
 
 type Toast = { id: number; kind: "success" | "error"; message: string };
@@ -28,6 +28,30 @@ export function showToast(kind: Toast["kind"], message: string) {
   publish([...toasts, toast]);
   window.setTimeout(() => dismiss(toast.id), duration[kind]);
 }
+
+/** What a form says once a submission ended: a success, or an error. */
+export type Outcome = { kind: Toast["kind"]; message: string };
+
+/**
+ * Tells by a toast, once, how a form's submission ended: the pattern of the whole
+ * Backoffice (a field's own error stays beside the field). `submission` changes at
+ * each submission; a page shown again (React Activity) does not tell it twice.
+ */
+export function useSubmissionToast(
+  submission: unknown,
+  outcome: Outcome | undefined,
+) {
+  const told = useRef(submission);
+  useEffect(() => {
+    if (told.current === submission) return;
+    told.current = submission;
+    if (outcome) showToast(outcome.kind, outcome.message);
+  });
+}
+
+/** Said when a refused submission has errors beside its fields. */
+export const fieldsInError =
+  "Le formulaire contient des erreurs\u00a0: voir les champs signalés.";
 
 function dismiss(id: number) {
   publish(toasts.filter((toast) => toast.id !== id));

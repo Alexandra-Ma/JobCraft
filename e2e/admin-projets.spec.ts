@@ -26,9 +26,11 @@ test("une capture téléversée sur un Projet s'affiche dans le Rendu Humain", a
   await expect(capture.locator("img")).toHaveAttribute("src", /^\/uploads\//);
   await capture.getByLabel("Français").fill("Capture téléversée (test e2e)");
   await form.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(form.getByRole("status")).toHaveText(
-    "Enregistré : le site public est à jour.",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Enregistré : le site public est à jour." }),
+  ).toBeVisible();
 
   await page.goto("/?route=/projects/suivi-maraudes&rendu=humain");
   const image = page.getByRole("img", {
@@ -50,8 +52,10 @@ test("une capture téléversée sur un Projet s'affiche dans le Rendu Humain", a
     .getByRole("button", { name: "Enregistrer" })
     .click();
   await expect(
-    page.getByRole("form", { name: "Projet" }).getByRole("status"),
-  ).toHaveText("Enregistré : le site public est à jour.");
+    page
+      .getByRole("status")
+      .filter({ hasText: "Enregistré : le site public est à jour." }),
+  ).toBeVisible();
 });
 
 test("un fichier qui n'est pas une image est refusé au téléversement", async ({

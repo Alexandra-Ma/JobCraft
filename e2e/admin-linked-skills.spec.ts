@@ -111,9 +111,11 @@ test("an unknown name creates the Skill on save, with its category", async ({
   );
 
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(form(page).getByRole("status")).toHaveText(
-    "Enregistré : le site public est à jour.",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Enregistré : le site public est à jour." }),
+  ).toBeVisible();
   const created = await page.request.get("/api/v1/skills/zustand-e2e");
   expect(created.status()).toBe(200);
   expect((await created.json()).category).toBe("tooling");

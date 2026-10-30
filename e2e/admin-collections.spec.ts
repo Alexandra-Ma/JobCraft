@@ -113,7 +113,9 @@ test("axe, formulaire d'Expérience avec des erreurs", async ({ page }) => {
   await page.goto("/admin/experiences/nouvelle");
   const form = page.getByRole("form", { name: "Expérience" });
   await form.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(form.getByRole("status")).toContainText("erreurs");
+  await expect(
+    page.getByRole("alert").filter({ hasText: /erreurs/ }),
+  ).toBeVisible();
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

@@ -80,11 +80,14 @@ test("Profile and Contact share one bar and one save button", async ({
 test("⌘S / Ctrl+S saves the open form", async ({ page }) => {
   await openSkill(page, "sass");
   const original = await englishLabel(page).inputValue();
-  const status = skillForm(page).getByRole("status");
+  // The outcome of a save is told by a toast.
+  const status = page
+    .getByRole("status")
+    .filter({ hasText: "Enregistré : le site public est à jour." });
 
   await englishLabel(page).fill(`${original} (e2e)`);
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(status).toHaveText("Enregistré : le site public est à jour.");
+  await expect(status).toBeVisible();
   await expect(page.locator("form").getByText(/non enregistrée/)).toBeHidden();
 
   await englishLabel(page).fill(original);
@@ -105,7 +108,9 @@ test("an invalid field keeps its message, and the changes stay unsaved", async (
   await englishLabel(page).fill("React (e2e)");
   await skillForm(page).getByRole("button", { name: "Enregistrer" }).click();
 
-  await expect(skillForm(page).getByRole("status")).toContainText("erreurs");
+  await expect(
+    page.getByRole("alert").filter({ hasText: /erreurs/ }),
+  ).toBeVisible();
   await expect(french).toHaveAttribute("aria-invalid", "true");
   await expect(
     page.getByText("2 modifications non enregistrées"),

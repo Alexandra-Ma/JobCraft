@@ -65,8 +65,10 @@ test("saving in the French view keeps the English", async ({ page }) => {
   await place.fill(`${originalPlace} (e2e)`);
   await page.keyboard.press("ControlOrMeta+s");
   await expect(
-    page.getByRole("form", { name: "Expérience" }).getByRole("status"),
-  ).toHaveText("Enregistré : le site public est à jour.");
+    page
+      .getByRole("status")
+      .filter({ hasText: "Enregistré : le site public est à jour." }),
+  ).toBeVisible();
 
   await page.reload();
   await toggle(page).getByRole("button", { name: "FR + EN" }).click();
