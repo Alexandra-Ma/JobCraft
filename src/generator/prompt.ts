@@ -2,14 +2,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import type { Corpus } from "@/corpus/schema";
-import type { Cible } from "./cv";
+import { aimOf, type CvSource } from "./cv";
 import { listFacts } from "./facts";
 
-/** The Cible, what changes from one generation to the next. */
-export const promptCibleSchema = z.object({
+/** The Annonce or the Cible: what changes from one generation to the next. */
+export const promptAimSchema = z.object({
   title: z.string(),
   keywords: z.array(z.string()),
   company: z.string().optional(),
+  /** The text of the Annonce, when there is one. */
+  annonce: z.string().optional(),
 });
 
 /** The Corpus by Faits: the same from one generation to the next, so cached. */
@@ -37,7 +39,7 @@ export const promptCorpusSchema = z.object({
   education: z.array(z.object({ id: z.string(), title: z.string() })),
 });
 
-export type PromptCible = z.infer<typeof promptCibleSchema>;
+export type PromptAim = z.infer<typeof promptAimSchema>;
 export type PromptCorpus = z.infer<typeof promptCorpusSchema>;
 
 let rules: string | undefined;
@@ -50,19 +52,24 @@ export function atsRules(): string {
 
 const task = `
 ## Ta tâche
-Tu reçois le Corpus d'Alexandra, découpé en Faits : chaque Fait a un chemin (\`experiences/elloha/missions/2\`) et un texte. Puis une Cible : le poste visé, ses mots-clés, parfois l'entreprise.
+Tu reçois le Corpus d'Alexandra, découpé en Faits : chaque Fait a un chemin (\`experiences/elloha/missions/2\`) et un texte. Puis une Annonce (son texte, le poste, l'entreprise et les mots-clés relevés et vérifiés par Alexandra) ou une Cible (le poste visé, ses mots-clés, parfois l'entreprise).
 Propose le CV en JSON, au format demandé :
 - \`title\` : l'intitulé du CV, pris dans le Corpus (l'intitulé d'une Expérience ou l'une de ses variantes).
 - \`summary\` : le Profil, en deux ou trois phrases, avec les chemins des Faits qui le justifient.
 - \`experiences\` : les Expériences retenues, par identifiant, avec leur intitulé (celui du Corpus ou une variante) et leurs puces ; chaque puce cite les chemins des Faits dont elle vient.
 - \`skills\` : les identifiants des Compétences à lister, langues comprises ; \`education\` : les identifiants des Formations.
-- \`keywords\` : chaque mot-clé de la Cible, avec les chemins des Faits qui le couvrent ; aucun chemin s'il n'est pas couvert (c'est un Écart).
+Avec une Annonce, reprends ses termes (intitulé, compétences) quand le Corpus les justifie : une variante d'intitulé, un synonyme de Compétence.
+- \`keywords\` : chaque mot-clé de l'Annonce ou de la Cible, avec les chemins des Faits qui le couvrent ; aucun chemin s'il n'est pas couvert (c'est un Écart).
 `;
 
-/** The system prompt, the context (the Corpus) and the content (the Cible) of a generation. */
+/** Headings of the content, read back by the demo Provider. */
+export const corpusHeading = "# Le Corpus";
+export const aimHeadings = { annonce: "# L'Annonce", cible: "# La Cible" };
+
+/** The system prompt, the context (the Corpus) and the content (the Annonce or the Cible). */
 export function buildPrompt(
   corpus: Corpus,
-  cible: Cible,
+  source: CvSource,
 ): { system: string; context: string; content: string } {
   const languages = new Set(
     corpus.skillCategories
@@ -93,14 +100,16 @@ export function buildPrompt(
       title: entry.title.fr,
     })),
   };
-  const content: PromptCible = {
-    title: cible.title,
-    keywords: cible.keywords,
-    ...(cible.company ? { company: cible.company } : {}),
+  const aim = aimOf(source);
+  const content: PromptAim = {
+    title: aim.title,
+    keywords: aim.keywords,
+    ...(aim.company ? { company: aim.company } : {}),
+    ...(source.kind === "annonce" ? { annonce: source.annonce.text } : {}),
   };
   return {
     system: `${atsRules()}\n${task}`,
-    context: JSON.stringify(context),
-    content: JSON.stringify(content),
+    context: `${corpusHeading}\n${JSON.stringify(context)}`,
+    content: `${aimHeadings[source.kind]}\n${JSON.stringify(content)}`,
   };
 }

@@ -18,8 +18,10 @@ type TextFieldProps = {
   label: ReactNode;
   defaultValue: string;
   errors?: FieldErrors;
-  type?: "text" | "email" | "url" | "tel";
+  type?: "text" | "email" | "url" | "tel" | "date";
   multiline?: boolean;
+  /** Height of a multiline field, in lines. */
+  rows?: number;
   required?: boolean;
   privateField?: boolean;
   hint?: string;
@@ -35,6 +37,7 @@ export function TextField({
   errors,
   type = "text",
   multiline = false,
+  rows = 4,
   required = false,
   privateField = false,
   hint,
@@ -73,7 +76,7 @@ export function TextField({
         </p>
       ) : null}
       {multiline ? (
-        <textarea rows={4} {...common} />
+        <textarea rows={rows} {...common} />
       ) : (
         <input type={type} inputMode={inputMode} {...common} />
       )}

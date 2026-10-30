@@ -49,14 +49,15 @@ export function claudeProvider(
     async generate(request) {
       // The schema only: the generator parses, to retry an invalid output itself.
       const { type, schema } = zodOutputFormat(request.schema);
-      const content: TextBlockParam[] = [
-        {
+      const content: TextBlockParam[] = [];
+      if (request.context) {
+        content.push({
           type: "text",
-          text: `# Le Corpus\n${request.context}`,
+          text: request.context,
           cache_control: { type: "ephemeral" },
-        },
-        { type: "text", text: `# La Cible\n${request.content}` },
-      ];
+        });
+      }
+      content.push({ type: "text", text: request.content });
       if (request.previousError) {
         content.push({
           type: "text",

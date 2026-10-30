@@ -102,4 +102,27 @@ export const migrations: Migration[] = [
       db.exec("ALTER TABLE cvs ADD COLUMN step TEXT");
     }
   },
+  // 5. The Annonces a CV is written for: the text kept as it was, what was detected
+  // and checked. A CV refers to an Annonce or to a Cible, never both.
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS annonces (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        text TEXT NOT NULL,
+        url TEXT,
+        extraction TEXT NOT NULL CHECK (extraction IN ('pasted', 'json-ld', 'page-text')),
+        company TEXT,
+        title TEXT NOT NULL,
+        keywords TEXT NOT NULL DEFAULT '[]',
+        posted_at TEXT,
+        created_at TEXT NOT NULL
+      );
+    `);
+    const columns = db.prepare("PRAGMA table_info(cvs)").all();
+    if (!columns.some((column) => column.name === "annonce_id")) {
+      db.exec(
+        "ALTER TABLE cvs ADD COLUMN annonce_id INTEGER REFERENCES annonces (id)",
+      );
+    }
+  },
 ];

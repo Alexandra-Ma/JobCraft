@@ -1,14 +1,15 @@
 import { z } from "zod";
 import type { CvStore } from "@/corpus/cv-store";
 import type { Corpus } from "@/corpus/schema";
-import { type Cible, cvDraftSchema } from "./cv";
+import { aimOf, type CvSource, cvDraftSchema } from "./cv";
 import { mergeDraft } from "./merge";
 import { buildPrompt } from "./prompt";
 import type { Provider } from "./provider";
 
 /** The default private name of a CV: « Entreprise · Poste », or the job aimed at. */
-export function defaultName(cible: Cible): string {
-  return cible.company ? `${cible.company} · ${cible.title}` : cible.title;
+export function defaultName(source: CvSource): string {
+  const { title, company } = aimOf(source);
+  return company ? `${company} · ${title}` : title;
 }
 
 /**
@@ -20,14 +21,14 @@ export function defaultName(cible: Cible): string {
 export async function runGeneration(
   cvId: number,
   corpus: Corpus,
-  cible: Cible,
+  source: CvSource,
   provider: Provider,
   store: CvStore,
   signal?: AbortSignal,
 ): Promise<void> {
   try {
     store.step(cvId, "analysis");
-    const { system, context, content } = buildPrompt(corpus, cible);
+    const { system, context, content } = buildPrompt(corpus, source);
     store.step(cvId, "selection");
     store.step(cvId, "writing");
     const ask = (previousError?: string) =>
@@ -56,7 +57,7 @@ export async function runGeneration(
       return;
     }
     store.step(cvId, "report");
-    const { cv, report } = mergeDraft(corpus, draft.data, cible);
+    const { cv, report } = mergeDraft(corpus, draft.data, aimOf(source));
     store.finish(cvId, {
       content: cv,
       report,
@@ -74,11 +75,11 @@ export async function runGeneration(
 /** Starts and runs a generation at once (tests, scripts). */
 export async function generateCv(
   corpus: Corpus,
-  cible: Cible,
+  source: CvSource,
   provider: Provider,
   store: CvStore,
 ): Promise<number> {
-  const cvId = store.start(cible, defaultName(cible));
-  await runGeneration(cvId, corpus, cible, provider, store);
+  const cvId = store.start(source, defaultName(source));
+  await runGeneration(cvId, corpus, source, provider, store);
   return cvId;
 }

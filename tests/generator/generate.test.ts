@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { openCvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
+import type { CvSource } from "@/generator/cv";
 import { generateCv } from "@/generator/generate";
 import { demoProvider, scriptedProvider } from "@/generator/provider";
 
@@ -11,6 +12,7 @@ const cible = {
   keywords: ["React", "Kubernetes"],
   company: "Malt",
 };
+const source: CvSource = { kind: "cible", cible };
 
 const draft = () => ({
   title: corpus().profile.title.fr,
@@ -25,7 +27,7 @@ describe("Génération d'un CV", () => {
   it("enregistre le CV, son rapport et le modèle, et le note au Journal", async () => {
     const { provider, requests } = scriptedProvider([draft()]);
 
-    const id = await generateCv(corpus(), cible, provider, store());
+    const id = await generateCv(corpus(), source, provider, store());
 
     const cv = store().get(id);
     expect(cv).toMatchObject({
@@ -33,7 +35,7 @@ describe("Génération d'un CV", () => {
       status: "draft",
       generation: "done",
       model: "scripted",
-      cible,
+      source: { kind: "cible", cible },
     });
     expect(cv?.report?.gaps).toEqual(["Kubernetes"]);
     expect(
@@ -50,7 +52,7 @@ describe("Génération d'un CV", () => {
   it("réessaie une fois une sortie invalide, en disant pourquoi", async () => {
     const { provider, requests } = scriptedProvider([{ title: 3 }, draft()]);
 
-    const id = await generateCv(corpus(), cible, provider, store());
+    const id = await generateCv(corpus(), source, provider, store());
 
     expect(store().get(id)?.generation).toBe("done");
     expect(requests[1]?.previousError).toBeDefined();
@@ -60,8 +62,8 @@ describe("Génération d'un CV", () => {
     const invalid = scriptedProvider([{}, {}]).provider;
     const broken = scriptedProvider([]).provider;
 
-    const first = await generateCv(corpus(), cible, invalid, store());
-    const second = await generateCv(corpus(), cible, broken, store());
+    const first = await generateCv(corpus(), source, invalid, store());
+    const second = await generateCv(corpus(), source, broken, store());
 
     expect(store().get(first)?.generation).toBe("failed");
     expect(store().get(second)?.generation).toBe("failed");
@@ -69,7 +71,7 @@ describe("Génération d'un CV", () => {
   });
 
   it("le fournisseur de démonstration fait un CV que la fusion n'a rien à corriger", async () => {
-    const id = await generateCv(corpus(), cible, demoProvider, store());
+    const id = await generateCv(corpus(), source, demoProvider, store());
 
     const cv = store().get(id);
     expect(cv?.generation).toBe("done");
@@ -83,8 +85,8 @@ describe("Génération d'un CV", () => {
   });
 
   it("supprime un CV avec sa Cible et son Journal, sans toucher aux autres", async () => {
-    const kept = await generateCv(corpus(), cible, demoProvider, store());
-    const removed = await generateCv(corpus(), cible, demoProvider, store());
+    const kept = await generateCv(corpus(), source, demoProvider, store());
+    const removed = await generateCv(corpus(), source, demoProvider, store());
     const db = corpusStore().connection();
     const count = (sql: string) =>
       Object.values(db.prepare(sql).get(removed) ?? {})[0];

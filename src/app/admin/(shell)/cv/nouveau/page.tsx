@@ -1,6 +1,6 @@
 import { requireSession } from "@/admin/session";
-import { CibleForm } from "@/components/admin/cible-form";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { NewCvForm } from "@/components/admin/new-cv-form";
 import { providerFromEnv } from "@/generator/provider-from-env";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -18,11 +18,11 @@ export default async function NouveauCv() {
         listTitle="CV générés"
       />
       <p className="text-muted">
-        Décrivez le poste visé : le CV est rédigé à partir de votre Corpus, sans
-        rien y ajouter. Ce qu'il ne couvre pas apparaît en Écart dans le
-        rapport.
+        Collez une Annonce, ou décrivez le poste visé : le CV est rédigé à
+        partir de votre Corpus, sans rien y ajouter. Ce qu'il ne couvre pas
+        apparaît en Écart dans le rapport.
       </p>
-      <CibleForm
+      <NewCvForm
         unavailable={"unavailable" in choice ? choice.unavailable : undefined}
       />
     </div>

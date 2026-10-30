@@ -1,5 +1,10 @@
 import type { CvRow } from "@/corpus/cv-store";
-import { type Bullet, sectionTitles } from "@/generator/cv";
+import {
+  aimOf,
+  type Bullet,
+  type CvSource,
+  sectionTitles,
+} from "@/generator/cv";
 import { GenerationProgress } from "./generation-progress";
 
 /** « 2025-03 » → « mars 2025 ». */
@@ -25,6 +30,67 @@ function BulletText({ bullet }: { bullet: Bullet }) {
   );
 }
 
+const longDay = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** The Annonce or the Cible the CV was written for; the Annonce can be read again. */
+function SourceView({
+  source,
+  addedAt,
+}: {
+  source: CvSource;
+  addedAt: string;
+}) {
+  const aim = aimOf(source);
+  const annonce = source.kind === "annonce" ? source.annonce : undefined;
+  return (
+    <section aria-labelledby="source" className="space-y-2">
+      <h2 id="source" className="text-lg font-semibold">
+        {annonce ? "Annonce" : "Cible"}
+      </h2>
+      <p>
+        {aim.title}
+        {aim.company ? ` · ${aim.company}` : ""}
+      </p>
+      {annonce ? (
+        <p className="text-muted">
+          {annonce.postedAt
+            ? `Publiée le ${longDay.format(new Date(annonce.postedAt))}`
+            : `Ajoutée le ${longDay.format(new Date(addedAt))}`}
+          {annonce.url ? (
+            <>
+              {" · "}
+              <a
+                href={annonce.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-accent underline"
+              >
+                l'offre en ligne
+              </a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      {aim.keywords.length > 0 ? (
+        <p className="text-muted">Mots-clés : {aim.keywords.join(", ")}</p>
+      ) : null}
+      {annonce ? (
+        <details className="rounded-lg bg-neutral px-4 py-3">
+          <summary className="cursor-pointer font-medium">
+            Texte de l'Annonce
+          </summary>
+          <p className="mt-3 whitespace-pre-line">{annonce.text}</p>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
 /**
  * A CV généré, read only: its Cible, the CV as the PDF will show it, and the report
  * (keywords covered, Écarts, what the merge set aside).
@@ -32,21 +98,8 @@ function BulletText({ bullet }: { bullet: Bullet }) {
 export function CvView({ cv, failure }: { cv: CvRow; failure?: string }) {
   return (
     <div className="space-y-8">
-      {cv.cible ? (
-        <section aria-labelledby="cible" className="space-y-2">
-          <h2 id="cible" className="text-lg font-semibold">
-            Cible
-          </h2>
-          <p>
-            {cv.cible.title}
-            {cv.cible.company ? ` · ${cv.cible.company}` : ""}
-          </p>
-          {cv.cible.keywords.length > 0 ? (
-            <p className="text-muted">
-              Mots-clés : {cv.cible.keywords.join(", ")}
-            </p>
-          ) : null}
-        </section>
+      {cv.source ? (
+        <SourceView source={cv.source} addedAt={cv.createdAt} />
       ) : null}
 
       <GenerationProgress
