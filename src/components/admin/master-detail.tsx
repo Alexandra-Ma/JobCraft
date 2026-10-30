@@ -29,7 +29,10 @@ export function MasterDetail({
       <div
         className={`min-w-0 lg:block ${pagePadding} ${open ? "" : "hidden"}`}
       >
-        <div className="max-w-4xl">{children}</div>
+        {/* A reading width, except for a page that works side by side (the review of a CV). */}
+        <div className="max-w-4xl has-[[data-full-width]]:max-w-none">
+          {children}
+        </div>
       </div>
     </main>
   );

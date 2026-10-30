@@ -1,11 +1,15 @@
 import { notFound } from "next/navigation";
-import { deleteCvAction } from "@/admin/cv-actions";
+import { deleteCvAction, saveCvAction } from "@/admin/cv-actions";
+import { factOrigins } from "@/admin/fact-origins";
 import { requireSession } from "@/admin/session";
 import { cvUsagesOf } from "@/admin/usages";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { CvEditor } from "@/components/admin/cv-editor";
 import { CvView } from "@/components/admin/cv-view";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { cvStore } from "@/corpus/cv-store";
+import { corpusStore } from "@/corpus/store";
+import { toEdit } from "@/generator/cv-edit";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -17,6 +21,11 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
   if (!cv) notFound();
   const failure =
     cv.generation === "failed" ? cvStore().failure(cv.id) : undefined;
+  // A draft once written: Alexandra has the last word (ticket 06).
+  const editable = cv.status === "draft" && cv.generation === "done";
+  const origins = cv.content
+    ? factOrigins(corpusStore().readComplete(), cv.content, cv.report)
+    : {};
 
   return (
     <div className="space-y-8">
@@ -25,12 +34,28 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
         listPath="/admin/cv"
         listTitle="CV générés"
       />
-      <CvView cv={cv} {...(failure ? { failure } : {})} />
+      <CvView
+        cv={cv}
+        {...(failure ? { failure } : {})}
+        origins={origins}
+        {...(editable && cv.content
+          ? {
+              editor: (
+                <CvEditor
+                  action={saveCvAction.bind(null, cv.id)}
+                  initial={toEdit(cv.name, cv.content)}
+                  saved={cv.content}
+                  origins={origins}
+                />
+              ),
+            }
+          : {})}
+      />
       <DeleteForm
         action={deleteCvAction.bind(null, cv.id)}
         name="ce CV"
         usages={cvUsagesOf(cv.id)}
-        consequence="C'est définitif : le CV, sa Cible et son historique disparaissent du Backoffice."
+        consequence="C'est définitif : le CV, son Annonce ou sa Cible, et son historique disparaissent du Backoffice."
       />
     </div>
   );

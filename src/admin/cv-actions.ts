@@ -14,11 +14,14 @@ import {
   type CvSource,
   cibleSchema,
 } from "@/generator/cv";
+import { applyEdit, cvEditSchema, unknownFacts } from "@/generator/cv-edit";
+import { factIndex } from "@/generator/facts";
 import { defaultName, runGeneration } from "@/generator/generate";
 import { plateformeOf } from "@/generator/plateforme";
 import type { Provider } from "@/generator/provider";
 import { providerFromEnv } from "@/generator/provider-from-env";
 import type { DeleteState } from "./collection-actions";
+import { type FormState, fieldErrors, formToObject } from "./form";
 import { requireSession } from "./session";
 import { cvUsagesOf, doneParams } from "./usages";
 
@@ -278,4 +281,45 @@ export async function deleteCvAction(cvId: number): Promise<DeleteState> {
   }
   refresh();
   redirect(`/admin/cv?${doneParams.deleted}=${encodeURIComponent(name)}`);
+}
+
+/**
+ * Saves the review of a draft CV (ticket 06): its name, the job title aimed at, the
+ * wording and the order. A bullet keeps the Faits it cites, which must still be in the
+ * Corpus; the facts that do not change come from the saved CV.
+ */
+export async function saveCvAction(
+  cvId: number,
+  previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireSession();
+  const submission = previous.submission + 1;
+  const values = formToObject(formData);
+  const store = cvStore();
+  const cv = store.get(cvId);
+  if (!cv?.content || cv.status !== "draft" || cv.generation !== "done") {
+    return {
+      submission,
+      values,
+      errors: {
+        "": "Ce CV ne se modifie pas : il est figé, ou pas encore rédigé.",
+      },
+    };
+  }
+  const edit = cvEditSchema.safeParse(values);
+  if (!edit.success) {
+    return { submission, values, errors: fieldErrors(edit.error, []) };
+  }
+  const unknown = unknownFacts(
+    edit.data,
+    factIndex(corpusStore().readComplete()),
+  );
+  if (Object.keys(unknown).length > 0) {
+    return { submission, values, errors: unknown };
+  }
+  store.saveEdit(cvId, edit.data.name, applyEdit(cv.content, edit.data));
+  // The list and the header show the new name.
+  refresh();
+  return { submission, values: edit.data, saved: true };
 }
