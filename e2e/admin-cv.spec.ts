@@ -498,6 +498,72 @@ test("on a 320 px phone, the review fits the screen and passes axe", async ({
   expect(results.violations).toEqual([]);
 });
 
+test("download the CV as PDF and DOCX, named after the candidate, with the photo when asked", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await review(page, "Développeuse React (fichiers)");
+
+  const pdf = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Télécharger le PDF" }).click();
+  expect((await pdf).suggestedFilename()).toMatch(/^[A-Za-z_]+_CV\.pdf$/);
+  const docx = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Télécharger le DOCX" }).click();
+  expect((await docx).suggestedFilename()).toMatch(/^[A-Za-z_]+_CV\.docx$/);
+
+  // No photo by default; asked for, it goes in the files once saved.
+  const files = page
+    .getByRole("link", { name: "Télécharger le PDF" })
+    .getAttribute("href");
+  const before = await page.request.get(`${await files}`);
+  expect(before.headers()["content-type"]).toBe("application/pdf");
+  expect((await before.body()).includes("/Subtype /Image")).toBe(false);
+  const photo = form.getByRole("checkbox", {
+    name: "Ajouter la photo du Profil",
+  });
+  await expect(photo).not.toBeChecked();
+  await photo.check();
+  await expect(
+    page.getByRole("complementary", { name: "Aperçu du CV" }).getByRole("img"),
+  ).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
+  ).toBeVisible();
+  const after = await page.request.get(`${await files}`);
+  expect((await after.body()).includes("/Subtype /Image")).toBe(true);
+});
+
+test("the saved PDF shows beside the review, and the files need a session", async ({
+  page,
+  browser,
+}) => {
+  await logIn(page);
+  await review(page, "Développeuse React (aperçu PDF)");
+  const preview = page.getByRole("complementary", { name: "Aperçu du CV" });
+  await preview.getByRole("button", { name: "PDF enregistré" }).click();
+  const frame = preview.locator("iframe");
+  await expect(frame).toHaveAttribute(
+    "title",
+    "PDF du CV, version enregistrée",
+  );
+  const src = await frame.getAttribute("src");
+  expect(src).toMatch(/\/admin\/cv-fichiers\/\d+\/pdf\?apercu/);
+
+  const response = await page.request.get(`${src}`);
+  expect(response.headers()["content-disposition"]).toMatch(/^inline;/);
+
+  const stranger = await browser.newContext();
+  // Without a session, no file: the proxy sends to the login page.
+  const refused = await stranger.request.get(
+    new URL(`${src}`, page.url()).toString(),
+    { maxRedirects: 0 },
+  );
+  expect(refused.status()).not.toBe(200);
+  expect(refused.headers()["content-type"]).not.toBe("application/pdf");
+  await stranger.close();
+});
+
 test("the job aimed at is required", async ({ page }) => {
   await logIn(page);
   await page.goto("/admin/cv/nouveau");

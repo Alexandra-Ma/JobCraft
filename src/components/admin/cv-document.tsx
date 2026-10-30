@@ -1,113 +1,74 @@
-import { type Bullet, type GeneratedCv, sectionTitles } from "@/generator/cv";
+import type { GeneratedCv } from "@/generator/cv";
+import { cvLayout } from "@/generator/cv-layout";
 
-/** « 2025-03 » → « mars 2025 ». */
-export const month = (value: string) => {
-  const [year, number] = value.split("-");
-  const date = new Date(Date.UTC(Number(year), Number(number) - 1, 1));
-  return new Intl.DateTimeFormat("fr-FR", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
-};
-
-/** The text as the PDF will show it; a bullet added by hand says so, for the review. */
-function BulletText({ bullet }: { bullet: Bullet }) {
-  return (
-    <>
-      {bullet.text}
-      {"facts" in bullet ? null : (
-        <span className="text-xs text-muted"> (ajoutée à la main)</span>
-      )}
-    </>
-  );
-}
-
-/** The CV as the PDF will show it: what the CV page shows, and the live preview. */
-export function CvDocument({ content }: { content: GeneratedCv }) {
+/**
+ * The CV laid out by the ATS template, in the page: the same blocks as the PDF and the
+ * DOCX (`cvLayout`). A bullet added by hand says so, for the review only.
+ */
+export function CvDocument({
+  content,
+  photo,
+}: {
+  content: GeneratedCv;
+  /** The Profile's photo, shown when the CV asks for it. */
+  photo?: { src: string; alt: string };
+}) {
+  const layout = cvLayout(content);
   return (
     <article
       aria-labelledby="cv-name"
-      className="space-y-5 rounded-xl bg-surface p-6 text-ink shadow-[0_0_0_1px_var(--line)]"
+      className="space-y-4 rounded-xl bg-surface p-6 text-ink shadow-[0_0_0_1px_var(--line)]"
     >
-      <header className="space-y-1">
+      <header className="space-y-0.5">
+        {layout.photo && photo ? (
+          // biome-ignore lint/performance/noImgElement: a small portrait in a preview, as the PDF shows it.
+          <img src={photo.src} alt={photo.alt} className="mb-2 h-auto w-20" />
+        ) : null}
         <h2 id="cv-name" className="text-2xl font-bold">
-          {content.header.name}
+          {layout.name}
         </h2>
-        <p className="font-semibold">{content.header.title}</p>
-        <p className="text-muted">
-          {[
-            content.header.email,
-            content.header.phone,
-            ...content.header.links.map((link) => link.url),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+        <p className="font-semibold">{layout.title}</p>
+        {layout.contacts.map((contact) => (
+          <p key={contact} className="break-all">
+            {contact}
+          </p>
+        ))}
       </header>
-      <section aria-labelledby="cv-profil" className="space-y-1">
-        <h3 id="cv-profil" className="font-semibold uppercase tracking-wide">
-          Profil
-        </h3>
-        <p>
-          <BulletText bullet={content.summary} />
-        </p>
-      </section>
-      {content.sections.map((section) => (
+      {layout.sections.map((section, index) => (
         <section
-          key={section.kind}
-          aria-labelledby={`cv-${section.kind}`}
+          key={section.heading}
+          aria-labelledby={`cv-section-${index}`}
           className="space-y-2"
         >
-          <h3
-            id={`cv-${section.kind}`}
-            className="font-semibold uppercase tracking-wide"
-          >
-            {sectionTitles[section.kind]}
+          <h3 id={`cv-section-${index}`} className="text-lg font-semibold">
+            {section.heading}
           </h3>
-          {section.kind === "experience"
-            ? section.items.map((item) => (
-                <div key={item.experienceId} className="space-y-1">
-                  <p className="font-semibold">
-                    {item.title} · {item.employer}
-                  </p>
-                  <p className="text-sm text-muted">
-                    {month(item.start)} –{" "}
-                    {item.end ? month(item.end) : "aujourd'hui"} ·{" "}
-                    {item.location}
-                  </p>
-                  <ul className="list-disc space-y-1 pl-5">
-                    {item.bullets.map((bullet, index) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: bullets being typed can share a text; the order is the identity.
-                      <li key={index}>
-                        <BulletText bullet={bullet} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))
-            : null}
-          {section.kind === "skills" ? (
-            <p>{section.skills.map((skill) => skill.label).join(", ")}</p>
-          ) : null}
-          {section.kind === "education"
-            ? section.items.map((item) => (
-                <p key={item.educationId}>
-                  {item.title} · {item.school}, {item.location} · {item.year}
-                </p>
-              ))
-            : null}
-          {section.kind === "languages" ? (
-            <p>
-              {section.languages
-                .map((language) =>
-                  language.level
-                    ? `${language.label} (${language.level})`
-                    : language.label,
-                )
-                .join(", ")}
-            </p>
-          ) : null}
+          {section.text ? <p>{section.text}</p> : null}
+          {section.entries?.map((entry) => (
+            <div
+              key={`${entry.title} ${entry.details}`}
+              className="space-y-0.5"
+            >
+              <p className="font-semibold">{entry.title}</p>
+              <p className="italic">{entry.details}</p>
+              {entry.bullets.length > 0 ? (
+                <ul className="list-disc space-y-1 pl-5">
+                  {entry.bullets.map((bullet, index) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: bullets being typed can share a text; the order is the identity.
+                    <li key={index}>
+                      {bullet.text}
+                      {bullet.manual ? (
+                        <span className="text-xs text-muted">
+                          {" "}
+                          (ajoutée à la main)
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ))}
         </section>
       ))}
     </article>

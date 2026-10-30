@@ -23,7 +23,8 @@ import {
   cvEditSchema,
   looseSectionsSchema,
 } from "@/generator/cv-edit";
-import { CvDocument, month } from "./cv-document";
+import { period } from "@/generator/cv-layout";
+import { CvDocument } from "./cv-document";
 import { type EntryAction, EntryForm } from "./entry-form";
 import { TextField } from "./fields";
 import { cvPageAttribute, previewSlotAttribute } from "./preview-slot";
@@ -167,12 +168,18 @@ export function CvEditor({
   initial,
   saved,
   origins,
+  photo,
+  pdf,
 }: {
   action: EntryAction;
   initial: CvEdit;
   /** The CV as saved: employers, dates, schools come from it. */
   saved: GeneratedCv;
   origins: FactOrigins;
+  /** The Profile's photo, if it can go in a CV (PNG or JPEG). */
+  photo?: { src: string; alt: string };
+  /** The saved CV as a PDF: its address changes at each save. */
+  pdf: string;
 }) {
   // Folded at first: the CV reads as a list of its sections.
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -212,9 +219,14 @@ export function CvEditor({
                 errors={errors}
                 saved={saved}
                 origins={origins}
+                photoAvailable={photo !== undefined}
               />
             </div>
-            <LivePreview saved={saved} />
+            <LivePreview
+              saved={saved}
+              pdf={pdf}
+              {...(photo ? { photo } : {})}
+            />
           </>
         )}
       />
@@ -227,11 +239,13 @@ function CvFields({
   errors,
   saved,
   origins,
+  photoAvailable,
 }: {
   values: unknown;
   errors?: FieldErrors;
   saved: GeneratedCv;
   origins: FactOrigins;
+  photoAvailable: boolean;
 }) {
   const sections = useRows(sectionsOf(values));
   const summary = bulletOf(
@@ -257,6 +271,28 @@ function CvFields({
         errors={errors}
         required
       />
+      <div className="flex items-start gap-3">
+        <input
+          id="field-photo"
+          type="checkbox"
+          name="photo"
+          value="on"
+          defaultChecked={textOf(values, "photo") === "on"}
+          disabled={!photoAvailable}
+          aria-describedby="field-photo-hint"
+          className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]"
+        />
+        <div className="space-y-0.5">
+          <label htmlFor="field-photo" className="block font-medium">
+            Ajouter la photo du Profil
+          </label>
+          <p id="field-photo-hint" className="text-sm text-muted">
+            {photoAvailable
+              ? "Désactivée par défaut : les ATS la déconseillent. Elle se place au-dessus du nom, dans le corps du CV."
+              : "Indisponible : la photo du Profil doit être en PNG ou en JPEG."}
+          </p>
+        </div>
+      </div>
       <BulletField
         name="summary"
         label="Profil"
@@ -352,7 +388,7 @@ function SectionFields({
                 ? `${item?.title || base.title} · ${base.employer}`
                 : id,
               detail: base
-                ? `${base.location} · ${month(base.start)} – ${base.end ? month(base.end) : "aujourd'hui"}`
+                ? `${base.location} · ${period(base.start, base.end)}`
                 : "",
             };
           }}
@@ -652,6 +688,12 @@ function BulletField({
   );
 }
 
+type PreviewView = "live" | "pdf";
+const previewViews: { view: PreviewView; label: string }[] = [
+  { view: "live", label: "Aperçu en direct" },
+  { view: "pdf", label: "PDF enregistré" },
+];
+
 const wideQuery = "(min-width: 80rem)";
 const subscribeWide = (onChange: () => void) => {
   const query = window.matchMedia(wideQuery);
@@ -672,7 +714,16 @@ const useWide = () =>
  * (an empty bullet…), it keeps showing the last valid state. On a wide screen it goes
  * to the page's right column, for itself alone; below, it follows the fields.
  */
-function LivePreview({ saved }: { saved: GeneratedCv }) {
+function LivePreview({
+  saved,
+  pdf,
+  photo,
+}: {
+  saved: GeneratedCv;
+  pdf: string;
+  photo?: { src: string; alt: string };
+}) {
+  const [view, setView] = useState<PreviewView>("live");
   const anchor = useRef<HTMLSpanElement>(null);
   const [cv, setCv] = useState(saved);
   const [slot, setSlot] = useState<Element | null>(null);
@@ -704,9 +755,46 @@ function LivePreview({ saved }: { saved: GeneratedCv }) {
   }, [saved]);
 
   const preview = (
-    <aside aria-label="Aperçu du CV" className="min-w-0 space-y-2">
-      <p className="text-sm font-semibold text-muted">Aperçu</p>
-      <CvDocument content={cv} />
+    <aside aria-label="Aperçu du CV" className="min-w-0 space-y-3">
+      {/* As one types, or the PDF itself as saved. */}
+      <fieldset className="m-0 inline-flex rounded-lg border-0 bg-neutral p-1">
+        <legend className="sr-only">Aperçu</legend>
+        {previewViews.map(({ view: choice, label }) => (
+          <button
+            key={choice}
+            type="button"
+            aria-pressed={view === choice}
+            onClick={() => setView(choice)}
+            className="min-h-9 rounded-md px-3 font-medium text-muted aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgba(11,27,51,0.12)]"
+          >
+            {label}
+          </button>
+        ))}
+      </fieldset>
+      {view === "live" ? (
+        <CvDocument content={cv} {...(photo ? { photo } : {})} />
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm text-muted">
+            Le PDF tel qu'il se télécharge : il se met à jour à
+            l'enregistrement.{" "}
+            <a
+              href={pdf}
+              target="_blank"
+              rel="noopener"
+              className="font-medium text-accent underline"
+            >
+              L'ouvrir dans un onglet
+            </a>
+          </p>
+          <iframe
+            key={pdf}
+            src={pdf}
+            title="PDF du CV, version enregistrée"
+            className="h-[calc(100dvh-16rem)] min-h-96 w-full rounded-xl bg-surface shadow-[0_0_0_1px_var(--line)]"
+          />
+        </div>
+      )}
     </aside>
   );
   return (
