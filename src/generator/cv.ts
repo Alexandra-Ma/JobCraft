@@ -130,6 +130,11 @@ export const generatedCvSchema = z.object({
       }),
     ]),
   ),
+  /**
+   * The Profile's photo in the document: off by default, asked for CV by CV (Alexandra's
+   * decision of 2026-10-29, against the ATS sources: `docs/regles-ats.md`).
+   */
+  photo: z.boolean().default(false),
 });
 
 export type GeneratedCv = z.infer<typeof generatedCvSchema>;

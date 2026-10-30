@@ -11,11 +11,12 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Aucune r�
 - Un intitulé de poste est l'intitulé du Corpus ou l'une de ses variantes.
 
 ## Mise en forme
-- (Rendu) Une seule colonne. [1][18][19]
-- (Rendu) Aucun tableau, aucune zone de texte. [1][15][18]
+- (Rendu) Une seule colonne. [1][18][19] Exception : la photo, quand elle est demandée, se place à gauche du nom dans le bandeau d'en-tête (décision d'Alexandra du 2026-10-30, à contre-courant des sources).
+- (Rendu) Aucun tableau, aucune zone de texte. [1][15][18] Exception : le tableau d'une rangée, sans bordure, qui met la photo à côté du nom dans le DOCX (même décision).
+- (Rendu) Jamais de texte blanc ou clair sur un fond coloré : le bandeau d'en-tête est bleu pâle, son texte foncé (choix d'Alexandra du 2026-10-30, pour ne pas ressembler à du texte caché). [14][23][26]
 - (Rendu) En-tête et pied de page Word vides : aucune information dedans. [15][18]
 - (Rendu) Aucune image : ni logo, ni icône, ni pictogramme, ni graphique. [11][23][25]
-- (Rendu) Pas de photo par défaut. Une photo seulement si Alexandra la demande pour ce CV (option à la génération, désactivée par défaut ; décision d'Alexandra du 2026-10-29, à contre-courant des sources ATS) : dans le corps du document, jamais dans l'en-tête. [11][23][25]
+- (Rendu) Pas de photo par défaut. Une photo seulement si Alexandra la demande pour ce CV (option à la génération, désactivée par défaut ; décision d'Alexandra du 2026-10-29, à contre-courant des sources ATS) : dans le corps du document, jamais dans l'en-tête Word. [11][23][25]
 - (Rendu) Aucune jauge, barre ou étoile pour un niveau de compétence. [1]
 - (Rendu) Une seule police, standard : Arial, Calibri, Helvetica, Times New Roman ou Garamond. [1][15][23]
 - (Rendu) Corps de texte entre 10 et 12 pt, titres entre 14 et 16 pt ; trois tailles au plus. [1][20][23]

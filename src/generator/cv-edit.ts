@@ -21,6 +21,8 @@ const bulletEditSchema = z.object({
 export const cvEditSchema = z.object({
   name: z.string().trim().min(1, "Le nom du CV est obligatoire."),
   title: z.string().trim().min(1, "L'intitulé visé est obligatoire."),
+  /** The checkbox « Ajouter la photo du Profil »: sent only when ticked. */
+  photo: z.literal("on").optional(),
   summary: bulletEditSchema,
   sections: z
     .array(
@@ -73,6 +75,7 @@ export function toEdit(name: string, cv: GeneratedCv): CvEdit {
   return {
     name,
     title: cv.header.title,
+    ...(cv.photo ? { photo: "on" } : {}),
     summary: editOf(cv.summary),
     sections: cv.sections.map((section) => {
       switch (section.kind) {
@@ -167,6 +170,7 @@ export function applyEdit(saved: GeneratedCv, edit: CvEdit): GeneratedCv {
     header: { ...saved.header, title: edit.title },
     summary: bulletOf(edit.summary),
     sections,
+    photo: edit.photo === "on",
   };
 }
 

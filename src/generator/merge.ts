@@ -192,6 +192,8 @@ export function mergeDraft(
       },
       summary,
       sections,
+      // Off by default: Alexandra asks for it CV by CV.
+      photo: false,
     },
     report: {
       keywords,
