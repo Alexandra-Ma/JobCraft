@@ -1,13 +1,17 @@
 import type { z } from "zod";
+import {
+  type AnnonceAnalysis,
+  annonceAnalysisSchema,
+} from "./annonce-analysis";
 import type { CvDraft } from "./cv";
-import { promptCibleSchema, promptCorpusSchema } from "./prompt";
+import { promptAimSchema, promptCorpusSchema } from "./prompt";
 
 /** What a generation asks of a Provider (ADR 0008): nothing specific to one LLM. */
 export type GenerationRequest = {
   system: string;
-  /** What stays the same from one generation to the next (the Corpus): cacheable. */
+  /** What stays the same from one request to the next (the Corpus): cacheable; may be empty. */
   context: string;
-  /** What changes (the Cible). */
+  /** What changes (the Annonce or the Cible). */
   content: string;
   /** The shape the output must have. */
   schema: z.ZodType;
@@ -59,6 +63,35 @@ function pause(ms: number, signal?: AbortSignal) {
   });
 }
 
+/** The content without its heading line (`# Le Corpus`). */
+const afterHeading = (text: string) => text.slice(text.indexOf("\n") + 1);
+
+/**
+ * The analysis of an Annonce without a LLM: its first line as the job, the « Entreprise : »
+ * and « Compétences : » lines if it has them. Enough to check the fields by hand.
+ */
+function demoAnalysis(content: string) {
+  const lines = afterHeading(content)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const after = (label: RegExp) =>
+    lines
+      .find((line) => label.test(line))
+      ?.replace(label, "")
+      .trim() ?? "";
+  const output: AnnonceAnalysis = {
+    title: lines[0] ?? "",
+    company: after(/^entreprise\s*:\s*/i),
+    postedAt: "",
+    keywords: after(/^comp[ée]tences\s*:\s*/i)
+      .split(",")
+      .map((keyword) => keyword.trim())
+      .filter(Boolean),
+  };
+  return { output, model: "demo", inputTokens: 0, outputTokens: 0 };
+}
+
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -71,9 +104,12 @@ export const demoProvider: Provider = {
   async generate(request) {
     // `CV_DEMO_DELAY_MS`: the time a real LLM takes, to see the steps and to cancel.
     await pause(Number(process.env.CV_DEMO_DELAY_MS ?? 0), request.signal);
+    if (request.schema === annonceAnalysisSchema) {
+      return demoAnalysis(request.content);
+    }
     const content = {
-      ...promptCorpusSchema.parse(JSON.parse(request.context)),
-      cible: promptCibleSchema.parse(JSON.parse(request.content)),
+      ...promptCorpusSchema.parse(JSON.parse(afterHeading(request.context))),
+      cible: promptAimSchema.parse(JSON.parse(afterHeading(request.content))),
     };
     const text = new Map(content.facts.map((fact) => [fact.path, fact.text]));
     const mentions = (term: string) =>

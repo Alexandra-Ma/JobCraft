@@ -2,7 +2,8 @@ import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { recoverInterrupted } from "@/generator/background";
 import {
-  type Cible,
+  annonceSchema,
+  type CvSource,
   cibleSchema,
   type GeneratedCv,
   generatedCvSchema,
@@ -29,12 +30,12 @@ export type GenerationState = {
   step?: GenerationStep;
 };
 
-/** A CV of the list: generated (from a Cible for now) or, later, imported. */
+/** A CV of the list: generated (from an Annonce or a Cible) or, later, imported. */
 export type CvRow = {
   id: number;
   name: string;
   origin: "generated" | "imported";
-  cible?: Cible;
+  source?: CvSource;
   status: "draft" | "frozen";
   generation: "running" | "done" | "failed" | "cancelled";
   step?: GenerationStep;
@@ -50,6 +51,13 @@ const rowSchema = z.object({
   name: z.string(),
   origin: z.enum(["generated", "imported"]),
   cible: z.string().nullable(),
+  annonce_text: z.string().nullable(),
+  annonce_url: z.string().nullable(),
+  annonce_extraction: z.string().nullable(),
+  annonce_company: z.string().nullable(),
+  annonce_title: z.string().nullable(),
+  annonce_keywords: z.string().nullable(),
+  annonce_posted_at: z.string().nullable(),
   status: z.enum(["draft", "frozen"]),
   generation: z.enum(["running", "done", "failed", "cancelled"]),
   step: z.enum(generationSteps).nullable(),
@@ -63,16 +71,34 @@ const rowSchema = z.object({
 const json = <Schema extends z.ZodType>(schema: Schema, text: string | null) =>
   text === null ? undefined : schema.parse(JSON.parse(text));
 
+/** The Annonce or the Cible of a row, if any. */
+function sourceOf(row: z.infer<typeof rowSchema>): CvSource | undefined {
+  if (row.annonce_text !== null) {
+    const annonce = annonceSchema.parse({
+      text: row.annonce_text,
+      ...(row.annonce_url ? { url: row.annonce_url } : {}),
+      extraction: row.annonce_extraction,
+      title: row.annonce_title,
+      ...(row.annonce_company ? { company: row.annonce_company } : {}),
+      keywords: JSON.parse(row.annonce_keywords ?? "[]"),
+      ...(row.annonce_posted_at ? { postedAt: row.annonce_posted_at } : {}),
+    });
+    return { kind: "annonce", annonce };
+  }
+  const cible = json(cibleSchema, row.cible);
+  return cible ? { kind: "cible", cible } : undefined;
+}
+
 function toCv(raw: unknown): CvRow {
   const row = rowSchema.parse(raw);
-  const cible = json(cibleSchema, row.cible);
+  const source = sourceOf(row);
   const content = json(generatedCvSchema, row.content);
   const report = json(reportSchema, row.report);
   return {
     id: row.id,
     name: row.name,
     origin: row.origin,
-    ...(cible ? { cible } : {}),
+    ...(source ? { source } : {}),
     status: row.status,
     generation: row.generation,
     ...(row.step ? { step: row.step } : {}),
@@ -94,7 +120,15 @@ export type JournalEvent = {
   data?: Record<string, unknown>;
 };
 
-const select = `SELECT cvs.*, cibles.data AS cible FROM cvs LEFT JOIN cibles ON cibles.id = cvs.cible_id`;
+const select = `
+  SELECT cvs.*, cibles.data AS cible,
+    annonces.text AS annonce_text, annonces.url AS annonce_url,
+    annonces.extraction AS annonce_extraction, annonces.company AS annonce_company,
+    annonces.title AS annonce_title, annonces.keywords AS annonce_keywords,
+    annonces.posted_at AS annonce_posted_at
+  FROM cvs
+  LEFT JOIN cibles ON cibles.id = cvs.cible_id
+  LEFT JOIN annonces ON annonces.id = cvs.annonce_id`;
 
 /** The CV and their Journal, in the database of the Corpus. */
 export function openCvStore(db: DatabaseSync) {
@@ -108,20 +142,42 @@ export function openCvStore(db: DatabaseSync) {
   }
 
   return {
-    /** A new CV, generation running, for this Cible. */
-    start(cible: Cible, name: string): number {
+    /** A new CV, generation running, for this Annonce or this Cible. */
+    start(source: CvSource, name: string): number {
       const at = now();
-      const cibleId = Number(
-        db
-          .prepare("INSERT INTO cibles (data, created_at) VALUES (?, ?)")
-          .run(JSON.stringify(cible), at).lastInsertRowid,
-      );
+      let annonceId: number | null = null;
+      let cibleId: number | null = null;
+      if (source.kind === "annonce") {
+        const { annonce } = source;
+        annonceId = Number(
+          db
+            .prepare(
+              "INSERT INTO annonces (text, url, extraction, company, title, keywords, posted_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .run(
+              annonce.text,
+              annonce.url ?? null,
+              annonce.extraction,
+              annonce.company ?? null,
+              annonce.title,
+              JSON.stringify(annonce.keywords),
+              annonce.postedAt ?? null,
+              at,
+            ).lastInsertRowid,
+        );
+      } else {
+        cibleId = Number(
+          db
+            .prepare("INSERT INTO cibles (data, created_at) VALUES (?, ?)")
+            .run(JSON.stringify(source.cible), at).lastInsertRowid,
+        );
+      }
       const cvId = Number(
         db
           .prepare(
-            "INSERT INTO cvs (name, origin, cible_id, status, generation, created_at, updated_at) VALUES (?, 'generated', ?, 'draft', 'running', ?, ?)",
+            "INSERT INTO cvs (name, origin, annonce_id, cible_id, status, generation, created_at, updated_at) VALUES (?, 'generated', ?, ?, 'draft', 'running', ?, ?)",
           )
-          .run(name, cibleId, at, at).lastInsertRowid,
+          .run(name, annonceId, cibleId, at, at).lastInsertRowid,
       );
       record(cvId, { type: "generation-started" });
       return cvId;
@@ -187,7 +243,7 @@ export function openCvStore(db: DatabaseSync) {
       return Number(changed) > 0;
     },
 
-    /** Starts again a generation that failed or was cancelled, for the same Cible. */
+    /** Starts again a generation that failed or was cancelled, for the same source. */
     restart(cvId: number) {
       db.prepare(
         "UPDATE cvs SET generation = 'running', step = NULL, content = NULL, report = NULL, updated_at = ? WHERE id = ?",
@@ -196,22 +252,33 @@ export function openCvStore(db: DatabaseSync) {
     },
 
     /**
-     * Deletes a CV, its Cible and its lines of the Journal (they only tell its own
-     * story). Its generation, if any, must be cancelled first.
+     * Deletes a CV, its Annonce or its Cible, and its lines of the Journal (they only
+     * tell its own story). Its generation, if any, must be cancelled first.
+     * Step 3: an Annonce a Candidature uses will have to stay.
      */
     remove(cvId: number) {
-      const cibleId = z
-        .object({ cible_id: z.number().nullable() })
+      const links = z
+        .object({
+          cible_id: z.number().nullable(),
+          annonce_id: z.number().nullable(),
+        })
         .safeParse(
-          db.prepare("SELECT cible_id FROM cvs WHERE id = ?").get(cvId),
+          db
+            .prepare("SELECT cible_id, annonce_id FROM cvs WHERE id = ?")
+            .get(cvId),
         );
       db.exec("BEGIN IMMEDIATE");
       try {
         db.prepare("DELETE FROM journal WHERE cv_id = ?").run(cvId);
         db.prepare("DELETE FROM cvs WHERE id = ?").run(cvId);
-        if (cibleId.success && cibleId.data.cible_id !== null) {
+        if (links.success && links.data.cible_id !== null) {
           db.prepare("DELETE FROM cibles WHERE id = ?").run(
-            cibleId.data.cible_id,
+            links.data.cible_id,
+          );
+        }
+        if (links.success && links.data.annonce_id !== null) {
+          db.prepare("DELETE FROM annonces WHERE id = ?").run(
+            links.data.annonce_id,
           );
         }
         db.exec("COMMIT");

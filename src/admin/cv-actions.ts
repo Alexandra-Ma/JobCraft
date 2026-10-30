@@ -5,8 +5,15 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
+import { analyzeAnnonce } from "@/generator/annonce-analysis";
+import { fetchAnnonce } from "@/generator/annonce-page";
 import { cancelGeneration, track } from "@/generator/background";
-import { type Cible, cibleSchema } from "@/generator/cv";
+import {
+  type Annonce,
+  annonceSchema,
+  type CvSource,
+  cibleSchema,
+} from "@/generator/cv";
 import { defaultName, runGeneration } from "@/generator/generate";
 import type { Provider } from "@/generator/provider";
 import { providerFromEnv } from "@/generator/provider-from-env";
@@ -19,19 +26,56 @@ export type CibleFormState = {
   errors?: Record<string, string>;
 };
 
+const emptyAnnonce: AnnonceFormState["values"] = {
+  text: "",
+  url: "",
+  extraction: "pasted",
+  title: "",
+  company: "",
+  postedAt: "",
+  keywords: "",
+};
+
+/** The Annonce form: pasted (or its link), then its detected fields checked. */
+export type AnnonceFormState = {
+  step: "paste" | "review";
+  values: {
+    text: string;
+    url: string;
+    extraction: Annonce["extraction"];
+    title: string;
+    company: string;
+    postedAt: string;
+    keywords: string;
+  };
+  errors?: Record<string, string>;
+};
+
 const text = (formData: FormData, name: string) => {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
 };
 
+/** One per line, or separated by commas. */
+const splitKeywords = (text: string) =>
+  text
+    .split(/[\n,]/)
+    .map((keyword) => keyword.trim())
+    .filter(Boolean);
+
+const errorsOf = (issues: { path: PropertyKey[]; message: string }[]) =>
+  Object.fromEntries(
+    issues.map((issue) => [String(issue.path[0]), issue.message]),
+  );
+
 /** Runs the generation after the response (ADR 0005): the page follows it live. */
-function inBackground(cvId: number, cible: Cible, provider: Provider) {
+function inBackground(cvId: number, source: CvSource, provider: Provider) {
   after(() =>
     track(cvId, (signal) =>
       runGeneration(
         cvId,
         corpusStore().readComplete(),
-        cible,
+        source,
         provider,
         cvStore(),
         signal,
@@ -53,33 +97,136 @@ export async function generateCvAction(
   };
   const cible = cibleSchema.safeParse({
     title: values.title,
-    // One per line, or separated by commas.
-    keywords: values.keywords
-      .split(/[\n,]/)
-      .map((keyword) => keyword.trim())
-      .filter(Boolean),
+    keywords: splitKeywords(values.keywords),
     ...(values.company.trim() ? { company: values.company } : {}),
   });
   if (!cible.success) {
-    return {
-      values,
-      errors: Object.fromEntries(
-        cible.error.issues.map((issue) => [
-          String(issue.path[0]),
-          issue.message,
-        ]),
-      ),
-    };
+    return { values, errors: errorsOf(cible.error.issues) };
   }
+  const unavailable = launch({ kind: "cible", cible: cible.data });
+  return { values, errors: { "": unavailable } };
+}
+
+/**
+ * Starts the CV and opens it while it is written; returns only when no Provider can
+ * write it, with why.
+ */
+function launch(source: CvSource): string {
   const choice = providerFromEnv();
-  if ("unavailable" in choice) {
-    return { values, errors: { "": choice.unavailable } };
-  }
-  const id = cvStore().start(cible.data, defaultName(cible.data));
-  inBackground(id, cible.data, choice.provider);
+  if ("unavailable" in choice) return choice.unavailable;
+  const id = cvStore().start(source, defaultName(source));
+  inBackground(id, source, choice.provider);
   // The list and the count in the navigation show the new CV.
   refresh();
   redirect(`/admin/cv/${id}`);
+}
+
+/**
+ * Reads the Annonce pasted, or fetches it from its link (the pasted text wins), then
+ * asks the Provider for its job, company, date and keywords. What the page says in
+ * JSON-LD wins over the Provider. Alexandra checks the fields before generating.
+ */
+async function readAnnonce(
+  previous: AnnonceFormState,
+  formData: FormData,
+): Promise<AnnonceFormState> {
+  const pasted = text(formData, "text").trim();
+  const url = text(formData, "url").trim();
+  const values = { ...previous.values, text: pasted, url };
+  const paste = (errors: Record<string, string>): AnnonceFormState => ({
+    step: "paste",
+    values,
+    errors,
+  });
+  if (!pasted && !url) {
+    return paste({ text: "Collez le texte de l'Annonce, ou donnez son lien." });
+  }
+  if (url && !annonceSchema.shape.url.safeParse(url).success) {
+    return paste({ url: "Ce lien n'est pas une adresse web." });
+  }
+  let page: Awaited<ReturnType<typeof fetchAnnonce>> | undefined;
+  if (!pasted) {
+    page = await fetchAnnonce(url);
+    if (!page.ok) return paste({ url: page.reason });
+  }
+  const annonceText = page?.ok ? page.page.text : pasted;
+  const choice = providerFromEnv();
+  if ("unavailable" in choice) return paste({ "": choice.unavailable });
+  let detected: Awaited<ReturnType<typeof analyzeAnnonce>>;
+  try {
+    detected = await analyzeAnnonce(annonceText, choice.provider);
+  } catch (error) {
+    console.error(error);
+    return paste({
+      "": "L'analyse de l'Annonce a échoué : réessayez, ou passez par une Cible.",
+    });
+  }
+  const known = page?.ok ? page.page : undefined;
+  return {
+    step: "review",
+    values: {
+      text: annonceText,
+      url,
+      extraction: known?.extraction ?? "pasted",
+      title: known?.title ?? detected.title,
+      company: known?.company ?? detected.company ?? "",
+      postedAt: known?.postedAt ?? detected.postedAt ?? "",
+      keywords: detected.keywords.join("\n"),
+    },
+  };
+}
+
+/**
+ * The Annonce form, in two steps: « Analyser » (pasted or by link), then « Générer le
+ * CV » once its fields are checked; « Recommencer » goes back to an empty form.
+ */
+export async function annonceFormAction(
+  previous: AnnonceFormState,
+  formData: FormData,
+): Promise<AnnonceFormState> {
+  await requireSession();
+  switch (text(formData, "intent")) {
+    case "generate":
+      return generateFromAnnonce(previous, formData);
+    case "restart":
+      return { step: "paste", values: emptyAnnonce };
+    default:
+      return readAnnonce(previous, formData);
+  }
+}
+
+/** Starts a CV for the Annonce whose fields Alexandra checked. */
+async function generateFromAnnonce(
+  previous: AnnonceFormState,
+  formData: FormData,
+): Promise<AnnonceFormState> {
+  const values = {
+    text: text(formData, "text"),
+    url: text(formData, "url").trim(),
+    extraction: previous.values.extraction,
+    title: text(formData, "title"),
+    company: text(formData, "company"),
+    postedAt: text(formData, "postedAt"),
+    keywords: text(formData, "keywords"),
+  };
+  const annonce = annonceSchema.safeParse({
+    text: values.text,
+    ...(values.url ? { url: values.url } : {}),
+    extraction: values.extraction,
+    title: values.title,
+    ...(values.company.trim() ? { company: values.company } : {}),
+    keywords: splitKeywords(values.keywords),
+    ...(values.postedAt ? { postedAt: values.postedAt } : {}),
+  });
+  if (!annonce.success) {
+    return {
+      step: "review",
+      values,
+      errors: errorsOf(annonce.error.issues),
+    };
+  }
+  const unavailable = launch({ kind: "annonce", annonce: annonce.data });
+  return { step: "review", values, errors: { "": unavailable } };
 }
 
 /** Cancels a generation still running. */
@@ -89,17 +236,17 @@ export async function cancelGenerationAction(cvId: number) {
   refresh();
 }
 
-/** Starts again a generation that failed or was cancelled, for the same Cible. */
+/** Starts again a generation that failed or was cancelled, for the same source. */
 export async function restartGenerationAction(cvId: number) {
   await requireSession();
   const store = cvStore();
   const cv = store.get(cvId);
   const choice = providerFromEnv();
-  if (!cv?.cible || "unavailable" in choice || cv.generation === "running") {
+  if (!cv?.source || "unavailable" in choice || cv.generation === "running") {
     return;
   }
   store.restart(cvId);
-  inBackground(cvId, cv.cible, choice.provider);
+  inBackground(cvId, cv.source, choice.provider);
   refresh();
 }
 

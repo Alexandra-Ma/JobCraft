@@ -7,8 +7,14 @@ import { expect, type Page, test } from "./fixtures";
 const nav = (page: Page) =>
   page.getByRole("navigation", { name: "Navigation du Backoffice" });
 
+/** The new CV form opens on an Annonce: the Cible is the other choice. */
+async function chooseCible(page: Page) {
+  await page.getByRole("button", { name: "Une Cible" }).click();
+  return page.getByRole("form", { name: "Cible" });
+}
+
 async function generate(page: Page, title: string, keywords: string) {
-  const form = page.getByRole("form", { name: "Cible" });
+  const form = await chooseCible(page);
   await form.getByLabel("Poste visé").fill(title);
   await form.getByLabel("Mots-clés (facultatif)").fill(keywords);
   await form.getByLabel("Entreprise (facultatif)").fill("Malt");
@@ -117,11 +123,74 @@ test("delete a CV, after confirming", async ({ page }) => {
   ).toHaveCount(0);
 });
 
+test("from an Annonce pasted, its job corrected, to a CV that keeps the Annonce", async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto("/admin/cv/nouveau");
+  const form = page.getByRole("form", { name: "Annonce" });
+  await form
+    .getByLabel("Texte de l'Annonce")
+    .fill(
+      "Dev front React H/F\nEntreprise : Doctolib\nCompétences : React, Kubernetes\nVous rejoignez l'équipe Produit.",
+    );
+  await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
+
+  // What the demo provider detected, to check and correct.
+  const job = form.getByLabel("Poste", { exact: true });
+  await expect(job).toHaveValue("Dev front React H/F");
+  await expect(form.getByLabel("Entreprise (facultatif)")).toHaveValue(
+    "Doctolib",
+  );
+  await expect(form.getByLabel("Mots-clés")).toHaveValue("React\nKubernetes");
+  await job.fill("Développeuse frontend React (Annonce e2e)");
+  await form.getByLabel("Date de publication (facultatif)").fill("2026-10-12");
+  await form.getByRole("button", { name: "Générer le CV" }).click();
+
+  await expect(page).toHaveURL(/\/admin\/cv\/\d+$/);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Doctolib · Développeuse frontend React (Annonce e2e)",
+    }),
+  ).toBeVisible();
+  const annonce = page.getByRole("region", { name: "Annonce" });
+  await expect(annonce).toContainText("Publiée le 12 octobre 2026");
+  await annonce.getByText("Texte de l'Annonce").click();
+  await expect(annonce).toContainText("Vous rejoignez l'équipe Produit.");
+  await expect(
+    page.getByRole("status").filter({ hasText: "CV prêt" }),
+  ).toBeVisible();
+  const report = page.getByRole("region", { name: "Rapport" });
+  await expect(
+    report.getByRole("listitem").filter({ hasText: "Kubernetes" }),
+  ).toBeVisible();
+});
+
+test("an Annonce needs its text or its link; Recommencer empties the form", async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto("/admin/cv/nouveau");
+  const form = page.getByRole("form", { name: "Annonce" });
+  await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
+  await expect(form.getByLabel("Texte de l'Annonce")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+
+  await form.getByLabel("Texte de l'Annonce").fill("Développeuse React");
+  await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
+  await expect(form.getByLabel("Poste", { exact: true })).toBeVisible();
+  await form.getByRole("button", { name: "Recommencer" }).click();
+  await expect(form.getByLabel("Texte de l'Annonce")).toHaveValue("");
+  await expect(form.getByLabel("Ou son lien")).toBeVisible();
+});
+
 test("the job aimed at is required", async ({ page }) => {
   await logIn(page);
   await page.goto("/admin/cv/nouveau");
-  await page
-    .getByRole("form", { name: "Cible" })
+  await (await chooseCible(page))
     .getByRole("button", { name: "Générer le CV" })
     .click();
 
@@ -152,7 +221,7 @@ test("on a 320 px phone, the CV tab and the form fit the screen", async ({
   await nav(page).getByRole("link", { name: "CV" }).click();
   await expect(page).toHaveURL(/\/admin\/cv$/);
   await page.getByRole("link", { name: "Ajouter un CV" }).click();
-  await expect(page.getByRole("form", { name: "Cible" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Annonce" })).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
@@ -173,6 +242,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       "data-theme",
       colorScheme,
     );
+    // The pointer stays where « Générer le CV » was: no hover state in the check.
+    await page.mouse.move(0, 0);
 
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

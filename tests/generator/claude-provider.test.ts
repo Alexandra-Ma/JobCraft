@@ -7,12 +7,14 @@ import {
   claudeProvider,
   defaultModel,
 } from "@/generator/claude-provider";
+import type { CvSource } from "@/generator/cv";
 import { generateCv } from "@/generator/generate";
 import { providerFromEnv } from "@/generator/provider-from-env";
 
 const corpus = () => corpusStore().readComplete();
 const store = () => openCvStore(corpusStore().connection());
 const cible = { title: "Développeuse React", keywords: ["React"] };
+const source: CvSource = { kind: "cible", cible };
 
 const draft = () => ({
   title: corpus().profile.title.fr,
@@ -65,7 +67,7 @@ describe("Fournisseur Claude", () => {
       reply(JSON.stringify(draft())),
     ]);
 
-    const id = await generateCv(corpus(), cible, provider, store());
+    const id = await generateCv(corpus(), source, provider, store());
 
     const request = requests[0];
     expect(request?.model).toBe("claude-sonnet-5-5");
@@ -97,7 +99,7 @@ describe("Fournisseur Claude", () => {
       reply(JSON.stringify(draft())),
     ]);
 
-    const id = await generateCv(corpus(), cible, provider, store());
+    const id = await generateCv(corpus(), source, provider, store());
 
     expect(store().get(id)?.generation).toBe("done");
     expect(tokens(id)).toEqual({ input_tokens: 8200, output_tokens: 100 });
@@ -115,7 +117,7 @@ describe("Fournisseur Claude", () => {
     for (const [stopReason, message] of cases) {
       const { provider } = simulatedClaude([reply("", stopReason)]);
 
-      const id = await generateCv(corpus(), cible, provider, store());
+      const id = await generateCv(corpus(), source, provider, store());
 
       expect(store().get(id)?.generation).toBe("failed");
       expect(store().failure(id)).toContain(message);
@@ -129,7 +131,7 @@ describe("Fournisseur Claude", () => {
       return reply(JSON.stringify(draft()));
     });
 
-    await generateCv(corpus(), cible, provider, store());
+    await generateCv(corpus(), source, provider, store());
 
     expect(requests[0]?.model).toBe("claude-opus-5-5");
   });

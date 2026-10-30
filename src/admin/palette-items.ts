@@ -1,5 +1,6 @@
 import type { CvRow } from "@/corpus/cv-store";
 import type { Corpus } from "@/corpus/schema";
+import { aimOf } from "@/generator/cv";
 import { statusLabels } from "./labels";
 import { corpusSections, generationSections, newCvPath } from "./sections";
 
@@ -110,7 +111,9 @@ export function paletteItems(
     label: cv.name,
     detail: cv.status === "frozen" ? "CV · figé" : "CV · brouillon",
     href: `/admin/cv/${cv.id}`,
-    keywords: cv.cible ? [cv.cible.title, ...cv.cible.keywords] : [],
+    keywords: cv.source
+      ? [aimOf(cv.source).title, ...aimOf(cv.source).keywords]
+      : [],
   }));
 
   return [...entries, ...cvItems, ...sections, ...actions];

@@ -9,6 +9,38 @@ export const cibleSchema = z.object({
 
 export type Cible = z.infer<typeof cibleSchema>;
 
+/** How the text of an Annonce was obtained: pasted, or read from its page. */
+export const extractions = ["pasted", "json-ld", "page-text"] as const;
+
+/**
+ * An Annonce: the text of the offer, kept as it was (offers disappear online), with
+ * its job, company and publication date, detected then checked by Alexandra.
+ */
+export const annonceSchema = z.object({
+  text: z.string().trim().min(1, "Le texte de l'Annonce est obligatoire."),
+  url: z.url().optional(),
+  extraction: z.enum(extractions),
+  title: z.string().trim().min(1, "Le poste est obligatoire."),
+  company: z.string().trim().min(1).optional(),
+  keywords: z.array(z.string().trim().min(1)).default([]),
+  /** `AAAA-MM-JJ`; without it, the date it was added stands for it. */
+  postedAt: z.iso.date("Une date au format jj/mm/aaaa.").optional(),
+});
+
+export type Annonce = z.infer<typeof annonceSchema>;
+
+/** What a CV is written for: an Annonce or a Cible, never both. */
+export type CvSource =
+  | { kind: "annonce"; annonce: Annonce }
+  | { kind: "cible"; cible: Cible };
+
+/** The job, keywords and company aimed at, whatever the source: what the report covers. */
+export function aimOf(source: CvSource): Cible {
+  if (source.kind === "cible") return source.cible;
+  const { title, company, keywords } = source.annonce;
+  return { title, keywords, ...(company ? { company } : {}) };
+}
+
 const factPaths = z
   .array(z.string())
   .describe("Paths of the Faits it comes from");

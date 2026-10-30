@@ -6,12 +6,14 @@ import {
   recoverInterrupted,
   track,
 } from "@/generator/background";
+import type { CvSource } from "@/generator/cv";
 import { defaultName, runGeneration } from "@/generator/generate";
 import type { Provider } from "@/generator/provider";
 
 const corpus = () => corpusStore().readComplete();
 const store = () => openCvStore(corpusStore().connection());
 const cible = { title: "Développeuse React", keywords: ["React"] };
+const source: CvSource = { kind: "cible", cible };
 
 const draft = () => ({
   title: corpus().profile.title.fr,
@@ -46,10 +48,10 @@ function heldProvider() {
 describe("Génération en arrière-plan", () => {
   it("écrit chaque étape, puis le CV", async () => {
     const { provider, release } = heldProvider();
-    const id = store().start(cible, defaultName(cible));
+    const id = store().start(source, defaultName(source));
 
     const running = track(id, (signal) =>
-      runGeneration(id, corpus(), cible, provider, store(), signal),
+      runGeneration(id, corpus(), source, provider, store(), signal),
     );
     await Promise.resolve();
     expect(store().get(id)).toMatchObject({
@@ -67,9 +69,9 @@ describe("Génération en arrière-plan", () => {
 
   it("annule une génération en cours : elle le reste, même si le fournisseur répond", async () => {
     const { provider, release } = heldProvider();
-    const id = store().start(cible, defaultName(cible));
+    const id = store().start(source, defaultName(source));
     const running = track(id, (signal) =>
-      runGeneration(id, corpus(), cible, provider, store(), signal),
+      runGeneration(id, corpus(), source, provider, store(), signal),
     );
     await Promise.resolve();
 
@@ -89,7 +91,7 @@ describe("Génération en arrière-plan", () => {
   });
 
   it("au démarrage, une génération que le processus ne mène pas passe en échec", () => {
-    const id = store().start(cible, defaultName(cible));
+    const id = store().start(source, defaultName(source));
     globalThis.cvGenerationsRecovered = undefined;
 
     recoverInterrupted(store());
@@ -99,13 +101,13 @@ describe("Génération en arrière-plan", () => {
   });
 
   it("relance une génération échouée pour la même Cible", async () => {
-    const id = store().start(cible, defaultName(cible));
+    const id = store().start(source, defaultName(source));
     store().fail(id, "Panne");
 
     store().restart(id);
     const { provider, release } = heldProvider();
     const running = track(id, (signal) =>
-      runGeneration(id, corpus(), cible, provider, store(), signal),
+      runGeneration(id, corpus(), source, provider, store(), signal),
     );
     release();
     await running;

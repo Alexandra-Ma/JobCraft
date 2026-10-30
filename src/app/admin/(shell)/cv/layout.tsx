@@ -2,6 +2,7 @@ import { requireSession } from "@/admin/session";
 import { CollectionList } from "@/components/admin/collection-list";
 import { MasterDetail } from "@/components/admin/master-detail";
 import { type CvRow, cvStore } from "@/corpus/cv-store";
+import { aimOf } from "@/generator/cv";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -28,7 +29,9 @@ export default async function CvLayout({ children }: LayoutProps<"/admin/cv">) {
       id: String(cv.id),
       title: cv.name,
       aside: day.format(new Date(cv.createdAt)),
-      detail: cv.cible ? `Cible · ${cv.cible.title}` : "",
+      detail: cv.source
+        ? `${cv.source.kind === "annonce" ? "Annonce" : "Cible"} · ${aimOf(cv.source).title}`
+        : "",
       badges: [
         cv.status === "frozen" ? "figé" : "brouillon",
         ...generationBadges[cv.generation],
