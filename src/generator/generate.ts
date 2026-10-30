@@ -12,38 +12,44 @@ export function defaultName(cible: Cible): string {
 }
 
 /**
- * Generates a CV for the Cible: the Provider proposes, the output is checked (one more
- * try if it is invalid), and the merge keeps only what the Corpus backs. Returns the CV,
- * done or failed.
+ * Runs the generation of a CV already started: the Provider proposes, the output is
+ * checked (one more try if it is invalid), and the merge keeps only what the Corpus
+ * backs. Each step is written to the database, for the live follow-up (ADR 0005).
+ * A cancelled generation stops there.
  */
-export async function generateCv(
+export async function runGeneration(
+  cvId: number,
   corpus: Corpus,
   cible: Cible,
   provider: Provider,
   store: CvStore,
-): Promise<number> {
-  const cvId = store.start(cible, defaultName(cible));
-  const { system, content } = buildPrompt(corpus, cible);
+  signal?: AbortSignal,
+): Promise<void> {
   try {
-    let result = await provider.generate({
-      system,
-      content,
-      schema: cvDraftSchema,
-    });
-    let draft = cvDraftSchema.safeParse(result.output);
-    if (!draft.success) {
-      result = await provider.generate({
+    store.step(cvId, "analysis");
+    const { system, content } = buildPrompt(corpus, cible);
+    store.step(cvId, "selection");
+    store.step(cvId, "writing");
+    const ask = (previousError?: string) =>
+      provider.generate({
         system,
         content,
         schema: cvDraftSchema,
-        previousError: z.prettifyError(draft.error),
+        ...(previousError ? { previousError } : {}),
+        ...(signal ? { signal } : {}),
       });
+    let result = await ask();
+    let draft = cvDraftSchema.safeParse(result.output);
+    if (!draft.success && !signal?.aborted) {
+      result = await ask(z.prettifyError(draft.error));
       draft = cvDraftSchema.safeParse(result.output);
     }
+    if (signal?.aborted) return;
     if (!draft.success) {
       store.fail(cvId, `Sortie invalide : ${z.prettifyError(draft.error)}`);
-      return cvId;
+      return;
     }
+    store.step(cvId, "report");
     const { cv, report } = mergeDraft(corpus, draft.data, cible);
     store.finish(cvId, {
       content: cv,
@@ -53,7 +59,20 @@ export async function generateCv(
       outputTokens: result.outputTokens,
     });
   } catch (error) {
+    // Cancelled: the store already says so.
+    if (signal?.aborted) return;
     store.fail(cvId, error instanceof Error ? error.message : String(error));
   }
+}
+
+/** Starts and runs a generation at once (tests, scripts). */
+export async function generateCv(
+  corpus: Corpus,
+  cible: Cible,
+  provider: Provider,
+  store: CvStore,
+): Promise<number> {
+  const cvId = store.start(cible, defaultName(cible));
+  await runGeneration(cvId, corpus, cible, provider, store);
   return cvId;
 }

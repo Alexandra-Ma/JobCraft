@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
+import { recoverInterrupted } from "@/generator/background";
 import {
   type Cible,
   cibleSchema,
@@ -10,6 +11,24 @@ import {
 } from "@/generator/cv";
 import { corpusStore } from "./store";
 
+/** The steps of a generation, in order (ADR 0005). */
+export const generationSteps = [
+  "analysis",
+  "selection",
+  "writing",
+  "report",
+] as const;
+
+export type GenerationStep = (typeof generationSteps)[number];
+
+/** Where a generation stands: what the Backoffice follows live. */
+export type GenerationState = {
+  id: number;
+  name: string;
+  generation: CvRow["generation"];
+  step?: GenerationStep;
+};
+
 /** A CV of the list: generated (from a Cible for now) or, later, imported. */
 export type CvRow = {
   id: number;
@@ -18,6 +37,7 @@ export type CvRow = {
   cible?: Cible;
   status: "draft" | "frozen";
   generation: "running" | "done" | "failed" | "cancelled";
+  step?: GenerationStep;
   content?: GeneratedCv;
   report?: Report;
   model?: string;
@@ -32,6 +52,7 @@ const rowSchema = z.object({
   cible: z.string().nullable(),
   status: z.enum(["draft", "frozen"]),
   generation: z.enum(["running", "done", "failed", "cancelled"]),
+  step: z.enum(generationSteps).nullable(),
   content: z.string().nullable(),
   report: z.string().nullable(),
   model: z.string().nullable(),
@@ -54,6 +75,7 @@ function toCv(raw: unknown): CvRow {
     ...(cible ? { cible } : {}),
     status: row.status,
     generation: row.generation,
+    ...(row.step ? { step: row.step } : {}),
     ...(content ? { content } : {}),
     ...(report ? { report } : {}),
     ...(row.model ? { model: row.model } : {}),
@@ -64,7 +86,11 @@ function toCv(raw: unknown): CvRow {
 
 /** A line of the Journal (ADR 0006): what happened to a CV, appended, never rewritten. */
 export type JournalEvent = {
-  type: "generation-started" | "generation-done" | "generation-failed";
+  type:
+    | "generation-started"
+    | "generation-done"
+    | "generation-failed"
+    | "generation-cancelled";
   data?: Record<string, unknown>;
 };
 
@@ -111,25 +137,96 @@ export function openCvStore(db: DatabaseSync) {
         outputTokens: number;
       },
     ) {
-      db.prepare(
-        "UPDATE cvs SET generation = 'done', content = ?, report = ?, model = ?, input_tokens = ?, output_tokens = ?, updated_at = ? WHERE id = ?",
-      ).run(
-        JSON.stringify(result.content),
-        JSON.stringify(result.report),
-        result.model,
-        result.inputTokens,
-        result.outputTokens,
-        now(),
-        cvId,
-      );
-      record(cvId, { type: "generation-done", data: { model: result.model } });
+      const changed = db
+        .prepare(
+          "UPDATE cvs SET generation = 'done', content = ?, report = ?, model = ?, input_tokens = ?, output_tokens = ?, updated_at = ? WHERE id = ? AND generation = 'running'",
+        )
+        .run(
+          JSON.stringify(result.content),
+          JSON.stringify(result.report),
+          result.model,
+          result.inputTokens,
+          result.outputTokens,
+          now(),
+          cvId,
+        ).changes;
+      // A cancelled generation stays cancelled, whatever the Provider answers late.
+      if (changed) {
+        record(cvId, {
+          type: "generation-done",
+          data: { model: result.model },
+        });
+      }
     },
 
     fail(cvId: number, reason: string) {
+      const changed = db
+        .prepare(
+          "UPDATE cvs SET generation = 'failed', updated_at = ? WHERE id = ? AND generation = 'running'",
+        )
+        .run(now(), cvId).changes;
+      if (changed)
+        record(cvId, { type: "generation-failed", data: { reason } });
+    },
+
+    /** The step reached, while the generation runs. */
+    step(cvId: number, step: GenerationStep) {
       db.prepare(
-        "UPDATE cvs SET generation = 'failed', updated_at = ? WHERE id = ?",
+        "UPDATE cvs SET step = ?, updated_at = ? WHERE id = ? AND generation = 'running'",
+      ).run(step, now(), cvId);
+    },
+
+    /** Cancelled by Alexandra: only a generation still running can be. */
+    cancel(cvId: number): boolean {
+      const changed = db
+        .prepare(
+          "UPDATE cvs SET generation = 'cancelled', updated_at = ? WHERE id = ? AND generation = 'running'",
+        )
+        .run(now(), cvId).changes;
+      if (changed) record(cvId, { type: "generation-cancelled" });
+      return Number(changed) > 0;
+    },
+
+    /** Starts again a generation that failed or was cancelled, for the same Cible. */
+    restart(cvId: number) {
+      db.prepare(
+        "UPDATE cvs SET generation = 'running', step = NULL, content = NULL, report = NULL, updated_at = ? WHERE id = ?",
       ).run(now(), cvId);
-      record(cvId, { type: "generation-failed", data: { reason } });
+      record(cvId, { type: "generation-started" });
+    },
+
+    /** Where every generation stands, for the live follow-up. */
+    states(): GenerationState[] {
+      return z
+        .array(
+          z.object({
+            id: z.number(),
+            name: z.string(),
+            generation: z.enum(["running", "done", "failed", "cancelled"]),
+            step: z.enum(generationSteps).nullable(),
+          }),
+        )
+        .parse(
+          db
+            .prepare("SELECT id, name, generation, step FROM cvs ORDER BY id")
+            .all(),
+        )
+        .map(({ step, ...state }) => ({ ...state, ...(step ? { step } : {}) }));
+    },
+
+    /** The last reason a generation failed, for the CV page. */
+    failure(cvId: number): string | undefined {
+      const row = db
+        .prepare(
+          "SELECT data FROM journal WHERE cv_id = ? AND type = 'generation-failed' ORDER BY id DESC LIMIT 1",
+        )
+        .get(cvId);
+      const parsed = z.object({ data: z.string() }).safeParse(row);
+      if (!parsed.success) return undefined;
+      const reason = z
+        .object({ reason: z.string() })
+        .safeParse(JSON.parse(parsed.data.data));
+      return reason.success ? reason.data.reason : undefined;
     },
 
     /** Every CV, the most recent first. */
@@ -164,5 +261,7 @@ export type CvStore = ReturnType<typeof openCvStore>;
 
 /** The CV store of the site's database (the same connection as the Corpus). */
 export function cvStore(): CvStore {
-  return openCvStore(corpusStore().connection());
+  const store = openCvStore(corpusStore().connection());
+  recoverInterrupted(store);
+  return store;
 }

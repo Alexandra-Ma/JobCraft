@@ -30,8 +30,12 @@ test("from a Cible to a draft CV, with its report and in the list", async ({
       name: "Malt · Développeuse React (e2e)",
     }),
   ).toBeVisible();
+  // Followed live: the steps, then the CV and a toast.
   await expect(
-    page.getByRole("status").filter({ hasText: "Création effectuée" }),
+    page.getByRole("heading", { name: "Génération en cours" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "CV prêt" }),
   ).toBeVisible();
 
   const cv = page.getByRole("article");
@@ -55,6 +59,43 @@ test("from a Cible to a draft CV, with its report and in the list", async ({
   await expect(
     nav(page).getByRole("link", { name: /^CV générés \d+/ }),
   ).toBeVisible();
+});
+
+test("leave during the generation: told on another page, with a dot on CV générés", async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto("/admin/cv/nouveau");
+  await generate(page, "Développeuse frontend (en route)", "React");
+  await expect(page).toHaveURL(/\/admin\/cv\/\d+$/);
+  const url = page.url();
+
+  await nav(page).getByRole("link", { name: "Accueil" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "CV prêt" }),
+  ).toBeVisible();
+  const cvLink = nav(page).getByRole("link", { name: /^CV générés/ });
+  await expect(cvLink).toHaveAccessibleName(/nouveau/);
+
+  await page.goto(url);
+  await expect(page.getByRole("region", { name: "Rapport" })).toBeVisible();
+  await expect(cvLink).not.toHaveAccessibleName(/nouveau/);
+});
+
+test("cancel a generation, then start it again", async ({ page }) => {
+  await logIn(page);
+  await page.goto("/admin/cv/nouveau");
+  await generate(page, "Développeuse frontend (annulée)", "React");
+  await page.getByRole("button", { name: "Annuler la génération" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Génération annulée" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Relancer" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Génération en cours" }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Rapport" })).toBeVisible();
 });
 
 test("the job aimed at is required", async ({ page }) => {
@@ -105,7 +146,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await logIn(page);
     await page.goto("/admin/cv/nouveau");
     await generate(page, `Développeuse frontend (axe ${colorScheme})`, "React");
-    await expect(page.getByRole("region", { name: "Rapport" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Génération en cours" }),
+    ).toBeVisible();
+    await expect(page.getByRole("list", { name: "Étapes" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute(
       "data-theme",
       colorScheme,

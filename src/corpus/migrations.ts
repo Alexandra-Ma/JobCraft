@@ -1,3 +1,5 @@
+import type { DatabaseSync } from "node:sqlite";
+
 /**
  * Les migrations du schéma de la base, dans l'ordre : la migration n°1 est la première
  * de la liste. `PRAGMA user_version` retient le numéro de la dernière appliquée.
@@ -5,7 +7,13 @@
  * Exception : la n°2 a été rendue rejouable (2026-10-29), sans changer son effet, pour
  * survivre à une ancienne version du code qui aurait remis `user_version` à 1.
  */
-export const migrations: string[] = [
+/**
+ * A migration: SQL, or a function when SQL alone cannot be replayed safely (SQLite has
+ * no `ADD COLUMN IF NOT EXISTS`).
+ */
+export type Migration = string | ((db: DatabaseSync) => void);
+
+export const migrations: Migration[] = [
   // 1. Une table par entité. Le Profil et le Contact n'ont qu'une ligne ; les autres
   // entités sont ordonnées par `position` et portent une Visibilité.
   `
@@ -87,4 +95,11 @@ export const migrations: string[] = [
     recorded_at TEXT NOT NULL
   );
   `,
+  // 4. A generation runs in the background (ADR 0005): the step it has reached.
+  (db) => {
+    const columns = db.prepare("PRAGMA table_info(cvs)").all();
+    if (!columns.some((column) => column.name === "step")) {
+      db.exec("ALTER TABLE cvs ADD COLUMN step TEXT");
+    }
+  },
 ];

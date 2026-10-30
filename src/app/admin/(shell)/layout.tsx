@@ -3,6 +3,7 @@ import { paletteItems } from "@/admin/palette-items";
 import { corpusSections, generationSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { CommandPalette } from "@/components/admin/command-palette";
+import { GenerationWatcher } from "@/components/admin/generations";
 import { AdminSidebar, AdminTabBar } from "@/components/admin/shell";
 import { Toaster } from "@/components/admin/toaster";
 import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes";
@@ -31,6 +32,7 @@ export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
       <div className="min-w-0 flex-1 text-sm">{children}</div>
       <AdminTabBar sections={sections} />
       <UnsavedChangesGuard />
+      <GenerationWatcher />
       <CommandPalette items={paletteItems(corpus, cvs)} />
       {/* It reads the address (`?supprime=`): rendered on the client only. */}
       <Suspense fallback={null}>

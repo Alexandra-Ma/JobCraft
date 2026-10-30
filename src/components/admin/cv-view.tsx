@@ -1,5 +1,6 @@
 import type { CvRow } from "@/corpus/cv-store";
 import { type Bullet, sectionTitles } from "@/generator/cv";
+import { GenerationProgress } from "./generation-progress";
 
 /** « 2025-03 » → « mars 2025 ». */
 const month = (value: string) => {
@@ -29,7 +30,7 @@ function BulletText({ bullet }: { bullet: Bullet }) {
  * A CV généré, read only: its Cible, the CV as the PDF will show it, and the report
  * (keywords covered, Écarts, what the merge set aside).
  */
-export function CvView({ cv }: { cv: CvRow }) {
+export function CvView({ cv, failure }: { cv: CvRow; failure?: string }) {
   return (
     <div className="space-y-8">
       {cv.cible ? (
@@ -49,14 +50,14 @@ export function CvView({ cv }: { cv: CvRow }) {
         </section>
       ) : null}
 
-      {cv.generation === "failed" ? (
-        <p
-          role="alert"
-          className="rounded-xl bg-surface p-4 text-error shadow-[0_0_0_1px_var(--line)]"
-        >
-          La génération a échoué : aucun CV n'a été rédigé.
-        </p>
-      ) : null}
+      <GenerationProgress
+        id={cv.id}
+        initial={{
+          generation: cv.generation,
+          ...(cv.step ? { step: cv.step } : {}),
+        }}
+        {...(failure ? { failure } : {})}
+      />
 
       {cv.content ? (
         <article

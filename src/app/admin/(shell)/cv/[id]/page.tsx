@@ -12,6 +12,8 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
   const { id } = await params;
   const cv = /^\d+$/.test(id) ? cvStore().get(Number(id)) : undefined;
   if (!cv) notFound();
+  const failure =
+    cv.generation === "failed" ? cvStore().failure(cv.id) : undefined;
 
   return (
     <div className="space-y-8">
@@ -20,7 +22,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
         listPath="/admin/cv"
         listTitle="CV générés"
       />
-      <CvView cv={cv} />
+      <CvView cv={cv} {...(failure ? { failure } : {})} />
     </div>
   );
 }
