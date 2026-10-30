@@ -15,6 +15,7 @@ import {
   cibleSchema,
 } from "@/generator/cv";
 import { defaultName, runGeneration } from "@/generator/generate";
+import { plateformeOf } from "@/generator/plateforme";
 import type { Provider } from "@/generator/provider";
 import { providerFromEnv } from "@/generator/provider-from-env";
 import type { DeleteState } from "./collection-actions";
@@ -29,6 +30,7 @@ export type CibleFormState = {
 const emptyAnnonce: AnnonceFormState["values"] = {
   text: "",
   url: "",
+  plateforme: "",
   extraction: "pasted",
   title: "",
   company: "",
@@ -42,6 +44,7 @@ export type AnnonceFormState = {
   values: {
     text: string;
     url: string;
+    plateforme: string;
     extraction: Annonce["extraction"];
     title: string;
     company: string;
@@ -167,6 +170,8 @@ async function readAnnonce(
     values: {
       text: annonceText,
       url,
+      plateforme:
+        (url && plateformeOf(cvStore().plateformes(), url)?.name) || "",
       extraction: known?.extraction ?? "pasted",
       title: known?.title ?? detected.title,
       company: known?.company ?? detected.company ?? "",
@@ -203,6 +208,7 @@ async function generateFromAnnonce(
   const values = {
     text: text(formData, "text"),
     url: text(formData, "url").trim(),
+    plateforme: text(formData, "plateforme").trim(),
     extraction: previous.values.extraction,
     title: text(formData, "title"),
     company: text(formData, "company"),
@@ -212,6 +218,7 @@ async function generateFromAnnonce(
   const annonce = annonceSchema.safeParse({
     text: values.text,
     ...(values.url ? { url: values.url } : {}),
+    ...(values.plateforme ? { plateforme: values.plateforme } : {}),
     extraction: values.extraction,
     title: values.title,
     ...(values.company.trim() ? { company: values.company } : {}),

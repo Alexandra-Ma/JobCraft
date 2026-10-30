@@ -1,6 +1,7 @@
 import { requireSession } from "@/admin/session";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { NewCvForm } from "@/components/admin/new-cv-form";
+import { cvStore } from "@/corpus/cv-store";
 import { providerFromEnv } from "@/generator/provider-from-env";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -23,6 +24,9 @@ export default async function NouveauCv() {
         apparaît en Écart dans le rapport.
       </p>
       <NewCvForm
+        plateformes={cvStore()
+          .plateformes()
+          .map(({ name, domains }) => ({ name, domains }))}
         unavailable={"unavailable" in choice ? choice.unavailable : undefined}
       />
     </div>

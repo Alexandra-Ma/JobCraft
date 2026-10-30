@@ -10,6 +10,12 @@ import {
   type Report,
   reportSchema,
 } from "@/generator/cv";
+import {
+  foldName,
+  hostOf,
+  type Plateforme,
+  plateformeOf,
+} from "@/generator/plateforme";
 import { corpusStore } from "./store";
 
 /** The steps of a generation, in order (ADR 0005). */
@@ -58,6 +64,7 @@ const rowSchema = z.object({
   annonce_title: z.string().nullable(),
   annonce_keywords: z.string().nullable(),
   annonce_posted_at: z.string().nullable(),
+  annonce_plateforme: z.string().nullable(),
   status: z.enum(["draft", "frozen"]),
   generation: z.enum(["running", "done", "failed", "cancelled"]),
   step: z.enum(generationSteps).nullable(),
@@ -77,6 +84,7 @@ function sourceOf(row: z.infer<typeof rowSchema>): CvSource | undefined {
     const annonce = annonceSchema.parse({
       text: row.annonce_text,
       ...(row.annonce_url ? { url: row.annonce_url } : {}),
+      ...(row.annonce_plateforme ? { plateforme: row.annonce_plateforme } : {}),
       extraction: row.annonce_extraction,
       title: row.annonce_title,
       ...(row.annonce_company ? { company: row.annonce_company } : {}),
@@ -125,10 +133,15 @@ const select = `
     annonces.text AS annonce_text, annonces.url AS annonce_url,
     annonces.extraction AS annonce_extraction, annonces.company AS annonce_company,
     annonces.title AS annonce_title, annonces.keywords AS annonce_keywords,
-    annonces.posted_at AS annonce_posted_at
+    annonces.posted_at AS annonce_posted_at, plateformes.name AS annonce_plateforme
   FROM cvs
   LEFT JOIN cibles ON cibles.id = cvs.cible_id
-  LEFT JOIN annonces ON annonces.id = cvs.annonce_id`;
+  LEFT JOIN annonces ON annonces.id = cvs.annonce_id
+  LEFT JOIN plateformes ON plateformes.id = annonces.plateforme_id`;
+
+const plateformeRows = z.array(
+  z.object({ id: z.number(), name: z.string(), domains: z.string() }),
+);
 
 /** The CV and their Journal, in the database of the Corpus. */
 export function openCvStore(db: DatabaseSync) {
@@ -141,7 +154,51 @@ export function openCvStore(db: DatabaseSync) {
     ).run(cvId, event.type, JSON.stringify(event.data ?? {}), at, at);
   }
 
+  function plateformes(): Plateforme[] {
+    return plateformeRows
+      .parse(
+        db
+          .prepare("SELECT id, name, domains FROM plateformes ORDER BY name")
+          .all(),
+      )
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        domains: z.array(z.string()).parse(JSON.parse(row.domains)),
+      }));
+  }
+
+  /**
+   * The Plateforme of that name (case and accents ignored), created if new. A link no
+   * Plateforme knows teaches it its domain, to preselect it next time.
+   */
+  function plateformeFor(name: string, url?: string): number {
+    const all = plateformes();
+    const id =
+      all.find((plateforme) => foldName(plateforme.name) === foldName(name))
+        ?.id ??
+      Number(
+        db
+          .prepare(
+            "INSERT INTO plateformes (name, domains, created_at) VALUES (?, '[]', ?)",
+          )
+          .run(name.trim(), now()).lastInsertRowid,
+      );
+    const host = url ? hostOf(url) : undefined;
+    if (url && host && !plateformeOf(all, url)) {
+      const domains = all.find((plateforme) => plateforme.id === id)?.domains;
+      db.prepare("UPDATE plateformes SET domains = ? WHERE id = ?").run(
+        JSON.stringify([...(domains ?? []), host]),
+        id,
+      );
+    }
+    return id;
+  }
+
   return {
+    /** The Plateformes known, by name: offered when an Annonce is checked. */
+    plateformes,
+
     /** A new CV, generation running, for this Annonce or this Cible. */
     start(source: CvSource, name: string): number {
       const at = now();
@@ -152,11 +209,14 @@ export function openCvStore(db: DatabaseSync) {
         annonceId = Number(
           db
             .prepare(
-              "INSERT INTO annonces (text, url, extraction, company, title, keywords, posted_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+              "INSERT INTO annonces (text, url, plateforme_id, extraction, company, title, keywords, posted_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             )
             .run(
               annonce.text,
               annonce.url ?? null,
+              annonce.plateforme
+                ? plateformeFor(annonce.plateforme, annonce.url)
+                : null,
               annonce.extraction,
               annonce.company ?? null,
               annonce.title,

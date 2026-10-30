@@ -1,4 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
+import { z } from "zod";
+import { firstPlateformes, plateformeOf } from "../generator/plateforme.ts";
 
 /**
  * Les migrations du schéma de la base, dans l'ordre : la migration n°1 est la première
@@ -123,6 +125,57 @@ export const migrations: Migration[] = [
       db.exec(
         "ALTER TABLE cvs ADD COLUMN annonce_id INTEGER REFERENCES annonces (id)",
       );
+    }
+  },
+  // 6. The Plateformes where Annonces are published (ticket 12), known by the domains
+  // of their links: the common ones to start with, then the Annonces already saved
+  // linked to theirs by their link.
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS plateformes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        domains TEXT NOT NULL DEFAULT '[]',
+        created_at TEXT NOT NULL
+      );
+    `);
+    const columns = db.prepare("PRAGMA table_info(annonces)").all();
+    if (!columns.some((column) => column.name === "plateforme_id")) {
+      db.exec(
+        "ALTER TABLE annonces ADD COLUMN plateforme_id INTEGER REFERENCES plateformes (id)",
+      );
+    }
+    const at = new Date().toISOString();
+    for (const plateforme of firstPlateformes) {
+      db.prepare(
+        "INSERT INTO plateformes (name, domains, created_at) SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM plateformes WHERE name = ?)",
+      ).run(
+        plateforme.name,
+        JSON.stringify(plateforme.domains),
+        at,
+        plateforme.name,
+      );
+    }
+    const plateformes = db
+      .prepare("SELECT id, domains FROM plateformes")
+      .all()
+      .map((row) => ({
+        id: Number(row.id),
+        domains: z.array(z.string()).parse(JSON.parse(String(row.domains))),
+      }));
+    const annonces = db
+      .prepare(
+        "SELECT id, url FROM annonces WHERE url IS NOT NULL AND plateforme_id IS NULL",
+      )
+      .all();
+    for (const annonce of annonces) {
+      const plateforme = plateformeOf(plateformes, String(annonce.url));
+      if (plateforme) {
+        db.prepare("UPDATE annonces SET plateforme_id = ? WHERE id = ?").run(
+          plateforme.id,
+          Number(annonce.id),
+        );
+      }
     }
   },
 ];

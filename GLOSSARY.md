@@ -119,6 +119,12 @@ Une offre d'emploi publiée par une entreprise, dont Alexandra garde le texte te
 était, parce que les offres disparaissent en ligne.
 _Avoid_: offre, fiche de poste, job
 
+**Plateforme**:
+Le site où une Annonce est publiée ou trouvée : LinkedIn, Welcome to the Jungle, Indeed,
+France Travail, le site carrière d'une entreprise… La liste s'allonge à mesure
+qu'Alexandra en rencontre de nouvelles. Ce n'est pas le moyen par lequel elle postule.
+_Avoid_: source, site, canal, job board
+
 **Cible**:
 Le poste visé, avec ses mots-clés, qui remplace une Annonce quand Alexandra prépare un CV
 sans offre précise.

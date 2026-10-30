@@ -18,7 +18,9 @@ export const extractions = ["pasted", "json-ld", "page-text"] as const;
  */
 export const annonceSchema = z.object({
   text: z.string().trim().min(1, "Le texte de l'Annonce est obligatoire."),
-  url: z.url().optional(),
+  url: z.url("Ce lien n'est pas une adresse web.").optional(),
+  /** Where it is published: the name of a Plateforme, created if new. */
+  plateforme: z.string().trim().min(1).optional(),
   extraction: z.enum(extractions),
   title: z.string().trim().min(1, "Le poste est obligatoire."),
   company: z.string().trim().min(1).optional(),
