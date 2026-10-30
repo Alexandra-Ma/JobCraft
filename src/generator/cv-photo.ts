@@ -3,6 +3,7 @@ import { basename, join } from "node:path";
 import sharp from "sharp";
 import { uploadsDir, uploadsPath } from "@/corpus/images";
 import type { Corpus } from "@/corpus/schema";
+import { cvColors } from "./cv-layout";
 
 /** The Profile's photo, read by the server: PNG or JPEG, what both formats embed. */
 export type CvPhoto = { data: Buffer; format: "png" | "jpg" };
@@ -38,10 +39,16 @@ export function photoUsable(corpus: Corpus): boolean {
 /** Wide enough for about 2.5 cm in the document, light enough to stay far below 2 MB. */
 const photoPixels = 300;
 
+/** A disc the size of the photo: what stays of it once cut round. */
+const disc = Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${photoPixels}" height="${photoPixels}"><circle cx="${photoPixels / 2}" cy="${photoPixels / 2}" r="${photoPixels / 2}"/></svg>`,
+);
+
 /**
  * The Profile's photo for a CV: an image uploaded from the Backoffice, or one of the
- * site's (`public/`), reduced to a small JPEG. `undefined` when it cannot be read or
- * is neither PNG nor JPEG: the CV goes without it.
+ * site's (`public/`), cut square then round on the banner's colour, as a small JPEG:
+ * round in the PDF and in Word alike. `undefined` when it cannot be read or is
+ * neither PNG nor JPEG: the CV goes without it.
  */
 export async function profilePhoto(
   corpus: Corpus,
@@ -49,9 +56,18 @@ export async function profilePhoto(
   try {
     const original = readFileSync(photoPath(corpus));
     if (!formatOf(original)) return undefined;
-    const data = await sharp(original)
-      .resize({ width: photoPixels, withoutEnlargement: true })
-      .flatten({ background: "#ffffff" })
+    const round = await sharp(original)
+      .resize({
+        width: photoPixels,
+        height: photoPixels,
+        fit: "cover",
+        position: "attention",
+      })
+      .composite([{ input: disc, blend: "dest-in" }])
+      .png()
+      .toBuffer();
+    const data = await sharp(round)
+      .flatten({ background: cvColors.banner })
       .jpeg({ quality: 85 })
       .toBuffer();
     return { data, format: "jpg" };

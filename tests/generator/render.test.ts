@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 import { openCvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import type { CvSource, GeneratedCv } from "@/generator/cv";
-import { cvFileName, cvLayout, period } from "@/generator/cv-layout";
+import {
+  cvFileName,
+  cvLayout,
+  detailsLine,
+  period,
+} from "@/generator/cv-layout";
 import { profilePhoto } from "@/generator/cv-photo";
 import { generateCv } from "@/generator/generate";
 import { demoProvider } from "@/generator/provider";
@@ -44,16 +49,17 @@ const entities: Record<string, string> = {
   "&apos;": "'",
 };
 
-/** The paragraphs of a DOCX, in order, as an ATS would read them. */
+/** The lines of a DOCX, in order, as an ATS would read them: paragraphs and line breaks. */
 async function docxParagraphs(docx: Buffer): Promise<string[]> {
   const zip = await JSZip.loadAsync(docx);
   const xml = (await zip.file("word/document.xml")?.async("string")) ?? "";
   return [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)]
-    .map(([paragraph]) =>
-      [...paragraph.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)]
-        .map(([, text]) => text ?? "")
+    .flatMap(([paragraph]) =>
+      [...paragraph.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>|<w:br\/>/g)]
+        .map(([tag, text]) => (tag === "<w:br/>" ? "\n" : (text ?? "")))
         .join("")
-        .replace(/&[a-z]+;/g, (entity) => entities[entity] ?? entity),
+        .replace(/&[a-z]+;/g, (entity) => entities[entity] ?? entity)
+        .split("\n"),
     )
     .filter(Boolean);
 }
@@ -70,7 +76,7 @@ function expectedLines(content: GeneratedCv): string[] {
       ...(section.text ? [section.text] : []),
       ...(section.entries ?? []).flatMap((entry) => [
         entry.title,
-        entry.details,
+        detailsLine(entry),
         ...entry.bullets.map((bullet) => bullet.text),
       ]),
     ]),
@@ -113,9 +119,18 @@ describe("Le template ATS", () => {
     const content = await cv();
     const text = flat(await pdfText(await renderPdf(content)));
 
-    expect(inOrder(text, expectedLines(content).map(flat))).toBe(true);
-    expect(text).toContain("Profil");
-    expect(text).toContain("Expérience professionnelle");
+    // The headings are shown in capitals: an ATS reads them without regard to case.
+    const headings = new Set(cvLayout(content).sections.map((s) => s.heading));
+    expect(
+      inOrder(
+        text,
+        expectedLines(content).map((line) =>
+          flat(headings.has(line) ? line.toUpperCase() : line),
+        ),
+      ),
+    ).toBe(true);
+    expect(text).toContain("PROFIL");
+    expect(text).toContain("EXPÉRIENCE PROFESSIONNELLE");
     expect(text).toMatch(
       /[A-Z][a-zéû]+ \d{4} – (aujourd'hui|[A-Z][a-zéû]+ \d{4})/,
     );
@@ -152,15 +167,19 @@ describe("Le template ATS", () => {
       true,
     );
 
-    const docx = await JSZip.loadAsync(
-      await renderDocx({ ...content, photo: true }, photo),
-    );
+    const docxWithPhoto = await renderDocx({ ...content, photo: true }, photo);
+    const docx = await JSZip.loadAsync(docxWithPhoto);
     expect(
       Object.keys(docx.files).some((name) => name.startsWith("word/media/")),
     ).toBe(true);
+    // The photo beside the name, in the banner's one table: the text still reads in order.
+    expect(await docxParagraphs(docxWithPhoto)).toEqual(expectedLines(content));
     const plain = await JSZip.loadAsync(await renderDocx(content, photo));
     expect(
       Object.keys(plain.files).some((name) => name.startsWith("word/media/")),
     ).toBe(false);
+    expect(
+      await plain.file("word/document.xml")?.async("string"),
+    ).not.toContain("<w:tbl>");
   });
 });

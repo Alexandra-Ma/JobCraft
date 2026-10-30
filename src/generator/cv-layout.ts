@@ -19,7 +19,9 @@ export type CvLayout = {
 export type LayoutEntry = {
   /** In bold: the job, or the diploma. */
   title: string;
-  /** In italics, on one line: where, and when. */
+  /** In blue, at the start of the details line: the employer, or the school. */
+  organization: string;
+  /** In italics, after the organization on the same line: where, and when. */
   details: string;
   /** `manual`: added by hand, said in the review only, never in the files. */
   bullets: { text: string; manual: boolean }[];
@@ -32,6 +34,24 @@ export type LayoutSection = {
   /** …or entries (Experiences, education). */
   entries?: LayoutEntry[];
 };
+
+/**
+ * The template's colours, after the Portfolio's printed CV: a pale blue banner with
+ * dark text (no white text, which an ATS could take for hidden text), blue headings,
+ * employers and bullets.
+ */
+export const cvColors = {
+  banner: "#eef2ff",
+  name: "#1a35a3",
+  accent: "#2547d0",
+  text: "#1e2d47",
+  muted: "#4a5872",
+  line: "#d9dfea",
+};
+
+/** The details line of an entry, as it reads: « Employeur, Ville · Période ». */
+export const detailsLine = (entry: LayoutEntry) =>
+  `${entry.organization}, ${entry.details}`;
 
 const months = [
   "Janvier",
@@ -72,7 +92,8 @@ export function cvLayout(cv: GeneratedCv): CvLayout {
           heading,
           entries: section.items.map((item) => ({
             title: item.title,
-            details: `${item.employer}, ${item.location} · ${period(item.start, item.end)}`,
+            organization: item.employer,
+            details: `${item.location} · ${period(item.start, item.end)}`,
             bullets: item.bullets.map((bullet) => ({
               text: bullet.text,
               manual: !("facts" in bullet),
@@ -91,7 +112,8 @@ export function cvLayout(cv: GeneratedCv): CvLayout {
           heading,
           entries: section.items.map((item) => ({
             title: item.title,
-            details: `${item.school}, ${item.location} · ${item.year}`,
+            organization: item.school,
+            details: `${item.location} · ${item.year}`,
             bullets: [],
           })),
         });
