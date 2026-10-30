@@ -71,8 +71,17 @@ export function Toaster() {
 
   // Back on a list after a creation or a deletion: told once, then out of the address.
   // Non-breaking spaces, as French typography wants: « » and « : » stay with their words.
+  // The effect can run again before the address is cleaned (a new `router`, the
+  // same address): the same announcement is told only once.
+  const announced = useRef<string | null>(null);
   useEffect(() => {
-    if (created === null && deleted === null) return;
+    if (created === null && deleted === null) {
+      announced.current = null;
+      return;
+    }
+    const announcement = `${pathname}|${created}|${deleted}`;
+    if (announced.current === announcement) return;
+    announced.current = announcement;
     if (created !== null) {
       showToast(
         "success",
