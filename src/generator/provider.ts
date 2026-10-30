@@ -1,10 +1,13 @@
 import type { z } from "zod";
 import type { CvDraft } from "./cv";
-import { promptContentSchema } from "./prompt";
+import { promptCibleSchema, promptCorpusSchema } from "./prompt";
 
 /** What a generation asks of a Provider (ADR 0008): nothing specific to one LLM. */
 export type GenerationRequest = {
   system: string;
+  /** What stays the same from one generation to the next (the Corpus): cacheable. */
+  context: string;
+  /** What changes (the Cible). */
   content: string;
   /** The shape the output must have. */
   schema: z.ZodType;
@@ -68,7 +71,10 @@ export const demoProvider: Provider = {
   async generate(request) {
     // `CV_DEMO_DELAY_MS`: the time a real LLM takes, to see the steps and to cancel.
     await pause(Number(process.env.CV_DEMO_DELAY_MS ?? 0), request.signal);
-    const content = promptContentSchema.parse(JSON.parse(request.content));
+    const content = {
+      ...promptCorpusSchema.parse(JSON.parse(request.context)),
+      cible: promptCibleSchema.parse(JSON.parse(request.content)),
+    };
     const text = new Map(content.facts.map((fact) => [fact.path, fact.text]));
     const mentions = (term: string) =>
       content.facts

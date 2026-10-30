@@ -13,15 +13,14 @@ const month = (value: string) => {
   }).format(date);
 };
 
+/** The text as the PDF will show it; the Faits it cites show on selection (ticket 06). */
 function BulletText({ bullet }: { bullet: Bullet }) {
   return (
     <>
-      {bullet.text}{" "}
-      <span className="text-xs text-muted">
-        {"facts" in bullet
-          ? `(${bullet.facts.length === 1 ? "1 Fait" : `${bullet.facts.length} Faits`})`
-          : "(ajoutée à la main)"}
-      </span>
+      {bullet.text}
+      {"facts" in bullet ? null : (
+        <span className="text-xs text-muted"> (ajoutée à la main)</span>
+      )}
     </>
   );
 }
