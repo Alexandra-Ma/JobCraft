@@ -74,6 +74,7 @@ export const annoncesToDealWithPath = `${annoncesPath}?${listTagParam}=${encodeU
 
 /** Where the Candidatures are listed; one is at `<list>/<id>`. */
 export const candidaturesPath = "/admin/candidatures";
+export const newCandidaturePath = "/admin/candidatures/nouvelle";
 
 /** The CV entry of the navigation, on its own. */
 export function cvSection(cvCount?: number): Section {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Lock } from "lucide-react";
+import { Copy, Lock, Send } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import type { CvStepState } from "@/admin/cv-actions";
 import { valueAt } from "@/admin/form";
@@ -27,8 +27,16 @@ function useStep(action: () => Promise<CvStepState>) {
 /**
  * « Figer » a draft CV (ticket 08), after confirming: it is final. With changes not
  * saved yet, it says to save them first, since the saved version is the one frozen.
+ * `apply`: « Figer et créer la Candidature » (ticket 06), the same step, then the
+ * creation of its Candidature.
  */
-export function FreezeForm({ action }: { action: () => Promise<CvStepState> }) {
+export function FreezeForm({
+  action,
+  apply = false,
+}: {
+  action: () => Promise<CvStepState>;
+  apply?: boolean;
+}) {
   const { formAction, pending } = useStep(action);
   const [asked, setAsked] = useState<"confirm" | "unsaved" | null>(null);
   return (
@@ -36,10 +44,14 @@ export function FreezeForm({ action }: { action: () => Promise<CvStepState> }) {
       <button
         type="button"
         onClick={() => setAsked(unsavedChanges() > 0 ? "unsaved" : "confirm")}
-        className={primaryClass}
+        className={apply ? secondaryClass : primaryClass}
       >
-        <Lock aria-hidden="true" size={16} />
-        Figer ce CV
+        {apply ? (
+          <Send aria-hidden="true" size={16} />
+        ) : (
+          <Lock aria-hidden="true" size={16} />
+        )}
+        {apply ? "Figer et créer la Candidature" : "Figer ce CV"}
       </button>
 
       <Modal
@@ -70,6 +82,7 @@ export function FreezeForm({ action }: { action: () => Promise<CvStepState> }) {
         <p>
           Son contenu ne se modifiera plus : le PDF et le DOCX sont enregistrés
           tels quels. Vous pourrez le dupliquer pour le réutiliser.
+          {apply ? " Vous créerez ensuite sa Candidature, envoyée." : ""}
         </p>
       </Modal>
 

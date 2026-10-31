@@ -83,11 +83,27 @@ export default async function Candidature({
         <span className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium">
           {candidatureStatusLabels[candidature.status]}
         </span>
-        depuis le {dayOf(candidature.statusAt)} ·{" "}
-        {candidatureTypeLabels[candidature.type]}
+        depuis le {dayOf(candidature.statusAt)}
+        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
+          {candidatureTypeLabels[candidature.type]}
+        </span>
       </p>
 
       <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+        {candidature.type === "annonce" ? null : (
+          <>
+            <dt className="font-medium">
+              {candidature.type === "transmission"
+                ? "Destinataire"
+                : "Entreprise"}
+            </dt>
+            <dd className="m-0 text-muted">{candidature.recipient}</dd>
+            <dt className="font-medium">Poste</dt>
+            <dd className="m-0 text-muted">
+              {candidature.title ?? "non précisé"}
+            </dd>
+          </>
+        )}
         {offerDate ? (
           <>
             <dt className="font-medium">Date de l'offre</dt>

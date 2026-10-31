@@ -15,14 +15,17 @@ const radioClass =
   "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-surface px-3 shadow-[0_0_0_1px_var(--line)] has-checked:shadow-[0_0_0_2px_var(--accent)]";
 
 /**
- * « Créer la Candidature » of an Annonce (ticket 05): its CV (or none), then « à
- * envoyer » or « envoyée » on a date. A draft sent is frozen first: the button says it.
+ * « Créer la Candidature » (ticket 05): its CV (or none), then « à envoyer » or
+ * « envoyée » on a date. A draft sent is frozen first: the button says it. Without an
+ * Annonce (`direct`, ticket 06), its recipient and job are typed first.
  */
 export function CandidatureForm({
   action,
   cvs,
   today,
   setAside = false,
+  initial = {},
+  direct,
 }: {
   action: (
     previous: CandidatureFormState,
@@ -33,10 +36,22 @@ export function CandidatureForm({
   today: string;
   /** An Annonce set aside: its Candidature takes it back, « retenue ». */
   setAside?: boolean;
+  /** What is chosen already: the CV it starts from, already sent (ticket 06). */
+  initial?: { cvId?: number; status?: "a-envoyer" | "envoyee" };
+  /** A Candidature spontanée or a Transmission, and what is known of it. */
+  direct?: {
+    type: "spontanee" | "transmission";
+    recipient?: string;
+    title?: string;
+  };
 }) {
   const [state, formAction, pending] = useActionState(action, { count: 0 });
-  const [cvId, setCvId] = useState(String(cvs.ofAnnonce[0]?.id ?? ""));
-  const [status, setStatus] = useState<"a-envoyer" | "envoyee">("a-envoyer");
+  const [cvId, setCvId] = useState(
+    String(initial.cvId ?? cvs.ofAnnonce[0]?.id ?? ""),
+  );
+  const [status, setStatus] = useState<"a-envoyer" | "envoyee">(
+    initial.status ?? "a-envoyer",
+  );
   useEffect(() => {
     if (state.error) showToast("error", state.error);
   }, [state]);
@@ -56,6 +71,28 @@ export function CandidatureForm({
       noValidate
       className="space-y-5"
     >
+      {direct ? (
+        <>
+          <input type="hidden" name="type" value={direct.type} />
+          <TextField
+            name="recipient"
+            label={
+              direct.type === "transmission"
+                ? "Destinataire (organisme, cabinet, personne)"
+                : "Entreprise"
+            }
+            defaultValue={direct.recipient ?? ""}
+            errors={state.errors}
+            required
+          />
+          <TextField
+            name="title"
+            label="Poste (facultatif)"
+            defaultValue={direct.title ?? ""}
+            errors={state.errors}
+          />
+        </>
+      ) : null}
       <SelectField
         name="cv"
         label="CV transmis"
@@ -111,7 +148,11 @@ export function CandidatureForm({
           ? "Ce CV est un brouillon : il sera figé, ses fichiers gardés tels qu'envoyés."
           : chosen && !chosen.frozen
             ? "Le brouillon reste modifiable : vous le figerez en l'envoyant."
-            : "L'Annonce passera à « retenue »."}
+            : direct
+              ? direct.type === "transmission"
+                ? "Une Transmission ne compte pas dans les statistiques."
+                : "Une Candidature sans Annonce : envoyée à l'entreprise directement."
+              : "L'Annonce passera à « retenue »."}
       </p>
       {setAside ? (
         <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm">
