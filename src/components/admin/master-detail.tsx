@@ -31,8 +31,10 @@ export function MasterDetail({
         {...{ [saveBarHost]: "" }}
         className={`min-w-0 flex-col lg:flex lg:min-h-dvh ${pagePadding} ${open ? "flex" : "hidden"}`}
       >
-        {/* A reading width, except for a page that works side by side (the review of a CV). */}
-        <div className="max-w-4xl has-[[data-full-width]]:max-w-none">
+        {/* A reading width, except for a page that works side by side (the review of a CV).
+            A page left behind stays here, hidden by `display: none` (React Activity):
+            its own width no longer counts. */}
+        <div className="max-w-4xl has-[[data-full-width]:not([style*='display:_none']_*)]:max-w-none">
           {children}
         </div>
         <SaveBarSlot />

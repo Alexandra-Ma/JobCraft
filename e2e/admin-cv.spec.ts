@@ -724,6 +724,7 @@ test("drop a CV made elsewhere: not a PDF is refused; named, it is in the list a
   await form.getByLabel("Nom du CV").fill("");
   await file.setInputFiles(madeElsewhere);
   await expect(form.getByLabel("Nom du CV")).toHaveValue("CV-Canva-2026");
+  await expect(form.getByText("CV-Canva-2026.pdf")).toBeVisible();
   await form.getByLabel("Nom du CV").fill("CV Canva (e2e)");
   await form.getByRole("button", { name: "Déposer le CV" }).click();
 
@@ -738,6 +739,20 @@ test("drop a CV made elsewhere: not a PDF is refused; named, it is in the list a
     .getByRole("region", { name: /^CV( |$)/ })
     .getByRole("link", { name: /CV Canva \(e2e\)/ });
   await expect(item).toContainText("importé");
+
+  // Back to « Ajouter »: an empty form, not the file just dropped.
+  await page
+    .getByRole("region", { name: /^CV( |$)/ })
+    .getByRole("link", { name: /Ajouter/ })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/cv\/nouveau$/);
+  const again = page.getByRole("form", { name: "Fichier" });
+  await expect(again.getByLabel("Nom du CV")).toHaveValue("");
+  await expect(again.getByText("Cliquez pour choisir un PDF")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "CV Canva (e2e)",
+  );
   await expect(
     page.getByRole("complementary", { name: "Aperçu du CV" }).locator("iframe"),
   ).toHaveAttribute("title", "PDF du CV importé");
@@ -800,6 +815,26 @@ test("on a 320 px phone, dropping a CV and its page fit the screen and pass axe"
   await fits();
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.screenshot({ path: test.info().outputPath("imported-wide.png") });
+});
+
+test("back from a CV beside its preview, the new CV page keeps its reading width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await logIn(page);
+  await review(page, "Développeuse React (largeur)");
+  await page
+    .getByRole("region", { name: /^CV( |$)/ })
+    .getByRole("link", { name: /Ajouter/ })
+    .click();
+  const title = page.getByRole("heading", { level: 1, name: "Nouveau CV" });
+  await expect(title).toBeVisible();
+  // max-w-4xl: 56rem.
+  const width = await title.evaluate(
+    (heading) =>
+      heading.parentElement?.parentElement?.getBoundingClientRect().width ?? 0,
+  );
+  expect(width).toBeLessThanOrEqual(56 * 16);
 });
 
 test("the job aimed at is required", async ({ page }) => {

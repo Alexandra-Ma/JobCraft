@@ -28,7 +28,7 @@ export function NewCvForm({
     useState<(typeof sources)[number]["source"]>("annonce");
   return (
     <div className="space-y-6">
-      <fieldset className="m-0 inline-flex rounded-lg border-0 bg-neutral p-1">
+      <fieldset className="mx-0 flex w-fit max-w-full rounded-lg border-0 bg-neutral p-1">
         <legend className="sr-only">Nouveau CV à partir de</legend>
         {sources.map((choice) => (
           <button
@@ -36,7 +36,7 @@ export function NewCvForm({
             type="button"
             aria-pressed={source === choice.source}
             onClick={() => setSource(choice.source)}
-            className="min-h-9 rounded-md px-3 font-medium text-muted aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgba(11,27,51,0.12)]"
+            className="min-h-9 whitespace-nowrap rounded-md px-2.5 font-medium sm:px-3 text-muted aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgba(11,27,51,0.12)]"
           >
             {choice.label}
           </button>
