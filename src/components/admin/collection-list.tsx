@@ -15,6 +15,8 @@ export type ListItem = {
   aside?: string;
   detail: string;
   badges: string[];
+  /** The badges that call for action, set off from the others: « à relancer ». */
+  highlighted?: string[];
   /** A control of its own, under the card: the status menu of a Candidature. */
   action?: ReactNode;
 };
@@ -95,7 +97,11 @@ export function CollectionList({
             {item.badges.map((badge) => (
               <span
                 key={badge}
-                className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted"
+                className={
+                  item.highlighted?.includes(badge)
+                    ? "rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
+                    : "rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted"
+                }
               >
                 {badge}
               </span>

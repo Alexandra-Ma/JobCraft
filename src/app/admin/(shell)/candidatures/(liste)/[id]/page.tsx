@@ -1,4 +1,5 @@
 import { Download, FileText, Newspaper } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import {
@@ -8,7 +9,12 @@ import {
   relanceAction,
   saveNotesAction,
 } from "@/admin/candidature-tracking-actions";
-import { annoncesPath, candidaturesPath, cvPath } from "@/admin/sections";
+import {
+  annoncesPath,
+  candidaturesPath,
+  cvPath,
+  settingsPath,
+} from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import {
   CvChangeForm,
@@ -27,11 +33,14 @@ import {
   candidatureStatusLabels,
   candidatureStore,
   candidatureTypeLabels,
+  daysWithoutNews,
+  isToRelance,
   parisToday,
   undoDelay,
 } from "@/corpus/candidature-store";
 import { cvFormats } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
+import { settingsStore } from "@/corpus/settings-store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -109,6 +118,10 @@ export default async function Candidature({
       ? undefined
       : annonceStore().get(candidature.annonceId);
   const cv = candidature.cv ? cvStore().get(candidature.cv.id) : undefined;
+  // Ticket 09: how long it has waited, and whether to follow it up.
+  const waiting = daysWithoutNews(candidature);
+  const { relanceThreshold } = settingsStore().read();
+  const toFollowUp = isToRelance(candidature, relanceThreshold);
   const offerDate = annonce
     ? (annonce.annonce.postedAt ?? annonce.createdAt)
     : undefined;
@@ -159,7 +172,27 @@ export default async function Candidature({
             ? dayOf(candidature.sentAt)
             : "pas encore envoyée"}
         </dd>
+        {waiting === undefined ? null : (
+          <>
+            <dt className="font-medium">Sans nouvelle</dt>
+            <dd className="m-0 text-muted">
+              {waiting === 0
+                ? "depuis aujourd'hui"
+                : `depuis ${waiting}\u00a0jour${waiting > 1 ? "s" : ""}`}
+            </dd>
+          </>
+        )}
       </dl>
+      {toFollowUp ? (
+        <p className="rounded-lg bg-accent-soft px-3 py-2 font-medium text-accent">
+          À relancer : sans nouvelle depuis {relanceThreshold}&nbsp;jours ou
+          plus (seuil des{" "}
+          <Link href={settingsPath} className="underline">
+            Réglages
+          </Link>
+          ).
+        </p>
+      ) : null}
 
       <section aria-labelledby="suivi" className="space-y-5">
         <h2 id="suivi" className="text-lg font-semibold">

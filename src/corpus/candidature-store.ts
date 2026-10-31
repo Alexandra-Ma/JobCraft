@@ -187,6 +187,68 @@ export function parisToday(date = new Date()): string {
   );
 }
 
+/** Calendar days from one `YYYY-MM-DD` to another. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+      86_400_000,
+  );
+}
+
+/** The statuses of a Candidature waiting for news: days without news count for them. */
+export const waitingStatuses: readonly CandidatureStatus[] = [
+  "envoyee",
+  "relancee",
+  "entretien",
+];
+
+/** The statuses and types followed up (ticket 09): a Transmission never is. */
+const followedUpStatuses: readonly CandidatureStatus[] = [
+  "envoyee",
+  "relancee",
+];
+const followedUpTypes: readonly CandidatureType[] = ["annonce", "spontanee"];
+
+/**
+ * Days without news of a Candidature waiting for some: since the declared date of its
+ * last change of status or its last Relance. `undefined` for any other status.
+ */
+export function daysWithoutNews(
+  row: Pick<CandidatureRow, "status" | "statusAt">,
+  today = parisToday(),
+): number | undefined {
+  return waitingStatuses.includes(row.status)
+    ? Math.max(0, daysBetween(row.statusAt, today))
+    : undefined;
+}
+
+/**
+ * Whether a Candidature is to follow up: an answer to an Annonce or spontaneous, sent
+ * or followed up already, without news for `threshold` days or more.
+ */
+export function isToRelance(
+  row: Pick<CandidatureRow, "type" | "status" | "statusAt">,
+  threshold: number,
+  today = parisToday(),
+): boolean {
+  return (
+    followedUpTypes.includes(row.type) &&
+    followedUpStatuses.includes(row.status) &&
+    daysBetween(row.statusAt, today) >= threshold
+  );
+}
+
+/** The Candidatures to follow up among `rows` (ticket 09): the longest waiting first. */
+export function toRelance<Row extends CandidatureRow>(
+  rows: Row[],
+  threshold: number,
+  today = parisToday(),
+): Row[] {
+  return rows
+    .filter((row) => isToRelance(row, threshold, today))
+    .toSorted((a, b) => a.statusAt.localeCompare(b.statusAt) || a.id - b.id);
+}
+
 /** The Candidatures and their Journal, in the database of the Corpus. */
 export function openCandidatureStore(db: DatabaseSync) {
   const now = () => new Date().toISOString();

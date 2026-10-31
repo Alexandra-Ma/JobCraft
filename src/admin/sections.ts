@@ -78,6 +78,12 @@ export const newCandidaturePath = "/admin/candidatures/nouvelle";
 /** The Kanban of the Candidatures (ticket 08): where they are reached first. */
 export const kanbanPath = "/admin/candidatures/kanban";
 
+/** The Candidatures to follow up (ticket 09): the Liste, filtered by their badge. */
+export const toRelancePath = `${candidaturesPath}?${listTagParam}=${encodeURIComponent("à relancer")}`;
+
+/** The Réglages of the Backoffice (ticket 09): the follow-up threshold, for now. */
+export const settingsPath = "/admin/reglages";
+
 /** The CV entry of the navigation, on its own. */
 export function cvSection(cvCount?: number): Section {
   return {

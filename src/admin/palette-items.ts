@@ -8,6 +8,7 @@ import {
   cvSection,
   newAnnoncePath,
   newCvPath,
+  settingsPath,
 } from "./sections";
 
 /** What the ⌘K palette offers, by group. */
@@ -43,6 +44,7 @@ export function paletteItems(
     cvSection(),
     ...candidatureSections(),
     ...corpusSections(corpus),
+    { label: "Réglages", href: settingsPath },
   ].map(({ label, fullLabel, href }) => ({
     group: "sections",
     label: fullLabel ?? label,

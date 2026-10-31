@@ -92,6 +92,12 @@ const tables = {
     declared_at: z.string(),
     recorded_at: z.string(),
   }),
+  // The Réglages (ticket 09): each value as it was saved, checked when read.
+  reglages: z.object({
+    key: z.string(),
+    value: z.unknown(),
+    updated_at: z.string(),
+  }),
 };
 
 type Table = keyof typeof tables;
@@ -103,6 +109,7 @@ const jsonColumns: Record<Table, string[]> = {
   cvs: ["content", "report"],
   candidatures: [],
   journal: ["data"],
+  reglages: ["value"],
 };
 
 const tableNames: Table[] = [
@@ -112,11 +119,12 @@ const tableNames: Table[] = [
   "cvs",
   "candidatures",
   "journal",
+  "reglages",
 ];
 
 /**
  * What the generator and the tracking hold: Plateformes, Annonces, Cibles, CV,
- * Candidatures and Journal.
+ * Candidatures, Journal and Réglages.
  */
 export const generatorDumpSchema = z.object({
   plateformes: z.array(tables.plateformes),
@@ -126,6 +134,8 @@ export const generatorDumpSchema = z.object({
   // An export from before the Candidatures has none.
   candidatures: z.array(tables.candidatures).default([]),
   journal: z.array(tables.journal),
+  // An export from before the Réglages: their defaults.
+  reglages: z.array(tables.reglages).default([]),
 });
 
 /** The generator's part of a JSON export, as written in the file. */
@@ -140,7 +150,8 @@ export function dumpGenerator(db: DatabaseSync): GeneratorDump {
       tableNames.map((table) => [
         table,
         db
-          .prepare(`SELECT * FROM ${table} ORDER BY id`)
+          // The rowid: the identifier itself, or the order of the Réglages.
+          .prepare(`SELECT * FROM ${table} ORDER BY rowid`)
           .all()
           .map((row) =>
             Object.fromEntries(

@@ -238,4 +238,13 @@ export const migrations: Migration[] = [
       );
     }
   },
+  // 10. The Réglages of the Backoffice (ticket 09): one row per setting, its value as
+  // JSON, checked by Zod in the code; a setting never saved takes its default.
+  `
+  CREATE TABLE IF NOT EXISTS reglages (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  `,
 ];
