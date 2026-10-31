@@ -20,6 +20,7 @@ import { openCandidatureStore } from "@/corpus/candidature-store";
 import { readCvFile, writeCvFile } from "@/corpus/cv-files";
 import { openCvStore } from "@/corpus/cv-store";
 import { dumpGenerator } from "@/corpus/generator-backup";
+import { openSettingsStore } from "@/corpus/settings-store";
 import { type CorpusStore, openCorpusStore } from "@/corpus/store";
 import { generateCv } from "@/generator/generate";
 import { demoProvider } from "@/generator/provider";
@@ -288,6 +289,7 @@ describe("the CV generator in the backups", () => {
       status: "envoyee",
       sentAt: "2026-10-25",
     });
+    openSettingsStore(store.connection()).save({ relanceThreshold: 10 });
     generator.duplicate(sent);
     const spare = await generateCv(
       corpus,
@@ -386,6 +388,26 @@ describe("the CV generator in the backups", () => {
     const [annonce] = dumpGenerator(store.connection()).annonces;
     expect(annonce?.status).toBe("a-traiter");
     expect(annonce?.status_at).toBe(annonce?.created_at);
+  });
+
+  it("brings back the Réglages; an export from before them, with their defaults", async () => {
+    const { store } = await withCvs();
+    const exported = exportOf(store);
+    const file = join(root, "corpus-reglages.json");
+    writeFileSync(file, JSON.stringify(exported));
+    openSettingsStore(store.connection()).save({ relanceThreshold: 3 });
+
+    await restoreCorpus(store, file, { uploads, cvs, work: root });
+    expect(openSettingsStore(store.connection()).read()).toEqual({
+      relanceThreshold: 10,
+    });
+
+    const { reglages: _, ...older } = exported.generator;
+    writeFileSync(file, JSON.stringify({ ...exported, generator: older }));
+    await restoreCorpus(store, file, { uploads, cvs, work: root });
+    expect(openSettingsStore(store.connection()).read()).toEqual({
+      relanceThreshold: 7,
+    });
   });
 
   it("brings back an export from before the generator without any CV", async () => {

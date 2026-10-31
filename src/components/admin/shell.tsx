@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
   Search,
   Send,
+  Settings,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -32,6 +33,7 @@ import {
   cvPath,
   kanbanPath,
   type Section,
+  settingsPath,
 } from "@/admin/sections";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { openPalette, useOpenShortcut } from "./command-palette";
@@ -310,6 +312,13 @@ export function AdminSidebar({
         />
       </nav>
       <div className="flex flex-col gap-0.5 border-t border-line-soft pt-2">
+        <SidebarLink
+          href={settingsPath}
+          label="Réglages"
+          icon={Settings}
+          collapsed={collapsed}
+          current={isWithin(pathname, settingsPath)}
+        />
         {/* A plain link: the route answers with a file, not a page. */}
         <a
           href="/admin/export"

@@ -10,8 +10,11 @@ import {
   candidatureStatuses,
   candidatureStatusLabels,
   candidatureStore,
+  daysWithoutNews,
+  isToRelance,
   undoDelay,
 } from "@/corpus/candidature-store";
+import { settingsStore } from "@/corpus/settings-store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -25,6 +28,15 @@ const day = new Intl.DateTimeFormat("fr-FR", {
 
 /** A declared date, `YYYY-MM-DD`, as a day in Paris. */
 const dayOf = (date: string) => day.format(new Date(`${date}T12:00:00`));
+
+/** The badge of a Candidature to follow up (ticket 09). */
+const toRelanceBadge = "à relancer";
+
+/** How long a Candidature has waited for news, on its card. */
+const silence = (days: number) =>
+  days === 0
+    ? "sans nouvelle depuis aujourd'hui"
+    : `${days}\u00a0jour${days > 1 ? "s" : ""} sans nouvelle`;
 
 /** Every status, offered by the menu of each card. */
 const statusOptions = candidatureStatuses.map((status) => ({
@@ -42,11 +54,13 @@ export default async function CandidaturesLayout({
   children,
 }: LayoutProps<"/admin/candidatures">) {
   await requireSession();
+  const { relanceThreshold } = settingsStore().read();
   const items = candidatureStore()
     .tracked()
     .map((candidature) => {
       const label = candidatureLabel(candidature);
       const relances = candidature.relances.length;
+      const waiting = daysWithoutNews(candidature);
       return {
         id: String(candidature.id),
         title: label,
@@ -59,13 +73,19 @@ export default async function CandidaturesLayout({
           relances > 0
             ? `${relances}\u00a0relance${relances > 1 ? "s" : ""}`
             : "",
+          waiting === undefined ? "" : silence(waiting),
         ]
           .filter(Boolean)
           .join(" · "),
         badges: [
           candidatureStatusLabels[candidature.status],
           typeBadges[candidature.type],
+          // Ticket 09: a filter of its own, also in the address.
+          ...(isToRelance(candidature, relanceThreshold)
+            ? [toRelanceBadge]
+            : []),
         ],
+        highlighted: [toRelanceBadge],
         action: (
           <ListStatusMenu
             action={changeStatusAction.bind(null, candidature.id)}

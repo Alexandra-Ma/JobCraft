@@ -1,7 +1,8 @@
 import { Download } from "lucide-react";
+import Link from "next/link";
 import { logout } from "@/admin/actions";
 import { corpusState } from "@/admin/corpus-state";
-import { corpusSections } from "@/admin/sections";
+import { corpusSections, settingsPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { AnnoncesToDealWith } from "@/components/admin/annonces-to-deal-with";
 import { Card } from "@/components/admin/card";
@@ -9,8 +10,11 @@ import { CorpusState } from "@/components/admin/corpus-state";
 import { pagePadding } from "@/components/admin/frame";
 import { LatestCvs } from "@/components/admin/latest-cvs";
 import { SectionList } from "@/components/admin/section-list";
+import { ToRelance } from "@/components/admin/to-relance";
 import { annonceStore } from "@/corpus/annonce-store";
+import { candidatureStore, toRelance } from "@/corpus/candidature-store";
 import { cvStore } from "@/corpus/cv-store";
+import { settingsStore } from "@/corpus/settings-store";
 import { corpusStore } from "@/corpus/store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -33,6 +37,7 @@ export default async function AdminHome() {
   const corpus = corpusStore().readComplete();
   const sections = corpusSections(corpus);
   const firstName = corpus.profile.name.split(" ")[0] ?? corpus.profile.name;
+  const { relanceThreshold } = settingsStore().read();
 
   return (
     <main className={`max-w-6xl space-y-6 ${pagePadding}`}>
@@ -41,15 +46,23 @@ export default async function AdminHome() {
           <p className="text-sm text-muted">{today()}</p>
           <h1 className="text-2xl font-bold">Bonjour {firstName}</h1>
         </div>
-        {/* On large screens, the sidebar holds this button. */}
-        <form action={logout} className="md:hidden">
-          <button
-            type="submit"
-            className="min-h-11 rounded-full bg-surface px-5 text-sm font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
+        {/* On large screens, the sidebar holds these. */}
+        <div className="flex flex-wrap gap-2 md:hidden">
+          <Link
+            href={settingsPath}
+            className="inline-flex min-h-11 items-center rounded-full bg-surface px-5 text-sm font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
           >
-            Se déconnecter
-          </button>
-        </form>
+            Réglages
+          </Link>
+          <form action={logout}>
+            <button
+              type="submit"
+              className="min-h-11 rounded-full bg-surface px-5 text-sm font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
+            >
+              Se déconnecter
+            </button>
+          </form>
+        </div>
       </header>
       {/* As in the design: cards side by side as long as each keeps 19rem. */}
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
@@ -61,6 +74,13 @@ export default async function AdminHome() {
               .list()
               .filter((row) => row.status === "a-traiter").length
           }
+        />
+        <ToRelance
+          candidatures={toRelance(
+            candidatureStore().tracked(),
+            relanceThreshold,
+          )}
+          threshold={relanceThreshold}
         />
         <Card id="le-corpus" title="Le Corpus">
           <SectionList sections={sections} labelledBy="le-corpus" flush />
