@@ -53,10 +53,12 @@ test("from an Annonce to a Candidature sent with its CV, frozen on the way, then
   await expect(main).toContainText("envoyée");
   await expect(main).toContainText("29 octobre 2026");
   const sent = page.getByRole("region", { name: "CV transmis" });
-  await expect(sent).toContainText("(figé)");
-  await expect(
-    sent.getByRole("link", { name: "Télécharger le PDF tel qu'envoyé" }),
-  ).toBeVisible();
+  await expect(sent.getByRole("link", { name: /figé/ })).toBeVisible();
+  for (const format of ["PDF", "DOCX"]) {
+    await expect(
+      sent.getByRole("link", { name: `Télécharger le ${format}` }),
+    ).toBeVisible();
+  }
   const journal = page.getByRole("region", { name: "Journal" });
   await expect(journal).toContainText("Candidature créée");
   await expect(journal).toContainText("Statut : envoyée");

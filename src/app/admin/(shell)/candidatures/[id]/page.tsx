@@ -1,3 +1,4 @@
+import { ChevronRight, Download, FileText } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -13,6 +14,7 @@ import {
   candidatureStore,
   candidatureTypeLabels,
 } from "@/corpus/candidature-store";
+import { cvFormats } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -100,26 +102,61 @@ export default async function Candidature({
         </dd>
       </dl>
 
-      <section aria-labelledby="cv-transmis" className="space-y-2">
+      <section aria-labelledby="cv-transmis" className="space-y-3">
         <h2 id="cv-transmis" className="text-lg font-semibold">
           CV transmis
         </h2>
         {cv ? (
-          <ul className="m-0 list-none space-y-1 p-0">
-            <li>
-              <Link href={`${cvPath}/${cv.id}`}>{cv.name}</Link>{" "}
-              <span className="text-muted">
-                ({cv.status === "frozen" ? "figé" : "brouillon"})
+          <>
+            <Link
+              href={`${cvPath}/${cv.id}`}
+              className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 py-3 text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
+            >
+              <FileText
+                aria-hidden="true"
+                size={20}
+                strokeWidth={1.8}
+                className="shrink-0 text-muted"
+              />
+              <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
+                {cv.name}
               </span>
-            </li>
-            {cv.files ? (
-              <li>
-                <a href={`/admin/cv-fichiers/${cv.id}/pdf`} download>
-                  Télécharger le PDF tel qu'envoyé
-                </a>
-              </li>
+              <span className="shrink-0 rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted">
+                {cv.origin === "imported"
+                  ? "importé"
+                  : cv.status === "frozen"
+                    ? "figé"
+                    : "brouillon"}
+              </span>
+              <ChevronRight
+                aria-hidden="true"
+                size={18}
+                className="shrink-0 text-muted"
+              />
+            </Link>
+            {cv.generation === "done" && (cv.files || cv.content) ? (
+              <div className="flex flex-wrap gap-2">
+                {cvFormats
+                  .filter((format) => !cv.files || cv.files[format])
+                  .map((format) => (
+                    <a
+                      key={format}
+                      href={`/admin/cv-fichiers/${cv.id}/${format}`}
+                      download
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
+                    >
+                      <Download aria-hidden="true" size={16} />
+                      Télécharger le {format.toUpperCase()}
+                    </a>
+                  ))}
+              </div>
             ) : null}
-          </ul>
+            <p className="text-sm text-muted">
+              {cv.files
+                ? "Les fichiers tels qu'envoyés, gardés quand le CV a été figé."
+                : "Un brouillon : figez-le au moment de l'envoyer."}
+            </p>
+          </>
         ) : (
           <p className="text-muted">Aucun CV.</p>
         )}
