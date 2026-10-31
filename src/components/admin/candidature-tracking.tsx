@@ -27,29 +27,34 @@ const secondary =
  * Tells how a change of status or a Relance ended: done, with « Annuler » for as long
  * as the server allows it (ADR 0006: the only deletion in the Journal); refused, why.
  */
+export function tellChange(state: ChangeState, undoMs: number) {
+  if (state.error) showToast("error", state.error);
+  const done = state.done;
+  if (!done) return;
+  showToast("success", done.message, {
+    lasts: undoMs,
+    action: {
+      label: "Annuler",
+      run: async () => {
+        const { ok } = await undoChangeAction(done.eventId);
+        showToast(
+          ok ? "success" : "error",
+          ok
+            ? "Changement annulé."
+            : "Trop tard pour annuler : changez le statut de nouveau.",
+        );
+      },
+    },
+  });
+}
+
+/** `tellChange` once for each new answer of a form. */
 function useChangeToast(state: ChangeState, undoMs: number) {
   const told = useRef(state.count);
   useEffect(() => {
     if (told.current === state.count) return;
     told.current = state.count;
-    if (state.error) showToast("error", state.error);
-    const done = state.done;
-    if (!done) return;
-    showToast("success", done.message, {
-      lasts: undoMs,
-      action: {
-        label: "Annuler",
-        run: async () => {
-          const { ok } = await undoChangeAction(done.eventId);
-          showToast(
-            ok ? "success" : "error",
-            ok
-              ? "Changement annulé."
-              : "Trop tard pour annuler : changez le statut de nouveau.",
-          );
-        },
-      },
-    });
+    tellChange(state, undoMs);
   });
 }
 
@@ -166,6 +171,7 @@ export function ListStatusMenu({
   statuses,
   label,
   undoMs,
+  bare = false,
 }: {
   action: ChangeAction;
   current: string;
@@ -173,13 +179,19 @@ export function ListStatusMenu({
   /** The Candidature, as named in the list. */
   label: string;
   undoMs: number;
+  /** Without the room of a card of the Liste: on a card of the Kanban. */
+  bare?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, { count: 0 });
   useChangeToast(state, undoMs);
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   return (
-    <form ref={form} action={formAction} className="px-2.5 pb-2">
+    <form
+      ref={form}
+      action={formAction}
+      className={bare ? undefined : "px-2.5 pb-2"}
+    >
       <label htmlFor={id} className="sr-only">
         Statut de « {label} »
       </label>

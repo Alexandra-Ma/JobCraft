@@ -128,13 +128,12 @@ test("an Annonce set aside gets its Candidature: told first, then « retenue »"
   await expect(page.getByRole("main")).toContainText("Retenue");
 });
 
-test("on a 320 px phone, the Candidatures tab leads to the Liste, which fits the screen", async ({
+test("on a 320 px phone, the Liste stays under the Candidatures tab, and fits the screen", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await logIn(page);
-  await nav(page).getByRole("link", { name: "Candidatures" }).click();
-  await expect(page).toHaveURL(/\/admin\/candidatures$/);
+  await page.goto("/admin/candidatures");
   await expect(
     nav(page).getByRole("link", { name: "Candidatures" }),
   ).toHaveAttribute("aria-current", "page");

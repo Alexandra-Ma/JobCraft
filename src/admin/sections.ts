@@ -75,6 +75,8 @@ export const annoncesToDealWithPath = `${annoncesPath}?${listTagParam}=${encodeU
 /** Where the Candidatures are listed; one is at `<list>/<id>`. */
 export const candidaturesPath = "/admin/candidatures";
 export const newCandidaturePath = "/admin/candidatures/nouvelle";
+/** The Kanban of the Candidatures (ticket 08): where they are reached first. */
+export const kanbanPath = "/admin/candidatures/kanban";
 
 /** The CV entry of the navigation, on its own. */
 export function cvSection(cvCount?: number): Section {
@@ -86,9 +88,9 @@ export function cvSection(cvCount?: number): Section {
 }
 
 /**
- * The Candidatures group of the navigation: the Liste of the Candidatures, and the
- * Annonces with the number still alive (those their list shows first). The Kanban
- * will join it.
+ * The Candidatures group of the navigation: their Liste and their Kanban (where the
+ * tab bar and the palette lead), and the Annonces with the number still alive (those
+ * their list shows first).
  */
 export function candidatureSections(
   annonceCount?: number,
@@ -98,10 +100,17 @@ export function candidatureSections(
     {
       href: candidaturesPath,
       label: "Liste",
-      fullLabel: "Candidatures",
+      fullLabel: "Liste des Candidatures",
       // Not mistaken for the Liste of the Compétences.
       spokenContext: "des Candidatures",
       ...(candidatureCount === undefined ? {} : { count: candidatureCount }),
+    },
+    {
+      href: kanbanPath,
+      label: "Kanban",
+      // The palette's way to the Candidatures: their default view.
+      fullLabel: "Candidatures",
+      spokenContext: "des Candidatures",
     },
     {
       href: annoncesPath,

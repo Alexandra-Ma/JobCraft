@@ -1,3 +1,4 @@
+import { typeBadges } from "@/admin/candidature-badges";
 import { changeStatusAction } from "@/admin/candidature-tracking-actions";
 import { candidaturesPath, newCandidaturePath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
@@ -5,7 +6,6 @@ import { ListStatusMenu } from "@/components/admin/candidature-tracking";
 import { CollectionList } from "@/components/admin/collection-list";
 import { MasterDetail } from "@/components/admin/master-detail";
 import {
-  type CandidatureType,
   candidatureLabel,
   candidatureStatuses,
   candidatureStatusLabels,
@@ -25,13 +25,6 @@ const day = new Intl.DateTimeFormat("fr-FR", {
 
 /** A declared date, `YYYY-MM-DD`, as a day in Paris. */
 const dayOf = (date: string) => day.format(new Date(`${date}T12:00:00`));
-
-/** The type of a Candidature on its card, short: also a filter of the list. */
-const typeBadges: Record<CandidatureType, string> = {
-  annonce: "Annonce",
-  spontanee: "spontanée",
-  transmission: "Transmission",
-};
 
 /** Every status, offered by the menu of each card. */
 const statusOptions = candidatureStatuses.map((status) => ({
