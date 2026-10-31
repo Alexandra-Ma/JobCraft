@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { updateAnnonceAction } from "@/admin/annonce-actions";
+import {
+  deleteAnnonceAction,
+  setAnnonceStatusAction,
+  updateAnnonceAction,
+} from "@/admin/annonce-actions";
 import { annoncesPath, cvPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import { annonceUsagesOf } from "@/admin/usages";
 import { AnnonceEditForm } from "@/components/admin/annonce-edit-form";
+import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { DeleteForm } from "@/components/admin/delete-form";
 import { annonceStatusLabels, annonceStore } from "@/corpus/annonce-store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -50,6 +57,10 @@ export default async function Annonce({
         Ajoutée le {longDay.format(new Date(row.createdAt))} ·{" "}
         {readFrom[annonce.extraction]}
       </p>
+      <AnnonceStatusButtons
+        status={row.status}
+        action={setAnnonceStatusAction.bind(null, row.id)}
+      />
 
       {otherPlateforme.length > 0 ? (
         <aside
@@ -131,6 +142,13 @@ export default async function Annonce({
           {annonce.text}
         </div>
       </section>
+
+      <DeleteForm
+        action={deleteAnnonceAction.bind(null, row.id)}
+        name="cette Annonce"
+        usages={annonceUsagesOf(row)}
+        consequence="C'est définitif : l'Annonce et son texte disparaissent du Backoffice. Pour une offre que vous ne retenez pas, préférez « Non retenue » : elle reste archivée."
+      />
     </div>
   );
 }

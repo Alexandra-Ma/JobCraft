@@ -95,7 +95,8 @@ test("a link already saved opens its Annonce; the same offer elsewhere is told o
   await expect(
     page.getByRole("status").filter({ hasText: "déjà enregistrée" }),
   ).toBeVisible();
-  expect(page.url()).toBe(first);
+  // Once told, the toast's parameter leaves the address.
+  await expect(page).toHaveURL(first);
 
   // The same job on another Plateforme: a separate Annonce, its sister told.
   form = await analyze(page, `Dev Go ${suffix}\nEntreprise : Alan`);

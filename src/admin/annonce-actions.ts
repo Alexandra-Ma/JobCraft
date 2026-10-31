@@ -1,11 +1,19 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
-import { annonceStore } from "@/corpus/annonce-store";
+import {
+  type AnnonceStatus,
+  annonceStatuses,
+  annonceStore,
+} from "@/corpus/annonce-store";
 import { annonceSchema } from "@/generator/cv";
+import type { DeleteState } from "./collection-actions";
 import { type FormState, fieldErrors, formToObject } from "./form";
+import { annoncesPath } from "./sections";
 import { requireSession } from "./session";
+import { annonceUsagesOf, doneParams } from "./usages";
 
 /**
  * What can be corrected of a saved Annonce; an empty optional field is a field left
@@ -77,4 +85,71 @@ export async function updateAnnonceAction(
     },
     saved: true,
   };
+}
+
+/** The outcome of a change of status, told by a toast; `count` tells each one apart. */
+export type AnnonceStatusState = {
+  count: number;
+  done?: string;
+  error?: string;
+};
+
+const moved: Partial<Record<AnnonceStatus, string>> = {
+  "a-traiter": "Annonce reprise\u00a0: à traiter.",
+  ecartee: "Annonce écartée\u00a0: reprenez-la quand vous voudrez.",
+  "non-retenue": "Annonce déclarée non retenue.",
+  expiree: "Annonce déclarée expirée.",
+};
+
+/**
+ * Moves an Annonce to the status of the button pressed, if allowed from where it
+ * stands (ADR 0009): « retenue » comes with a Candidature only, a dead status is final.
+ */
+export async function setAnnonceStatusAction(
+  annonceId: number,
+  previous: AnnonceStatusState,
+  formData: FormData,
+): Promise<AnnonceStatusState> {
+  await requireSession();
+  const count = previous.count + 1;
+  const status = z.enum(annonceStatuses).safeParse(formData.get("status"));
+  const done = status.success ? moved[status.data] : undefined;
+  if (
+    !status.success ||
+    !done ||
+    !annonceStore().setStatus(annonceId, status.data)
+  ) {
+    return {
+      count,
+      error:
+        "Ce changement de statut n'est pas possible\u00a0: l'Annonce a peut-être changé entre-temps. Rechargez la page.",
+    };
+  }
+  refresh();
+  return { count, done };
+}
+
+/**
+ * Deletes an Annonce no CV refers to (an Annonce typed by mistake or twice), then back
+ * to the list, which tells it.
+ */
+export async function deleteAnnonceAction(
+  annonceId: number,
+): Promise<DeleteState> {
+  await requireSession();
+  const store = annonceStore();
+  const row = store.get(annonceId);
+  if (!row) redirect(annoncesPath);
+  // The page already showed what uses it; checked again, it may have changed since.
+  const usages = annonceUsagesOf(row);
+  if (usages.length > 0) return { usages };
+  if (!store.remove(annonceId)) {
+    return {
+      error: `La suppression de «\u00a0${row.annonce.title}\u00a0» a échoué\u00a0: rien n'a changé.`,
+    };
+  }
+  refresh();
+  redirect(
+    `${annoncesPath}?${doneParams.deleted}=${encodeURIComponent(row.annonce.title)}`,
+  );
 }

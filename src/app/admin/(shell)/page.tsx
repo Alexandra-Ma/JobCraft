@@ -3,11 +3,13 @@ import { logout } from "@/admin/actions";
 import { corpusState } from "@/admin/corpus-state";
 import { corpusSections } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import { AnnoncesToDealWith } from "@/components/admin/annonces-to-deal-with";
 import { Card } from "@/components/admin/card";
 import { CorpusState } from "@/components/admin/corpus-state";
 import { pagePadding } from "@/components/admin/frame";
 import { LatestCvs } from "@/components/admin/latest-cvs";
 import { SectionList } from "@/components/admin/section-list";
+import { annonceStore } from "@/corpus/annonce-store";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 
@@ -53,6 +55,13 @@ export default async function AdminHome() {
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
         <CorpusState {...corpusState(corpus)} />
         <LatestCvs cvs={cvStore().list().slice(0, 3)} />
+        <AnnoncesToDealWith
+          count={
+            annonceStore()
+              .list()
+              .filter((row) => row.status === "a-traiter").length
+          }
+        />
         <Card id="le-corpus" title="Le Corpus">
           <SectionList sections={sections} labelledBy="le-corpus" flush />
         </Card>

@@ -168,3 +168,73 @@ describe("la migration du statut", () => {
     }
   });
 });
+
+describe("trier une Annonce (ADR 0009)", () => {
+  it("l'écarte, la reprend, puis la déclare expirée, en datant chaque changement", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+    const db = opened.at(-1)?.connection();
+    db?.prepare(
+      "UPDATE annonces SET status_at = '2026-01-01' WHERE id = ?",
+    ).run(id);
+
+    expect(annonces.setStatus(id, "ecartee")).toBe(true);
+    expect(annonces.get(id)?.status).toBe("ecartee");
+    expect(annonces.get(id)?.statusAt).not.toBe("2026-01-01");
+    expect(annonces.setStatus(id, "a-traiter")).toBe(true);
+    expect(annonces.setStatus(id, "expiree")).toBe(true);
+    expect(annonces.get(id)?.status).toBe("expiree");
+  });
+
+  it("déclare non retenue une Annonce écartée", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+    annonces.setStatus(id, "ecartee");
+
+    expect(annonces.setStatus(id, "non-retenue")).toBe(true);
+  });
+
+  it("ne sort jamais d'un statut mort", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+    annonces.setStatus(id, "non-retenue");
+
+    for (const status of ["a-traiter", "ecartee", "expiree"] as const) {
+      expect(annonces.setStatus(id, status), status).toBe(false);
+    }
+    expect(annonces.get(id)?.status).toBe("non-retenue");
+  });
+
+  it("ne la retient jamais à la main : la Candidature s'en charge", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+
+    expect(annonces.setStatus(id, "retenue")).toBe(false);
+    expect(annonces.setStatus(id, "a-traiter")).toBe(false);
+    expect(annonces.setStatus(9999, "ecartee")).toBe(false);
+    expect(annonces.get(id)?.status).toBe("a-traiter");
+  });
+});
+
+describe("supprimer une Annonce", () => {
+  it("la supprime quand rien n'y renvoie", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+
+    expect(annonces.remove(id)).toBe(true);
+    expect(annonces.get(id)).toBeUndefined();
+  });
+
+  it("refuse tant qu'un CV y renvoie", () => {
+    const { annonces, cvs } = fresh();
+    cvs.start(
+      { kind: "annonce", annonce: annonce() },
+      "Acme · Développeuse React",
+    );
+    const [row] = annonces.list();
+    if (!row) throw new Error("No Annonce saved.");
+
+    expect(annonces.remove(row.id)).toBe(false);
+    expect(annonces.get(row.id)?.cvs).toHaveLength(1);
+  });
+});
