@@ -203,6 +203,7 @@ export default async function Annonce({
                 .map(toChoice),
             }}
             today={parisToday()}
+            setAside={row.status === "ecartee"}
           />
         )}
       </section>

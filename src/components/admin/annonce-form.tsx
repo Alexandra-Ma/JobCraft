@@ -167,6 +167,41 @@ export function AnnonceForm({
           />
         </>
       )}
+      {state.known ? (
+        <div
+          role="alert"
+          className="space-y-3 rounded-xl bg-accent-soft p-4 text-ink"
+        >
+          <p className="m-0">
+            Cette offre est déjà enregistrée, avec le même lien&nbsp;:{" "}
+            <Link href={`/admin/annonces/${state.known.id}`}>
+              {state.known.label}
+            </Link>
+            . Le CV sera écrit pour elle&nbsp;: gardez-la telle qu'elle est, ou
+            reportez-y vos corrections (son texte, archivé, ne change pas).
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              name="intent"
+              value="generate-known"
+              disabled={pending}
+              className={secondary}
+            >
+              Générer avec l'Annonce enregistrée
+            </button>
+            <button
+              type="submit"
+              name="intent"
+              value="generate-known-corrected"
+              disabled={pending}
+              className={secondary}
+            >
+              Corriger l'Annonce enregistrée et générer
+            </button>
+          </div>
+        </div>
+      ) : null}
       {state.similar ? (
         <div
           role="alert"

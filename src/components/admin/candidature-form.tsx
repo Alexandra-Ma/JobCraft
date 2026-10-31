@@ -22,6 +22,7 @@ export function CandidatureForm({
   action,
   cvs,
   today,
+  setAside = false,
 }: {
   action: (
     previous: CandidatureFormState,
@@ -30,6 +31,8 @@ export function CandidatureForm({
   /** Those written for the Annonce first, then the other frozen or imported ones. */
   cvs: { ofAnnonce: CvChoice[]; others: CvChoice[] };
   today: string;
+  /** An Annonce set aside: its Candidature takes it back, « retenue ». */
+  setAside?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, { count: 0 });
   const [cvId, setCvId] = useState(String(cvs.ofAnnonce[0]?.id ?? ""));
@@ -110,6 +113,12 @@ export function CandidatureForm({
             ? "Le brouillon reste modifiable : vous le figerez en l'envoyant."
             : "L'Annonce passera à « retenue »."}
       </p>
+      {setAside ? (
+        <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm">
+          Cette Annonce est écartée : créer sa Candidature la reprendra et la
+          fera passer à « retenue ».
+        </p>
+      ) : null}
       <button type="submit" disabled={pending} className={primary}>
         {pending
           ? "Enregistrement…"
