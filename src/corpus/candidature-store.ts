@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
+import type { StatsEvent } from "./candidature-stats.ts";
 import { corpusStore } from "./store.ts";
 
 /** What a Candidature is: an answer to an Annonce, spontaneous, or a Transmission. */
@@ -776,6 +777,39 @@ export function openCandidatureStore(db: DatabaseSync) {
         }
         return true;
       });
+    },
+
+    /** The dated events of every Candidature, for the statistics (ticket 10). */
+    statsEvents(): StatsEvent[] {
+      return z
+        .array(
+          z.object({
+            candidature_id: z.number(),
+            candidature_type: z.enum(candidatureTypes),
+            type: z.string(),
+            data: z.string(),
+            declared_at: z.string(),
+          }),
+        )
+        .parse(
+          db
+            .prepare(
+              "SELECT journal.candidature_id, candidatures.type AS candidature_type, journal.type, journal.data, journal.declared_at FROM journal JOIN candidatures ON candidatures.id = journal.candidature_id ORDER BY journal.id",
+            )
+            .all(),
+        )
+        .map((event) => {
+          const to = z
+            .object({ to: z.string() })
+            .safeParse(JSON.parse(event.data));
+          return {
+            candidatureId: event.candidature_id,
+            candidatureType: event.candidature_type,
+            type: event.type,
+            ...(to.success ? { to: to.data.to } : {}),
+            declaredAt: event.declared_at.slice(0, 10),
+          };
+        });
     },
   };
 }

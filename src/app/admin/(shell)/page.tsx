@@ -11,8 +11,14 @@ import { pagePadding } from "@/components/admin/frame";
 import { LatestCvs } from "@/components/admin/latest-cvs";
 import { SectionList } from "@/components/admin/section-list";
 import { ToRelance } from "@/components/admin/to-relance";
+import { WeekStats } from "@/components/admin/week-stats";
 import { annonceStore } from "@/corpus/annonce-store";
-import { candidatureStore, toRelance } from "@/corpus/candidature-store";
+import { statsFor } from "@/corpus/candidature-stats";
+import {
+  candidatureStore,
+  parisToday,
+  toRelance,
+} from "@/corpus/candidature-store";
 import { cvStore } from "@/corpus/cv-store";
 import { settingsStore } from "@/corpus/settings-store";
 import { corpusStore } from "@/corpus/store";
@@ -74,6 +80,13 @@ export default async function AdminHome() {
               .list()
               .filter((row) => row.status === "a-traiter").length
           }
+        />
+        <WeekStats
+          stats={statsFor(
+            candidatureStore().statsEvents(),
+            "semaine",
+            parisToday(),
+          )}
         />
         <ToRelance
           candidatures={toRelance(
