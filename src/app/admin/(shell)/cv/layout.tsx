@@ -33,18 +33,23 @@ export default async function CvLayout({ children }: LayoutProps<"/admin/cv">) {
         ? `${cv.source.kind === "annonce" ? "Annonce" : "Cible"} · ${aimOf(cv.source).title}`
         : cv.copiedFrom
           ? `Copie de ${cv.copiedFrom.name}`
-          : "",
-      badges: [
-        cv.status === "frozen" ? "figé" : "brouillon",
-        ...generationBadges[cv.generation],
-      ],
+          : cv.origin === "imported"
+            ? "PDF déposé"
+            : "",
+      badges:
+        cv.origin === "imported"
+          ? ["importé"]
+          : [
+              cv.status === "frozen" ? "figé" : "brouillon",
+              ...generationBadges[cv.generation],
+            ],
     }));
 
   return (
     <MasterDetail
       list={
         <CollectionList
-          title="CV générés"
+          title="CV"
           basePath="/admin/cv"
           newPath="/admin/cv/nouveau"
           addLabel="Ajouter un CV"

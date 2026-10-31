@@ -124,8 +124,13 @@ function toCv(raw: unknown): CvRow {
     ...(content ? { content } : {}),
     ...(report ? { report } : {}),
     ...(row.model ? { model: row.model } : {}),
-    ...(row.pdf_file && row.docx_file
-      ? { files: { pdf: row.pdf_file, docx: row.docx_file } }
+    ...(row.pdf_file
+      ? {
+          files: {
+            pdf: row.pdf_file,
+            ...(row.docx_file ? { docx: row.docx_file } : {}),
+          },
+        }
       : {}),
     ...(row.frozen_at ? { frozenAt: row.frozen_at } : {}),
     ...(row.copied_from !== null && row.copied_from_name !== null
@@ -144,7 +149,8 @@ export type JournalEvent = {
     | "generation-failed"
     | "generation-cancelled"
     | "frozen"
-    | "duplicated";
+    | "duplicated"
+    | "imported";
   data?: Record<string, unknown>;
 };
 
@@ -342,7 +348,7 @@ export function openCvStore(db: DatabaseSync) {
      * Freezes a draft once written, with the files rendered for it (ticket 08): its
      * content no longer changes. Refused (`false`) for any other CV.
      */
-    freeze(cvId: number, files: CvFiles): boolean {
+    freeze(cvId: number, files: Required<CvFiles>): boolean {
       const at = now();
       const changed = db
         .prepare(
@@ -351,6 +357,25 @@ export function openCvStore(db: DatabaseSync) {
         .run(files.pdf, files.docx, at, at, cvId).changes;
       if (changed) record(cvId, { type: "frozen" });
       return Number(changed) > 0;
+    },
+
+    /**
+     * A CV importé (ticket 09): a PDF made elsewhere, frozen by nature, without content
+     * or report. Its file, `<id>.pdf`, is the caller's to write; `remove` undoes it.
+     */
+    importPdf(name: string): { id: number; file: string } {
+      const at = now();
+      const id = Number(
+        db
+          .prepare(
+            "INSERT INTO cvs (name, origin, status, generation, frozen_at, created_at, updated_at) VALUES (?, 'imported', 'frozen', 'done', ?, ?, ?)",
+          )
+          .run(name, at, at, at).lastInsertRowid,
+      );
+      const file = `${id}.pdf`;
+      db.prepare("UPDATE cvs SET pdf_file = ? WHERE id = ?").run(file, id);
+      record(id, { type: "imported" });
+      return { id, file };
     },
 
     /** Renames a frozen CV: its name is a private label, not what was sent. */

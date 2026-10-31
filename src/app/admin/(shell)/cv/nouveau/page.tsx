@@ -13,15 +13,11 @@ export default async function NouveauCv() {
 
   return (
     <div className="space-y-8">
-      <EntryHeader
-        title="Nouveau CV"
-        listPath="/admin/cv"
-        listTitle="CV générés"
-      />
+      <EntryHeader title="Nouveau CV" listPath="/admin/cv" listTitle="CV" />
       <p className="text-muted">
         Collez une Annonce, ou décrivez le poste visé : le CV est rédigé à
         partir de votre Corpus, sans rien y ajouter. Ce qu'il ne couvre pas
-        apparaît en Écart dans le rapport.
+        apparaît en Écart dans le rapport. Un CV fait ailleurs se dépose en PDF.
       </p>
       <NewCvForm
         plateformes={cvStore()

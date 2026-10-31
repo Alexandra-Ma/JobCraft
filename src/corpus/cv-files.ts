@@ -12,8 +12,27 @@ export const cvFormats = ["pdf", "docx"] as const;
 
 export type CvFormat = (typeof cvFormats)[number];
 
-/** A frozen CV's files, by their names in the folder of the CV. */
-export type CvFiles = Record<CvFormat, string>;
+/**
+ * A frozen CV's files, by their names in the folder of the CV: a CV généré has both,
+ * a CV importé its PDF only (ticket 09).
+ */
+export type CvFiles = { pdf: string; docx?: string };
+
+/** The largest PDF a CV importé can be. */
+export const maxImportBytes = 5 * 1024 * 1024;
+
+/** Why a file cannot be a CV importé, if it cannot: a PDF of 5 Mo at most. */
+export function importRefusal(bytes: Uint8Array): string | undefined {
+  if (bytes.byteLength === 0) return "Le fichier est vide.";
+  if (bytes.byteLength > maxImportBytes) {
+    return "Fichier trop lourd\u00a0: 5\u00a0Mo au maximum.";
+  }
+  // What the file is, whatever its name or the browser say.
+  if (Buffer.from(bytes.subarray(0, 5)).toString("latin1") !== "%PDF-") {
+    return "Ce fichier n'est pas un PDF.";
+  }
+  return undefined;
+}
 
 /**
  * The folder of the CV files: `CVS_DIR`, otherwise `cvs/` next to the database
@@ -36,16 +55,20 @@ export function writeCvFiles(
   dir: string,
   cvId: number,
   files: Record<CvFormat, Uint8Array>,
-): CvFiles {
-  mkdirSync(dir, { recursive: true });
+): Required<CvFiles> {
   const names = { pdf: `${cvId}.pdf`, docx: `${cvId}.docx` };
   for (const format of cvFormats) {
-    // Written aside, then renamed: never half a file under its name.
-    const path = join(dir, names[format]);
-    writeFileSync(`${path}.tmp`, files[format]);
-    renameSync(`${path}.tmp`, path);
+    writeCvFile(dir, names[format], files[format]);
   }
   return names;
+}
+
+/** Writes one file of a CV, aside then renamed: never half a file under its name. */
+export function writeCvFile(dir: string, name: string, bytes: Uint8Array) {
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, name);
+  writeFileSync(`${path}.tmp`, bytes);
+  renameSync(`${path}.tmp`, path);
 }
 
 export function readCvFile(dir: string, name: string): Buffer {
@@ -54,6 +77,7 @@ export function readCvFile(dir: string, name: string): Buffer {
 
 /** Removes a CV's files, those that are still there. */
 export function removeCvFiles(dir: string, files: CvFiles) {
-  for (const format of cvFormats)
-    rmSync(join(dir, files[format]), { force: true });
+  for (const name of [files.pdf, files.docx]) {
+    if (name) rmSync(join(dir, name), { force: true });
+  }
 }

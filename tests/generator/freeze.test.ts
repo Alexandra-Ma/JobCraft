@@ -131,7 +131,7 @@ describe("Dupliquer un CV figé", () => {
 
     expect(store().get(id)).toBeUndefined();
     expect(existsSync(join(dir, files.pdf))).toBe(false);
-    expect(existsSync(join(dir, files.docx))).toBe(false);
+    expect(existsSync(join(dir, `${id}.docx`))).toBe(false);
     expect(store().get(copyId)?.copiedFrom).toBeUndefined();
     expect(store().get(copyId)?.content).toBeDefined();
   });

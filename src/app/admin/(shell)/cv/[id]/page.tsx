@@ -22,7 +22,7 @@ import {
 import { CvView } from "@/components/admin/cv-view";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { cvPageAttribute, PreviewSlot } from "@/components/admin/preview-slot";
-import { cvStore } from "@/corpus/cv-store";
+import { type CvRow, cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import { toEdit } from "@/generator/cv-edit";
 import { photoUsable } from "@/generator/cv-photo";
@@ -42,6 +42,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
   const { id } = await params;
   const cv = /^\d+$/.test(id) ? cvStore().get(Number(id)) : undefined;
   if (!cv) notFound();
+  if (cv.origin === "imported") return <ImportedCv cv={cv} />;
   const failure =
     cv.generation === "failed" ? cvStore().failure(cv.id) : undefined;
   // A draft once written: Alexandra has the last word (ticket 06).
@@ -135,11 +136,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
   return (
     <div className="space-y-8">
       <div>
-        <EntryHeader
-          title={cv.name}
-          listPath="/admin/cv"
-          listTitle="CV générés"
-        />
+        <EntryHeader title={cv.name} listPath="/admin/cv" listTitle="CV" />
         {cv.copiedFrom ? (
           <p className="mt-1 text-muted">
             Copie de{" "}
@@ -199,6 +196,78 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
           {deletion}
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * A CV importé (ticket 09): its name, its PDF as dropped, shown on the right (after the
+ * file on a phone), and its deletion. No content to review, nothing to duplicate.
+ */
+function ImportedCv({ cv }: { cv: CvRow }) {
+  const pdf = `/admin/cv-fichiers/${cv.id}/pdf`;
+  return (
+    <div className="space-y-8">
+      <EntryHeader title={cv.name} listPath="/admin/cv" listTitle="CV" />
+      <div
+        data-full-width
+        className="grid gap-8 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]"
+      >
+        <div className="contents xl:block xl:min-w-0 xl:space-y-8">
+          <div className="order-1 space-y-8">
+            <CvNameForm
+              action={renameCvAction.bind(null, cv.id)}
+              name={cv.name}
+            />
+            <section aria-labelledby="fichiers" className="space-y-2">
+              <h2 id="fichiers" className="text-lg font-semibold">
+                Fichier
+              </h2>
+              <a
+                href={pdf}
+                download
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
+              >
+                <Download aria-hidden="true" size={16} />
+                Télécharger le PDF
+              </a>
+              <p className="text-sm text-muted">
+                Déposé le {longDay.format(new Date(cv.createdAt))}, gardé tel
+                quel : un CV fait en dehors de l'app, sans contenu à relire ni
+                rapport.
+              </p>
+            </section>
+          </div>
+          <div className="order-3">
+            <DeleteForm
+              action={deleteCvAction.bind(null, cv.id)}
+              name="ce CV"
+              usages={cvUsagesOf(cv.id)}
+              consequence="C'est définitif : le CV, son fichier et son historique disparaissent du Backoffice."
+            />
+          </div>
+        </div>
+        <aside
+          aria-label="Aperçu du CV"
+          className="order-2 min-w-0 space-y-2 xl:sticky xl:top-4 xl:self-start"
+        >
+          <p className="text-sm text-muted">
+            <a
+              href={`${pdf}?apercu`}
+              target="_blank"
+              rel="noopener"
+              className="font-medium text-accent underline"
+            >
+              L'ouvrir dans un onglet
+            </a>
+          </p>
+          <iframe
+            src={`${pdf}?apercu`}
+            title="PDF du CV importé"
+            className="h-[calc(100dvh-12rem)] min-h-96 w-full rounded-xl bg-surface shadow-[0_0_0_1px_var(--line)]"
+          />
+        </aside>
+      </div>
     </div>
   );
 }
