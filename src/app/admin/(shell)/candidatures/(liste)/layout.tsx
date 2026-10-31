@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { typeBadges } from "@/admin/candidature-badges";
 import { changeStatusAction } from "@/admin/candidature-tracking-actions";
 import { candidaturesPath, newCandidaturePath } from "@/admin/sections";
@@ -5,6 +6,8 @@ import { requireSession } from "@/admin/session";
 import { ListStatusMenu } from "@/components/admin/candidature-tracking";
 import { CollectionList } from "@/components/admin/collection-list";
 import { MasterDetail } from "@/components/admin/master-detail";
+import { StatsBand } from "@/components/admin/stats-band";
+import { statsByPeriod } from "@/corpus/candidature-stats";
 import {
   candidatureLabel,
   candidatureStatuses,
@@ -12,6 +15,7 @@ import {
   candidatureStore,
   daysWithoutNews,
   isToRelance,
+  parisToday,
   undoDelay,
 } from "@/corpus/candidature-store";
 import { settingsStore } from "@/corpus/settings-store";
@@ -101,15 +105,27 @@ export default async function CandidaturesLayout({
   return (
     <MasterDetail
       list={
-        <CollectionList
-          title="Candidatures"
-          basePath={candidaturesPath}
-          newPath={newCandidaturePath}
-          addLabel="Ajouter une Candidature"
-          note="Les Candidatures à envoyer d'abord, puis de la dernière envoyée à la plus ancienne. Le statut se change sur chaque carte."
-          groups={[{ items }]}
-          filterable
-        />
+        <div className="space-y-4">
+          {/* It reads the period in the address: rendered on the client only. */}
+          <Suspense fallback={null}>
+            <StatsBand
+              compact
+              stats={statsByPeriod(
+                candidatureStore().statsEvents(),
+                parisToday(),
+              )}
+            />
+          </Suspense>
+          <CollectionList
+            title="Candidatures"
+            basePath={candidaturesPath}
+            newPath={newCandidaturePath}
+            addLabel="Ajouter une Candidature"
+            note="Les Candidatures à envoyer d'abord, puis de la dernière envoyée à la plus ancienne. Le statut se change sur chaque carte."
+            groups={[{ items }]}
+            filterable
+          />
+        </div>
       }
     >
       {children}

@@ -1,11 +1,13 @@
 import { List, Plus } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 import { typeBadges } from "@/admin/candidature-badges";
 import {
   candidaturesPath,
   kanbanPath,
   listTagParam,
   newCandidaturePath,
+  periodParam,
 } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { pagePadding } from "@/components/admin/frame";
@@ -14,12 +16,15 @@ import {
   type KanbanCard,
   type KanbanColumn,
 } from "@/components/admin/kanban-board";
+import { StatsBand } from "@/components/admin/stats-band";
+import { statsByPeriod } from "@/corpus/candidature-stats";
 import {
   type CandidatureStatus,
   candidatureLabel,
   candidatureStatuses,
   candidatureStatusLabels,
   candidatureStore,
+  parisToday,
   type TrackedCandidature,
   undoDelay,
 } from "@/corpus/candidature-store";
@@ -107,8 +112,14 @@ export default async function Kanban({
       cards: candidatures.filter((row) => row.status === status).map(cardOf),
     })),
   }));
-  const withType = (href: string, badge?: string) =>
-    badge ? `${href}?${listTagParam}=${encodeURIComponent(badge)}` : href;
+  // The type filter and the period of the statistics go along to the Liste.
+  const period = (await searchParams)[periodParam];
+  const withType = (href: string, badge?: string) => {
+    const query = new URLSearchParams();
+    if (badge) query.set(listTagParam, badge);
+    if (typeof period === "string") query.set(periodParam, period);
+    return query.size > 0 ? `${href}?${query}` : href;
+  };
 
   return (
     <main className={`space-y-6 ${pagePadding}`}>
@@ -135,6 +146,12 @@ export default async function Kanban({
           </Link>
         </div>
       </div>
+      {/* It reads the period in the address: rendered on the client only. */}
+      <Suspense fallback={null}>
+        <StatsBand
+          stats={statsByPeriod(candidatureStore().statsEvents(), parisToday())}
+        />
+      </Suspense>
       <nav aria-label="Filtrer par type" className="flex flex-wrap gap-1.5">
         <Link
           href={kanbanPath}

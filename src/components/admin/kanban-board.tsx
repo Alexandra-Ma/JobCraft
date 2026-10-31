@@ -128,7 +128,13 @@ export function KanbanBoard({
           ))}
         </select>
       </div>
-      <div className="md:flex md:gap-3 md:overflow-x-auto md:pb-2">
+      {/* Scrolled sideways on large screens: reachable with the keyboard, even with no card. */}
+      <section
+        aria-label="Tableau des Candidatures"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take the focus (WCAG 2.1.1).
+        tabIndex={0}
+        className="rounded-lg md:flex md:gap-3 md:overflow-x-auto md:pb-2 focus-visible:outline-2 focus-visible:outline-accent"
+      >
         {columns.map((column) => {
           const headingId = `colonne-${column.key}`;
           return (
@@ -232,7 +238,7 @@ export function KanbanBoard({
             </section>
           );
         })}
-      </div>
+      </section>
     </div>
   );
 }
