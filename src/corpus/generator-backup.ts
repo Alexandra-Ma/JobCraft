@@ -7,6 +7,7 @@ import {
   reportSchema,
 } from "../generator/cv.ts";
 import { annonceStatuses } from "./annonce-store.ts";
+import { candidatureStatuses, candidatureTypes } from "./candidature-store.ts";
 
 /**
  * The tables of the CV generator, in the order they are loaded back (a row only refers
@@ -67,9 +68,25 @@ const tables = {
     created_at: z.string(),
     updated_at: z.string(),
   }),
+  candidatures: z.object({
+    id: z.number(),
+    type: z.enum(candidatureTypes),
+    annonce_id: z.number().nullable(),
+    recipient: z.string().nullable(),
+    title: z.string().nullable(),
+    status: z.enum(candidatureStatuses),
+    status_at: z.string(),
+    sent_at: z.string().nullable(),
+    cv_id: z.number().nullable(),
+    notes: z.string(),
+    created_at: z.string(),
+    updated_at: z.string(),
+  }),
   journal: z.object({
     id: z.number(),
     cv_id: z.number().nullable(),
+    // An export from before the Candidatures: every event was a CV's.
+    candidature_id: z.number().nullable().default(null),
     type: z.string(),
     data: z.record(z.string(), z.unknown()),
     declared_at: z.string(),
@@ -84,6 +101,7 @@ const jsonColumns: Record<Table, string[]> = {
   annonces: ["keywords"],
   cibles: ["data"],
   cvs: ["content", "report"],
+  candidatures: [],
   journal: ["data"],
 };
 
@@ -92,15 +110,21 @@ const tableNames: Table[] = [
   "annonces",
   "cibles",
   "cvs",
+  "candidatures",
   "journal",
 ];
 
-/** What the generator holds: Plateformes, Annonces, Cibles, CV and Journal. */
+/**
+ * What the generator and the tracking hold: Plateformes, Annonces, Cibles, CV,
+ * Candidatures and Journal.
+ */
 export const generatorDumpSchema = z.object({
   plateformes: z.array(tables.plateformes),
   annonces: z.array(tables.annonces),
   cibles: z.array(tables.cibles),
   cvs: z.array(tables.cvs),
+  // An export from before the Candidatures has none.
+  candidatures: z.array(tables.candidatures).default([]),
   journal: z.array(tables.journal),
 });
 

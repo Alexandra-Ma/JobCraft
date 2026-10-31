@@ -1,0 +1,161 @@
+import AxeBuilder from "@axe-core/playwright";
+import { logIn } from "./admin-login";
+import { expect, type Page, test } from "./fixtures";
+
+const nav = (page: Page) =>
+  page.getByRole("navigation", { name: "Navigation du Backoffice" });
+
+/** Saves an Annonce pasted, on its own (ticket 02): its page, to be dealt with. */
+async function saveAnnonce(page: Page, job: string, company: string) {
+  await page.goto("/admin/annonces/nouvelle");
+  const form = page.getByRole("form", { name: "Annonce" });
+  await form
+    .getByLabel("Texte de l'Annonce")
+    .fill(`${job}\nEntreprise : ${company}\nCompétences : React`);
+  await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
+  await expect(form.getByLabel("Poste", { exact: true })).toHaveValue(job);
+  await form.getByRole("button", { name: "Enregistrer l'Annonce" }).click();
+  await expect(page).toHaveURL(/\/admin\/annonces\/\d+$/);
+  return new URL(page.url()).pathname;
+}
+
+test("from an Annonce to a Candidature sent with its CV, frozen on the way, then its page", async ({
+  page,
+}) => {
+  // New at each run, retries included: the database outlives a retry.
+  const job = `Dev Clojure ${Date.now().toString(36)}`;
+  await logIn(page);
+  const annonce = await saveAnnonce(page, job, "Hooli");
+  await page
+    .getByRole("region", { name: "CV", exact: true })
+    .getByRole("button", { name: "Générer un CV" })
+    .click();
+  // Its own report, not a toast: another test's CV may be done first.
+  await expect(page.getByRole("region", { name: "Rapport" })).toBeVisible();
+  await page.goto(annonce);
+
+  const form = page.getByRole("form", { name: "Créer la Candidature" });
+  await expect(form.getByLabel("CV transmis")).toHaveValue(/\d+/);
+  await form.getByLabel("Envoyée").check();
+  await form.getByLabel("Date d'envoi").fill("2026-10-29");
+  await form
+    .getByRole("button", { name: "Figer le CV et marquer envoyée" })
+    .click();
+
+  await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Création effectuée" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: `${job} · Hooli` }),
+  ).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main).toContainText("envoyée");
+  await expect(main).toContainText("29 octobre 2026");
+  const sent = page.getByRole("region", { name: "CV transmis" });
+  await expect(sent.getByRole("link", { name: /figé/ })).toBeVisible();
+  for (const format of ["PDF", "DOCX"]) {
+    await expect(
+      sent.getByRole("link", { name: `Télécharger le ${format}` }),
+    ).toBeVisible();
+  }
+  const journal = page.getByRole("region", { name: "Journal" });
+  await expect(journal).toContainText("Candidature créée");
+  await expect(journal).toContainText("Statut : envoyée");
+
+  // In the Liste, and its Annonce is « retenue », with a link back.
+  await expect(
+    page
+      .getByRole("region", { name: /^Candidatures/ })
+      .getByRole("link", { name: new RegExp(job) }),
+  ).toBeVisible();
+  await page
+    .getByRole("region", { name: "Annonce", exact: true })
+    .getByRole("link", { name: job })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`${annonce}$`));
+  await expect(page.getByRole("main")).toContainText("Retenue");
+  await expect(
+    page.getByRole("form", { name: "Créer la Candidature" }),
+  ).toBeHidden();
+});
+
+test("a Candidature to send keeps its draft CV, which can no longer be deleted", async ({
+  page,
+}) => {
+  const job = `Dev OCaml ${Date.now().toString(36)}`;
+  await logIn(page);
+  const annonce = await saveAnnonce(page, job, "Pied Piper");
+  await page
+    .getByRole("region", { name: "CV", exact: true })
+    .getByRole("button", { name: "Générer un CV" })
+    .click();
+  // Its own report, not a toast: another test's CV may be done first.
+  await expect(page.getByRole("region", { name: "Rapport" })).toBeVisible();
+  const cv = page.url();
+  await page.goto(annonce);
+  await page
+    .getByRole("form", { name: "Créer la Candidature" })
+    .getByRole("button", { name: "Créer la Candidature" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
+  await expect(page.getByRole("main")).toContainText("à envoyer");
+
+  await page.goto(cv);
+  await page.getByRole("button", { name: "Supprimer ce CV" }).click();
+  const blocked = page.getByRole("dialog", { name: "Suppression impossible" });
+  await expect(
+    blocked.getByRole("link", { name: `Candidature : ${job} · Pied Piper` }),
+  ).toBeVisible();
+});
+
+test("on a 320 px phone, the Candidatures tab leads to the Liste, which fits the screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await logIn(page);
+  await nav(page).getByRole("link", { name: "Candidatures" }).click();
+  await expect(page).toHaveURL(/\/admin\/candidatures$/);
+  await expect(
+    nav(page).getByRole("link", { name: "Candidatures" }),
+  ).toHaveAttribute("aria-current", "page");
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`axe, a Candidature and the form on its Annonce (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await logIn(page);
+    const annonce = await saveAnnonce(
+      page,
+      `Dev axe ${colorScheme} ${Date.now().toString(36)}`,
+      "Globex",
+    );
+    await expect(
+      page.getByRole("form", { name: "Créer la Candidature" }),
+    ).toBeVisible();
+    const axe = () =>
+      new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+    expect((await axe()).violations).toEqual([]);
+
+    await page
+      .getByRole("form", { name: "Créer la Candidature" })
+      .getByRole("button", { name: "Créer la Candidature" })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      colorScheme,
+    );
+    expect((await axe()).violations).toEqual([]);
+    expect(annonce).toBeTruthy();
+  });
+}

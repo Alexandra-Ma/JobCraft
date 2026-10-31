@@ -108,9 +108,10 @@ test("a link already saved opens its Annonce; the same offer elsewhere is told o
   const sisters = page.getByRole("complementary", {
     name: "Offre semblable sur une autre Plateforme",
   });
-  await expect(
-    sisters.getByRole("link", { name: /^LinkedIn/ }),
-  ).toHaveAttribute("href", new URL(first).pathname);
+  await expect(sisters.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute(
+    "href",
+    new URL(first).pathname,
+  );
 });
 
 test("the same job on the same Plateforme is told before saving anyway", async ({
@@ -134,13 +135,12 @@ test("the same job on the same Plateforme is told before saving anyway", async (
   ).toBeVisible();
 });
 
-test("on a 320 px phone, the Candidatures tab leads to the Annonces, which fit the screen", async ({
+test("on a 320 px phone, the Annonces stay under the Candidatures tab, and fit the screen", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await logIn(page);
-  await nav(page).getByRole("link", { name: "Candidatures" }).click();
-  await expect(page).toHaveURL(/\/admin\/annonces$/);
+  await page.goto("/admin/annonces");
   await expect(
     nav(page).getByRole("link", { name: "Candidatures" }),
   ).toHaveAttribute("aria-current", "page");

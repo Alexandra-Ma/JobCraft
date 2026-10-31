@@ -38,7 +38,7 @@ export const annonceStatusLabels: Record<AnnonceStatus, string> = {
   expiree: "expirée",
 };
 
-/** An Annonce as saved, with where it stands and the CV written for it. */
+/** An Annonce as saved, with where it stands, the CV written for it and its Candidature. */
 export type AnnonceRow = {
   id: number;
   annonce: Annonce;
@@ -46,6 +46,8 @@ export type AnnonceRow = {
   statusAt: string;
   createdAt: string;
   cvs: { id: number; name: string }[];
+  /** The Candidature answering it (one at most): then it is « retenue ». */
+  candidatureId?: number;
 };
 
 /** What can be corrected of an Annonce once saved: never its text. */
@@ -68,10 +70,12 @@ const rowSchema = z.object({
   status: z.enum(annonceStatuses),
   status_at: z.string(),
   created_at: z.string(),
+  candidature_id: z.number().nullable(),
 });
 
 const select = `
-  SELECT annonces.*, plateformes.name AS plateforme
+  SELECT annonces.*, plateformes.name AS plateforme,
+    (SELECT id FROM candidatures WHERE candidatures.annonce_id = annonces.id) AS candidature_id
   FROM annonces
   LEFT JOIN plateformes ON plateformes.id = annonces.plateforme_id`;
 
@@ -163,6 +167,9 @@ export function openAnnonceStore(db: DatabaseSync) {
       statusAt: row.status_at,
       createdAt: row.created_at,
       cvs: cvs.get(row.id) ?? [],
+      ...(row.candidature_id !== null
+        ? { candidatureId: row.candidature_id }
+        : {}),
     };
   }
 
@@ -309,13 +316,13 @@ export function openAnnonceStore(db: DatabaseSync) {
     },
 
     /**
-     * Deletes an Annonce no CV refers to; `false` if one does (or it is gone), and
-     * nothing changes. Step 3: nor a Candidature.
+     * Deletes an Annonce no CV and no Candidature refer to; `false` if one does (or
+     * it is gone), and nothing changes.
      */
     remove(id: number): boolean {
       const changed = db
         .prepare(
-          "DELETE FROM annonces WHERE id = ? AND NOT EXISTS (SELECT 1 FROM cvs WHERE cvs.annonce_id = annonces.id)",
+          "DELETE FROM annonces WHERE id = ? AND NOT EXISTS (SELECT 1 FROM cvs WHERE cvs.annonce_id = annonces.id) AND NOT EXISTS (SELECT 1 FROM candidatures WHERE candidatures.annonce_id = annonces.id)",
         )
         .run(id).changes;
       return Number(changed) > 0;

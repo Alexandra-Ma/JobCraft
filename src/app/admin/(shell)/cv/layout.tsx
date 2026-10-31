@@ -1,6 +1,7 @@
 import { requireSession } from "@/admin/session";
 import { CollectionList } from "@/components/admin/collection-list";
 import { MasterDetail } from "@/components/admin/master-detail";
+import { candidatureStore } from "@/corpus/candidature-store";
 import { type CvRow, cvStore } from "@/corpus/cv-store";
 import { aimOf } from "@/generator/cv";
 
@@ -21,21 +22,39 @@ const generationBadges: Record<CvRow["generation"], string[]> = {
   cancelled: ["annulée"],
 };
 
+const candidatures = (count: number) =>
+  count === 0 ? "" : `${count}\u00a0Candidature${count > 1 ? "s" : ""}`;
+
 export default async function CvLayout({ children }: LayoutProps<"/admin/cv">) {
   await requireSession();
+  // The Candidatures each CV was sent with, or is ready for.
+  const sentWith = new Map<number, number>();
+  for (const candidature of candidatureStore().list()) {
+    if (candidature.cv) {
+      sentWith.set(
+        candidature.cv.id,
+        (sentWith.get(candidature.cv.id) ?? 0) + 1,
+      );
+    }
+  }
   const items = cvStore()
     .list()
     .map((cv) => ({
       id: String(cv.id),
       title: cv.name,
       aside: day.format(new Date(cv.createdAt)),
-      detail: cv.source
-        ? `${cv.source.kind === "annonce" ? "Annonce" : "Cible"} · ${aimOf(cv.source).title}`
-        : cv.copiedFrom
-          ? `Copie de ${cv.copiedFrom.name}`
-          : cv.origin === "imported"
-            ? "PDF déposé"
-            : "",
+      detail: [
+        cv.source
+          ? `${cv.source.kind === "annonce" ? "Annonce" : "Cible"} · ${aimOf(cv.source).title}`
+          : cv.copiedFrom
+            ? `Copie de ${cv.copiedFrom.name}`
+            : cv.origin === "imported"
+              ? "PDF déposé"
+              : "",
+        candidatures(sentWith.get(cv.id) ?? 0),
+      ]
+        .filter(Boolean)
+        .join(" · "),
       badges:
         cv.origin === "imported"
           ? ["importé"]

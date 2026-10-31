@@ -1,23 +1,33 @@
-import Link from "next/link";
+import { FileText, Newspaper, Send } from "lucide-react";
 import { notFound } from "next/navigation";
 import {
   deleteAnnonceAction,
   setAnnonceStatusAction,
   updateAnnonceAction,
 } from "@/admin/annonce-actions";
-import { annoncesPath, cvPath } from "@/admin/sections";
+import { createCandidatureAction } from "@/admin/candidature-actions";
+import { annoncesPath, candidaturesPath, cvPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { annonceUsagesOf } from "@/admin/usages";
 import { AnnonceEditForm } from "@/components/admin/annonce-edit-form";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
 import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
+import { CandidatureForm } from "@/components/admin/candidature-form";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { LinkCard } from "@/components/admin/link-card";
 import {
   annonceStatusLabels,
   annonceStore,
   deadStatuses,
 } from "@/corpus/annonce-store";
+import {
+  candidatureStatusLabels,
+  candidatureStore,
+  candidatureTypeLabels,
+  parisToday,
+} from "@/corpus/candidature-store";
+import { type CvRow, cvStore } from "@/corpus/cv-store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -27,6 +37,23 @@ const longDay = new Intl.DateTimeFormat("fr-FR", {
   month: "long",
   year: "numeric",
   timeZone: "Europe/Paris",
+});
+
+/** What a CV is, on its card. */
+const cvBadge = (cv: CvRow | undefined) =>
+  cv === undefined
+    ? undefined
+    : cv.origin === "imported"
+      ? "importé"
+      : cv.status === "frozen"
+        ? "figé"
+        : "brouillon";
+
+/** A CV offered for the Candidature. */
+const toChoice = (cv: CvRow) => ({
+  id: cv.id,
+  name: cv.name,
+  frozen: cv.status === "frozen",
 });
 
 const readFrom = {
@@ -45,6 +72,11 @@ export default async function Annonce({
   const row = /^\d+$/.test(id) ? store.get(Number(id)) : undefined;
   if (!row) notFound();
   const { annonce } = row;
+  const candidature =
+    row.candidatureId === undefined
+      ? undefined
+      : candidatureStore().get(row.candidatureId);
+  const cvs = cvStore().list();
   // The same offer seen on another Plateforme: to answer there too (ADR 0009).
   const { otherPlateforme } = store.similar(annonce, row.id);
 
@@ -75,16 +107,16 @@ export default async function Annonce({
           <h2 id="semblables" className="text-base font-semibold">
             Offre semblable sur une autre Plateforme
           </h2>
-          <ul className="m-0 list-none space-y-1 p-0">
+          <ul className="m-0 list-none space-y-2 p-0">
             {otherPlateforme.map((sister) => (
               <li key={sister.id}>
-                <Link href={`${annoncesPath}/${sister.id}`}>
-                  {sister.annonce.plateforme ?? "Sans Plateforme"} ·{" "}
-                  {sister.annonce.title}
-                </Link>{" "}
-                <span className="text-muted">
-                  ({annonceStatusLabels[sister.status]})
-                </span>
+                <LinkCard
+                  href={`${annoncesPath}/${sister.id}`}
+                  icon={Newspaper}
+                  title={sister.annonce.title}
+                  detail={sister.annonce.plateforme ?? "Sans Plateforme"}
+                  badge={annonceStatusLabels[sister.status]}
+                />
               </li>
             ))}
           </ul>
@@ -113,10 +145,15 @@ export default async function Annonce({
           CV
         </h2>
         {row.cvs.length > 0 ? (
-          <ul className="m-0 list-none space-y-1 p-0">
+          <ul className="m-0 list-none space-y-2 p-0">
             {row.cvs.map((cv) => (
               <li key={cv.id}>
-                <Link href={`${cvPath}/${cv.id}`}>{cv.name}</Link>
+                <LinkCard
+                  href={`${cvPath}/${cv.id}`}
+                  icon={FileText}
+                  title={cv.name}
+                  badge={cvBadge(cvs.find((known) => known.id === cv.id))}
+                />
               </li>
             ))}
           </ul>
@@ -128,6 +165,45 @@ export default async function Annonce({
         {/* An Annonce not kept or expired gets no more CV. */}
         {deadStatuses.includes(row.status) ? null : (
           <GenerateFromAnnonce annonceId={row.id} />
+        )}
+      </section>
+
+      <section aria-labelledby="candidature-de-l-annonce" className="space-y-3">
+        <h2 id="candidature-de-l-annonce" className="text-lg font-semibold">
+          Candidature
+        </h2>
+        {candidature ? (
+          <LinkCard
+            href={`${candidaturesPath}/${candidature.id}`}
+            icon={Send}
+            title="Sa Candidature"
+            detail={candidatureTypeLabels[candidature.type]}
+            badge={candidatureStatusLabels[candidature.status]}
+          />
+        ) : deadStatuses.includes(row.status) ? (
+          <p className="text-muted">
+            Une Annonce {annonceStatusLabels[row.status]} n'a pas de
+            Candidature.
+          </p>
+        ) : (
+          <CandidatureForm
+            action={createCandidatureAction.bind(null, row.id)}
+            cvs={{
+              ofAnnonce: cvs
+                .filter(
+                  (cv) =>
+                    cv.annonceId === row.id &&
+                    (cv.generation === "done" || cv.generation === "running"),
+                )
+                .map(toChoice),
+              others: cvs
+                .filter(
+                  (cv) => cv.annonceId !== row.id && cv.status === "frozen",
+                )
+                .map(toChoice),
+            }}
+            today={parisToday()}
+          />
         )}
       </section>
 

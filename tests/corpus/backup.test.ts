@@ -16,6 +16,7 @@ import {
   parisDay,
   restoreCorpus,
 } from "@/corpus/backup";
+import { openCandidatureStore } from "@/corpus/candidature-store";
 import { readCvFile, writeCvFile } from "@/corpus/cv-files";
 import { openCvStore } from "@/corpus/cv-store";
 import { dumpGenerator } from "@/corpus/generator-backup";
@@ -251,7 +252,8 @@ describe("restoreCorpus", () => {
 describe("the CV generator in the backups", () => {
   /**
    * A database holding one of each: a CV for an Annonce on a new Plateforme, frozen
-   * with its files; a copy of it; a CV for a Cible; a CV importé.
+   * with its files and sent with its Candidature; a copy of it; a CV for a Cible; a
+   * CV importé.
    */
   const withCvs = async () => {
     const store = seeded();
@@ -278,8 +280,16 @@ describe("the CV generator in the backups", () => {
     writeCvFile(cvs, `${sent}.pdf`, Buffer.from("%PDF- envoyé"));
     writeCvFile(cvs, `${sent}.docx`, Buffer.from("PK envoyé"));
     generator.freeze(sent, { pdf: `${sent}.pdf`, docx: `${sent}.docx` });
+    const annonceId = generator.get(sent)?.annonceId;
+    if (annonceId === undefined) throw new Error("No Annonce for the CV.");
+    openCandidatureStore(store.connection()).createForAnnonce({
+      annonceId,
+      cvId: sent,
+      status: "envoyee",
+      sentAt: "2026-10-25",
+    });
     generator.duplicate(sent);
-    await generateCv(
+    const spare = await generateCv(
       corpus,
       { kind: "cible", cible: { title: "Développeuse", keywords: [] } },
       demoProvider,
@@ -287,7 +297,7 @@ describe("the CV generator in the backups", () => {
     );
     const imported = generator.importPdf("CV fait ailleurs");
     writeCvFile(cvs, imported.file, Buffer.from("%PDF- importé"));
-    return { store, generator, sent };
+    return { store, generator, sent, spare };
   };
 
   const exportOf = (store: CorpusStore) => ({
@@ -314,7 +324,7 @@ describe("the CV generator in the backups", () => {
   });
 
   it("brings back the CV and their files from a backup", async () => {
-    const { store, generator, sent } = await withCvs();
+    const { store, generator, sent, spare } = await withCvs();
     const before = dumpGenerator(store.connection());
     const { dir } = createBackup(store, {
       uploads,
@@ -322,7 +332,8 @@ describe("the CV generator in the backups", () => {
       backups,
       date: new Date("2026-10-27T03:00:00Z"),
     });
-    generator.remove(sent);
+    // The CV sent cannot go: its Candidature keeps it.
+    generator.remove(spare);
     rmSync(join(cvs, `${sent}.pdf`));
 
     await restoreCorpus(store, dir, { uploads, cvs, work: root });
@@ -331,19 +342,21 @@ describe("the CV generator in the backups", () => {
     expect(readCvFile(cvs, `${sent}.pdf`).toString()).toBe("%PDF- envoyé");
   });
 
-  it("exports Plateformes, Annonces, Cibles, CV and Journal, and brings them back", async () => {
-    const { store, generator, sent } = await withCvs();
+  it("exports Plateformes, Annonces, Cibles, CV, Candidatures and Journal, and brings them back", async () => {
+    const { store, generator, spare } = await withCvs();
     const exported = exportOf(store);
     const list = generator.list();
     expect(list).toHaveLength(4);
     expect(exported.generator.annonces).toHaveLength(1);
     expect(exported.generator.cibles).toHaveLength(1);
+    expect(exported.generator.candidatures).toHaveLength(1);
     expect(exported.generator.journal.map((event) => event.type)).toEqual(
-      expect.arrayContaining(["frozen", "duplicated", "imported"]),
+      expect.arrayContaining(["frozen", "duplicated", "imported", "status"]),
     );
     const file = join(root, "corpus-2026-10-27.json");
     writeFileSync(file, JSON.stringify(exported, null, 2));
-    generator.remove(sent);
+    // The CV sent cannot go: its Candidature keeps it.
+    generator.remove(spare);
 
     await restoreCorpus(store, file, { uploads, cvs, work: root });
 

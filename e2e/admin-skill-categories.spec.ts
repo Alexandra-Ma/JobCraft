@@ -42,7 +42,10 @@ test("collapsed to a rail, the Compétences icon leads to the list", async ({
 }) => {
   await logIn(page);
   await page.getByRole("button", { name: "Replier la navigation" }).click();
-  await expect(nav(page).getByRole("link", { name: /^Liste/ })).toHaveCount(0);
+  // The Compétences' Liste is gone; the Liste des Candidatures stays an entry.
+  await expect(
+    nav(page).getByRole("link", { name: /^Liste( \d+)?$/ }),
+  ).toHaveCount(0);
 
   await nav(page)
     .getByRole("link", { name: /^Compétences/ })
