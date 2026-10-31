@@ -301,14 +301,20 @@ export default async function Candidature({
               .filter(Boolean)
               .join(" · ")}
           />
-          <details className="rounded-xl bg-surface p-4 shadow-[0_0_0_1px_var(--line)]">
-            <summary className="cursor-pointer font-medium">
-              Texte de l'Annonce
-            </summary>
-            <div className="mt-3 whitespace-pre-wrap break-words">
-              {annonce.annonce.text}
-            </div>
-          </details>
+          {annonce.archived ? (
+            <details className="rounded-xl bg-surface p-4 shadow-[0_0_0_1px_var(--line)]">
+              <summary className="cursor-pointer font-medium">
+                Texte de l'Annonce
+              </summary>
+              <div className="mt-3 whitespace-pre-wrap break-words">
+                {annonce.annonce.text}
+              </div>
+            </details>
+          ) : (
+            <p className="text-sm text-muted">
+              Texte non archivé (importée d'un CSV).
+            </p>
+          )}
         </section>
       ) : null}
 

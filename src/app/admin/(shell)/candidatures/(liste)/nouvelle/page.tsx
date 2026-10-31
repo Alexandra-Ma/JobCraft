@@ -1,4 +1,6 @@
-import { candidaturesPath } from "@/admin/sections";
+import { FileUp } from "lucide-react";
+import Link from "next/link";
+import { candidaturesPath, importCandidaturesPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { EntryHeader } from "@/components/admin/collection-list";
 import {
@@ -62,6 +64,13 @@ export default async function NouvelleCandidature({
         ou la Transmission d'un CV qu'on vous a demandé (France Travail, un
         cabinet, le réseau), qui ne compte pas dans les statistiques.
       </p>
+      <Link
+        href={importCandidaturesPath}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
+      >
+        <FileUp aria-hidden="true" size={16} />
+        Importer un fichier CSV
+      </Link>
       <NewCandidatureForm
         annonces={annonces}
         cvs={cvs

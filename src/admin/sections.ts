@@ -84,6 +84,9 @@ export const toRelancePath = `${candidaturesPath}?${listTagParam}=${encodeURICom
 /** The Réglages of the Backoffice (ticket 09): the follow-up threshold, for now. */
 export const settingsPath = "/admin/reglages";
 
+/** Where Candidatures are imported from a CSV (ticket 11). */
+export const importCandidaturesPath = "/admin/candidatures/importer";
+
 /** The CV entry of the navigation, on its own. */
 export function cvSection(cvCount?: number): Section {
   return {
