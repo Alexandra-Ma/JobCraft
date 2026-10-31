@@ -1,0 +1,158 @@
+import type { DatabaseSync } from "node:sqlite";
+import { z } from "zod";
+import {
+  cibleSchema,
+  extractions,
+  generatedCvSchema,
+  reportSchema,
+} from "../generator/cv.ts";
+
+/**
+ * The tables of the CV generator, in the order they are loaded back (a row only refers
+ * to rows before it). Each row keeps the names of its columns and its identifiers: the
+ * files of a frozen CV are named after its identifier. The columns holding JSON are
+ * text in the database, the value itself in the export.
+ */
+const tables = {
+  plateformes: z.object({
+    id: z.number(),
+    name: z.string(),
+    domains: z.array(z.string()),
+    created_at: z.string(),
+  }),
+  annonces: z.object({
+    id: z.number(),
+    text: z.string(),
+    url: z.string().nullable(),
+    plateforme_id: z.number().nullable(),
+    extraction: z.enum(extractions),
+    company: z.string().nullable(),
+    title: z.string(),
+    keywords: z.array(z.string()),
+    posted_at: z.string().nullable(),
+    created_at: z.string(),
+  }),
+  cibles: z.object({
+    id: z.number(),
+    data: cibleSchema,
+    created_at: z.string(),
+  }),
+  cvs: z.object({
+    id: z.number(),
+    name: z.string(),
+    origin: z.enum(["generated", "imported"]),
+    annonce_id: z.number().nullable(),
+    cible_id: z.number().nullable(),
+    status: z.enum(["draft", "frozen"]),
+    generation: z.enum(["running", "done", "failed", "cancelled"]),
+    step: z.string().nullable(),
+    content: generatedCvSchema.nullable(),
+    report: reportSchema.nullable(),
+    model: z.string().nullable(),
+    input_tokens: z.number().nullable(),
+    output_tokens: z.number().nullable(),
+    pdf_file: z.string().nullable(),
+    docx_file: z.string().nullable(),
+    frozen_at: z.string().nullable(),
+    copied_from: z.number().nullable(),
+    created_at: z.string(),
+    updated_at: z.string(),
+  }),
+  journal: z.object({
+    id: z.number(),
+    cv_id: z.number().nullable(),
+    type: z.string(),
+    data: z.record(z.string(), z.unknown()),
+    declared_at: z.string(),
+    recorded_at: z.string(),
+  }),
+};
+
+type Table = keyof typeof tables;
+
+const jsonColumns: Record<Table, string[]> = {
+  plateformes: ["domains"],
+  annonces: ["keywords"],
+  cibles: ["data"],
+  cvs: ["content", "report"],
+  journal: ["data"],
+};
+
+const tableNames: Table[] = [
+  "plateformes",
+  "annonces",
+  "cibles",
+  "cvs",
+  "journal",
+];
+
+/** What the generator holds: Plateformes, Annonces, Cibles, CV and Journal. */
+export const generatorDumpSchema = z.object({
+  plateformes: z.array(tables.plateformes),
+  annonces: z.array(tables.annonces),
+  cibles: z.array(tables.cibles),
+  cvs: z.array(tables.cvs),
+  journal: z.array(tables.journal),
+});
+
+/** The generator's part of a JSON export, as written in the file. */
+export type GeneratorDump = z.infer<typeof generatorDumpSchema>;
+
+const sqlValue = z.union([z.string(), z.number(), z.null()]);
+
+/** Everything the generator holds, read from the database for the JSON export. */
+export function dumpGenerator(db: DatabaseSync): GeneratorDump {
+  return generatorDumpSchema.parse(
+    Object.fromEntries(
+      tableNames.map((table) => [
+        table,
+        db
+          .prepare(`SELECT * FROM ${table} ORDER BY id`)
+          .all()
+          .map((row) =>
+            Object.fromEntries(
+              Object.entries(row).map(([column, value]) => [
+                column,
+                jsonColumns[table].includes(column) && typeof value === "string"
+                  ? JSON.parse(value)
+                  : value,
+              ]),
+            ),
+          ),
+      ]),
+    ),
+  );
+}
+
+/**
+ * Replaces what the generator holds with a JSON export's, identifiers kept. Validated
+ * first: an invalid export writes nothing. The files of the CV are not in it.
+ */
+export function loadGenerator(db: DatabaseSync, dump: unknown) {
+  const data = generatorDumpSchema.parse(dump);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    for (const table of tableNames.toReversed()) {
+      db.exec(`DELETE FROM ${table}`);
+    }
+    for (const table of tableNames) {
+      for (const row of data[table]) {
+        const entries = Object.entries(row).map(([column, value]) => [
+          column,
+          sqlValue.parse(
+            jsonColumns[table].includes(column) && value !== null
+              ? JSON.stringify(value)
+              : value,
+          ),
+        ]);
+        db.prepare(
+          `INSERT INTO ${table} (${entries.map(([column]) => column).join(", ")}) VALUES (${entries.map(() => "?").join(", ")})`,
+        ).run(...entries.map(([, value]) => value));
+      }
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}

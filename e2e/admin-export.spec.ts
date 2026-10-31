@@ -17,6 +17,9 @@ test("Alexandra exports the complete Corpus, Visibility included", async ({
   expect(corpus.profile.name).toBeTruthy();
   // The public Corpus carries no Visibility: finding it proves the export is the complete one.
   expect(corpus.experiences[0].visibility).toBe("public");
+  // What the CV generator holds comes with it, its Plateformes at least.
+  expect(corpus.generator.cvs).toBeInstanceOf(Array);
+  expect(corpus.generator.plateformes.length).toBeGreaterThan(0);
 });
 
 test("the export sends back to the login page without a session", async ({

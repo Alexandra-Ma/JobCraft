@@ -7,6 +7,8 @@ import {
   rmSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { z } from "zod";
+import { generatorDumpSchema, loadGenerator } from "./generator-backup.ts";
 import { type Corpus, corpusSchema } from "./schema.ts";
 import { type CorpusStore, openCorpusStore } from "./store.ts";
 
@@ -35,22 +37,29 @@ export function backupsDir(): string {
   return join(dirname(database), "backups");
 }
 
+/** The folders of files kept beside the database: the images and the CV files. */
+type Files = { uploads: string; cvs: string };
+
 /**
- * Copies the database and the uploads into `<backups>/<day>/`, then deletes all but the
- * `backupRetention` most recent backups. A second backup on the same day replaces the first.
+ * Copies the database, the uploads and the CV files into `<backups>/<day>/`, then
+ * deletes all but the `backupRetention` most recent backups. A second backup on the
+ * same day replaces the first.
  */
 export function createBackup(
   store: CorpusStore,
-  { uploads, backups, date }: { uploads: string; backups: string; date: Date },
+  { uploads, cvs, backups, date }: Files & { backups: string; date: Date },
 ): { dir: string; deleted: string[] } {
   const dir = join(backups, parisDay(date));
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  // Database first: uploads are never deleted, so every image it references is
-  // already on disk when the folder is copied.
+  // Database first: images are never deleted and a CV's files are written before it
+  // is frozen, so every file it references is already on disk when the folders are copied.
   store.backupTo(join(dir, "cv.db"));
   if (existsSync(uploads)) {
     cpSync(uploads, join(dir, "uploads"), { recursive: true });
+  }
+  if (existsSync(cvs)) {
+    cpSync(cvs, join(dir, "cvs"), { recursive: true });
   }
   const deleted = readdirSync(backups)
     .filter((name) => backupName.test(name))
@@ -67,9 +76,13 @@ function removeDatabase(file: string) {
     rmSync(`${file}${suffix}`, { force: true });
 }
 
+/** A JSON export: the complete Corpus and, since the CV generator, what it holds. */
+const exportSchema = z.object({ generator: generatorDumpSchema.optional() });
+
 /**
- * Replaces the Corpus with a backup folder (database and images), a database file
- * (`avant-restauration.db`, to undo a restore) or a JSON export.
+ * Replaces the Corpus and the generator's data with a backup folder (database, images
+ * and CV files), a database file (`avant-restauration.db`, to undo a restore) or a JSON
+ * export (an export from before the generator leaves no CV).
  * The source is first loaded and validated in a staging database inside `work`, so an
  * invalid source changes nothing; the current database is then kept in
  * `<work>/avant-restauration.db` before being replaced.
@@ -77,14 +90,17 @@ function removeDatabase(file: string) {
 export async function restoreCorpus(
   store: CorpusStore,
   source: string,
-  { uploads, work }: { uploads: string; work: string },
+  { uploads, cvs, work }: Files & { work: string },
 ): Promise<{ corpus: Corpus; previous: string }> {
   const staging = join(work, "restauration.db");
   removeDatabase(staging);
   if (source.endsWith(".json")) {
+    const exported = JSON.parse(readFileSync(source, "utf8"));
+    const { generator } = exportSchema.parse(exported);
     const staged = openCorpusStore(staging);
     try {
-      staged.seed(corpusSchema.parse(JSON.parse(readFileSync(source, "utf8"))));
+      staged.seed(corpusSchema.parse(exported));
+      if (generator) loadGenerator(staged.connection(), generator);
     } finally {
       staged.close();
     }
@@ -105,10 +121,15 @@ export async function restoreCorpus(
   await store.restoreFrom(staging);
   removeDatabase(staging);
   // Images are named after their content and never deleted: copying back the missing
-  // ones is enough. A JSON export holds no images, they must still be on disk.
+  // ones is enough. The backup's CV files are those of its CV, by their identifiers:
+  // they replace what is on disk. A JSON export holds no files, they must still be there.
   const images = join(source, "uploads");
   if (existsSync(images)) {
     cpSync(images, uploads, { recursive: true, force: false });
+  }
+  const files = join(source, "cvs");
+  if (existsSync(files)) {
+    cpSync(files, cvs, { recursive: true });
   }
   return { corpus: store.readComplete(), previous };
 }
