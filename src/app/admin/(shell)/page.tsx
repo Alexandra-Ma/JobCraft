@@ -60,8 +60,9 @@ export default async function AdminHome() {
         <Card id="sauvegarde" title="Sauvegarde" className="md:hidden">
           <div className="space-y-3 px-4 py-4">
             <p className="text-sm text-muted">
-              Le Corpus complet, public et privé, dans un fichier JSON. Les
-              images n'y sont pas : elles sont dans les sauvegardes
+              Le Corpus complet, public et privé, et les CV avec leurs Annonces,
+              Cibles et Journal, dans un fichier JSON. Les images et les
+              fichiers des CV n'y sont pas : ils sont dans les sauvegardes
               quotidiennes.
             </p>
             {/* A plain link: the route answers with a file, not a page. */}

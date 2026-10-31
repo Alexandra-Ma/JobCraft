@@ -16,13 +16,19 @@ import {
   parisDay,
   restoreCorpus,
 } from "@/corpus/backup";
+import { readCvFile, writeCvFile } from "@/corpus/cv-files";
+import { openCvStore } from "@/corpus/cv-store";
+import { dumpGenerator } from "@/corpus/generator-backup";
 import { type CorpusStore, openCorpusStore } from "@/corpus/store";
+import { generateCv } from "@/generator/generate";
+import { demoProvider } from "@/generator/provider";
 import { fixtureCorpus } from "../fixtures/corpus";
 import { withPrivateMarkers } from "../fixtures/private";
 
 let root: string;
 let uploads: string;
 let backups: string;
+let cvs: string;
 const opened: CorpusStore[] = [];
 const open = (path: string) => {
   const store = openCorpusStore(path);
@@ -34,6 +40,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "backup-"));
   uploads = join(root, "uploads");
   backups = join(root, "backups");
+  cvs = join(root, "cvs");
   mkdirSync(uploads);
   writeFileSync(join(uploads, "photo.png"), "image");
 });
@@ -61,6 +68,7 @@ describe("createBackup", () => {
 
     const { dir } = createBackup(store, {
       uploads,
+      cvs,
       backups,
       date: new Date("2026-10-27T03:00:00Z"),
     });
@@ -81,6 +89,7 @@ describe("createBackup", () => {
 
     const { deleted } = createBackup(store, {
       uploads,
+      cvs,
       backups,
       date: new Date("2026-10-27T03:00:00Z"),
     });
@@ -101,10 +110,10 @@ describe("createBackup", () => {
   it("replaces an earlier backup of the same day", () => {
     const store = seeded();
     const date = new Date("2026-10-27T03:00:00Z");
-    createBackup(store, { uploads, backups, date });
+    createBackup(store, { uploads, cvs, backups, date });
     writeFileSync(join(uploads, "logo.png"), "image");
 
-    const { dir } = createBackup(store, { uploads, backups, date });
+    const { dir } = createBackup(store, { uploads, cvs, backups, date });
 
     expect(readdirSync(join(dir, "uploads")).sort()).toEqual([
       "logo.png",
@@ -121,6 +130,7 @@ describe("restoreCorpus", () => {
     const store = seeded();
     const { dir } = createBackup(store, {
       uploads,
+      cvs,
       backups,
       date: new Date("2026-10-27T03:00:00Z"),
     });
@@ -131,6 +141,7 @@ describe("restoreCorpus", () => {
 
     const { corpus, previous } = await restoreCorpus(store, dir, {
       uploads,
+      cvs,
       work: root,
     });
 
@@ -153,6 +164,7 @@ describe("restoreCorpus", () => {
 
     const { corpus } = await restoreCorpus(store, exported, {
       uploads,
+      cvs,
       work: root,
     });
 
@@ -167,11 +179,13 @@ describe("restoreCorpus", () => {
     rename(store, "Avant la restauration");
     const { previous } = await restoreCorpus(store, exported, {
       uploads,
+      cvs,
       work: root,
     });
 
     const { corpus } = await restoreCorpus(store, previous, {
       uploads,
+      cvs,
       work: root,
     });
 
@@ -187,6 +201,7 @@ describe("restoreCorpus", () => {
 
     const { corpus } = await restoreCorpus(store, exported, {
       uploads,
+      cvs,
       work: root,
     });
 
@@ -212,6 +227,7 @@ describe("restoreCorpus", () => {
 
     const { corpus } = await restoreCorpus(store, old, {
       uploads,
+      cvs,
       work: root,
     });
 
@@ -226,8 +242,157 @@ describe("restoreCorpus", () => {
     writeFileSync(exported, JSON.stringify({ ...before, profile: {} }));
 
     await expect(
-      restoreCorpus(store, exported, { uploads, work: root }),
+      restoreCorpus(store, exported, { uploads, cvs, work: root }),
     ).rejects.toThrow();
     expect(store.readComplete()).toEqual(before);
+  });
+});
+
+describe("the CV generator in the backups", () => {
+  /**
+   * A database holding one of each: a CV for an Annonce on a new Plateforme, frozen
+   * with its files; a copy of it; a CV for a Cible; a CV importé.
+   */
+  const withCvs = async () => {
+    const store = seeded();
+    const generator = openCvStore(store.connection());
+    const corpus = store.readComplete();
+    const sent = await generateCv(
+      corpus,
+      {
+        kind: "annonce",
+        annonce: {
+          text: "Développeuse React chez Acme.",
+          url: "https://emplois.acme.example/react",
+          plateforme: "Acme Emplois",
+          extraction: "pasted",
+          title: "Développeuse React",
+          company: "Acme",
+          keywords: ["React"],
+          postedAt: "2026-10-20",
+        },
+      },
+      demoProvider,
+      generator,
+    );
+    writeCvFile(cvs, `${sent}.pdf`, Buffer.from("%PDF- envoyé"));
+    writeCvFile(cvs, `${sent}.docx`, Buffer.from("PK envoyé"));
+    generator.freeze(sent, { pdf: `${sent}.pdf`, docx: `${sent}.docx` });
+    generator.duplicate(sent);
+    await generateCv(
+      corpus,
+      { kind: "cible", cible: { title: "Développeuse", keywords: [] } },
+      demoProvider,
+      generator,
+    );
+    const imported = generator.importPdf("CV fait ailleurs");
+    writeCvFile(cvs, imported.file, Buffer.from("%PDF- importé"));
+    return { store, generator, sent };
+  };
+
+  const exportOf = (store: CorpusStore) => ({
+    ...store.readComplete(),
+    generator: dumpGenerator(store.connection()),
+  });
+
+  it("copies the CV files into the day's folder", async () => {
+    const { store, sent } = await withCvs();
+
+    const { dir } = createBackup(store, {
+      uploads,
+      cvs,
+      backups,
+      date: new Date("2026-10-27T03:00:00Z"),
+    });
+
+    expect(readdirSync(join(dir, "cvs")).sort()).toEqual(
+      readdirSync(cvs).sort(),
+    );
+    expect(readCvFile(join(dir, "cvs"), `${sent}.pdf`).toString()).toBe(
+      "%PDF- envoyé",
+    );
+  });
+
+  it("brings back the CV and their files from a backup", async () => {
+    const { store, generator, sent } = await withCvs();
+    const before = dumpGenerator(store.connection());
+    const { dir } = createBackup(store, {
+      uploads,
+      cvs,
+      backups,
+      date: new Date("2026-10-27T03:00:00Z"),
+    });
+    generator.remove(sent);
+    rmSync(join(cvs, `${sent}.pdf`));
+
+    await restoreCorpus(store, dir, { uploads, cvs, work: root });
+
+    expect(dumpGenerator(store.connection())).toEqual(before);
+    expect(readCvFile(cvs, `${sent}.pdf`).toString()).toBe("%PDF- envoyé");
+  });
+
+  it("exports Plateformes, Annonces, Cibles, CV and Journal, and brings them back", async () => {
+    const { store, generator, sent } = await withCvs();
+    const exported = exportOf(store);
+    const list = generator.list();
+    expect(list).toHaveLength(4);
+    expect(exported.generator.annonces).toHaveLength(1);
+    expect(exported.generator.cibles).toHaveLength(1);
+    expect(exported.generator.journal.map((event) => event.type)).toEqual(
+      expect.arrayContaining(["frozen", "duplicated", "imported"]),
+    );
+    const file = join(root, "corpus-2026-10-27.json");
+    writeFileSync(file, JSON.stringify(exported, null, 2));
+    generator.remove(sent);
+
+    await restoreCorpus(store, file, { uploads, cvs, work: root });
+
+    expect(exportOf(store)).toEqual(exported);
+    expect(openCvStore(store.connection()).list()).toEqual(list);
+  });
+
+  it("brings back an export from before the generator without any CV", async () => {
+    const { store } = await withCvs();
+    const file = join(root, "corpus-ancien.json");
+    writeFileSync(file, JSON.stringify(store.readComplete()));
+
+    await restoreCorpus(store, file, { uploads, cvs, work: root });
+
+    const generator = dumpGenerator(store.connection());
+    expect(generator.cvs).toEqual([]);
+    expect(
+      generator.plateformes.map((plateforme) => plateforme.name),
+    ).toContain("LinkedIn");
+  });
+
+  it("changes nothing when the generator's part is invalid", async () => {
+    const { store } = await withCvs();
+    const before = exportOf(store);
+    const file = join(root, "corpus.json");
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...before,
+        generator: { ...before.generator, cvs: [{ id: 1 }] },
+      }),
+    );
+
+    await expect(
+      restoreCorpus(store, file, { uploads, cvs, work: root }),
+    ).rejects.toThrow();
+    expect(exportOf(store)).toEqual(before);
+  });
+
+  it("exports every column of the generator's tables", async () => {
+    const { store } = await withCvs();
+    const db = store.connection();
+
+    for (const [table, rows] of Object.entries(dumpGenerator(db))) {
+      const columns = db
+        .prepare(`PRAGMA table_info(${table})`)
+        .all()
+        .map((column) => column.name);
+      expect(Object.keys(rows[0] ?? {}).sort(), table).toEqual(columns.sort());
+    }
   });
 });

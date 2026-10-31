@@ -83,8 +83,8 @@ Sous `/admin`, après connexion. L'enregistrement est explicite : rien n'est pub
 
 Deux filets, en plus du dépôt :
 
-- **Export JSON**, à la demande : le bouton « Exporter le Corpus (JSON) » de la page d'accueil du Backoffice (ou « Exporter (JSON) » dans sa barre latérale) télécharge `corpus-AAAA-MM-JJ.json`, le Corpus complet, privé compris. Les images n'y sont pas, seulement leurs chemins.
-- **Sauvegarde quotidienne** : `pnpm backup` copie la base (copie cohérente, même pendant une écriture) et les images dans `backups/AAAA-MM-JJ/` à côté de la base (`/srv/customer/data/cv/backups/` en production). Il garde les 7 derniers jours ; relancé le même jour, il remplace la sauvegarde du jour.
+- **Export JSON**, à la demande : le bouton « Exporter le Corpus (JSON) » de la page d'accueil du Backoffice (ou « Exporter (JSON) » dans sa barre latérale) télécharge `corpus-AAAA-MM-JJ.json` : le Corpus complet, privé compris, et, sous la clé `generator`, ce que contient le générateur de CV (Plateformes, Annonces, Cibles, CV avec leur contenu, leur rapport et leur statut, Journal). Les fichiers n'y sont pas, seulement leurs noms : ni les images, ni les PDF et DOCX des CV.
+- **Sauvegarde quotidienne** : `pnpm backup` copie la base (copie cohérente, même pendant une écriture), les images et les fichiers des CV (le dossier `cvs/`) dans `backups/AAAA-MM-JJ/` à côté de la base (`/srv/customer/data/cv/backups/` en production). Il garde les 7 derniers jours ; relancé le même jour, il remplace la sauvegarde du jour.
 
 ### Tâche planifiée chez Infomaniak
 
@@ -105,7 +105,7 @@ npx pnpm@12.14.0 restore /srv/customer/data/cv/backups/2026-10-27
 npx pnpm@12.14.0 restore ~/corpus-2026-10-27.json
 ```
 
-La source est d'abord validée à part : si elle est invalide, rien ne change. La base actuelle est gardée dans `/srv/customer/data/cv/avant-restauration.db` : restaurer ce fichier (`npx pnpm@12.14.0 restore /srv/customer/data/cv/avant-restauration.db`) annule la restauration. Les images manquantes sont recopiées depuis la sauvegarde ; un export JSON ne contient pas d'images, celles qu'il cite doivent encore être dans les uploads. Une sauvegarde ou un export d'avant les Catégories de Compétences se restaure aussi : il retrouve les cinq Catégories d'origine (Frontend, Backend, Outillage, Langues, Métier). Ensuite, cliquer « reconstruire » dans le Manager : le site garde le Corpus en cache jusque-là.
+La source est d'abord validée à part : si elle est invalide, rien ne change. La base actuelle est gardée dans `/srv/customer/data/cv/avant-restauration.db` : restaurer ce fichier (`npx pnpm@12.14.0 restore /srv/customer/data/cv/avant-restauration.db`) annule la restauration. Les images manquantes sont recopiées depuis la sauvegarde, et les fichiers des CV de la sauvegarde remplacent ceux du dossier `cvs/`. Un export JSON ne contient pas de fichiers : les images et les fichiers des CV qu'il cite doivent encore être sur le serveur. Un export d'avant le générateur de CV se restaure sans CV. Une sauvegarde ou un export d'avant les Catégories de Compétences se restaure aussi : il retrouve les cinq Catégories d'origine (Frontend, Backend, Outillage, Langues, Métier). Ensuite, cliquer « reconstruire » dans le Manager : le site garde le Corpus en cache jusque-là.
 
 Pour déposer un export JSON sur le serveur sans SFTP : `cat > ~/corpus.json` en SSH, coller le contenu, puis Ctrl+D.
 
