@@ -193,4 +193,20 @@ export const migrations: Migration[] = [
       }
     }
   },
+  // 8. The Annonce becomes the entry point of the tracking (ADR 0009): a status of its
+  // own and the date it last changed. The Annonces already saved are to be dealt with.
+  (db) => {
+    const columns = db.prepare("PRAGMA table_info(annonces)").all();
+    if (!columns.some((column) => column.name === "status")) {
+      db.exec(
+        "ALTER TABLE annonces ADD COLUMN status TEXT NOT NULL DEFAULT 'a-traiter' CHECK (status IN ('a-traiter', 'retenue', 'ecartee', 'non-retenue', 'expiree'))",
+      );
+    }
+    if (!columns.some((column) => column.name === "status_at")) {
+      db.exec("ALTER TABLE annonces ADD COLUMN status_at TEXT");
+    }
+    db.exec(
+      "UPDATE annonces SET status_at = created_at WHERE status_at IS NULL",
+    );
+  },
 ];

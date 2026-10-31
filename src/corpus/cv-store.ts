@@ -10,12 +10,7 @@ import {
   type Report,
   reportSchema,
 } from "@/generator/cv";
-import {
-  foldName,
-  hostOf,
-  type Plateforme,
-  plateformeOf,
-} from "@/generator/plateforme";
+import { openAnnonceStore } from "./annonce-store";
 import type { CvFiles } from "./cv-files";
 import { corpusStore } from "./store";
 
@@ -167,10 +162,6 @@ const select = `
   LEFT JOIN plateformes ON plateformes.id = annonces.plateforme_id
   LEFT JOIN cvs AS originals ON originals.id = cvs.copied_from`;
 
-const plateformeRows = z.array(
-  z.object({ id: z.number(), name: z.string(), domains: z.string() }),
-);
-
 /** The CV and their Journal, in the database of the Corpus. */
 export function openCvStore(db: DatabaseSync) {
   const now = () => new Date().toISOString();
@@ -182,50 +173,11 @@ export function openCvStore(db: DatabaseSync) {
     ).run(cvId, event.type, JSON.stringify(event.data ?? {}), at, at);
   }
 
-  function plateformes(): Plateforme[] {
-    return plateformeRows
-      .parse(
-        db
-          .prepare("SELECT id, name, domains FROM plateformes ORDER BY name")
-          .all(),
-      )
-      .map((row) => ({
-        id: row.id,
-        name: row.name,
-        domains: z.array(z.string()).parse(JSON.parse(row.domains)),
-      }));
-  }
-
-  /**
-   * The Plateforme of that name (case and accents ignored), created if new. A link no
-   * Plateforme knows teaches it its domain, to preselect it next time.
-   */
-  function plateformeFor(name: string, url?: string): number {
-    const all = plateformes();
-    const id =
-      all.find((plateforme) => foldName(plateforme.name) === foldName(name))
-        ?.id ??
-      Number(
-        db
-          .prepare(
-            "INSERT INTO plateformes (name, domains, created_at) VALUES (?, '[]', ?)",
-          )
-          .run(name.trim(), now()).lastInsertRowid,
-      );
-    const host = url ? hostOf(url) : undefined;
-    if (url && host && !plateformeOf(all, url)) {
-      const domains = all.find((plateforme) => plateforme.id === id)?.domains;
-      db.prepare("UPDATE plateformes SET domains = ? WHERE id = ?").run(
-        JSON.stringify([...(domains ?? []), host]),
-        id,
-      );
-    }
-    return id;
-  }
+  const annonces = openAnnonceStore(db);
 
   return {
     /** The Plateformes known, by name: offered when an Annonce is checked. */
-    plateformes,
+    plateformes: annonces.plateformes,
 
     /** A new CV, generation running, for this Annonce or this Cible. */
     start(source: CvSource, name: string): number {
@@ -233,26 +185,7 @@ export function openCvStore(db: DatabaseSync) {
       let annonceId: number | null = null;
       let cibleId: number | null = null;
       if (source.kind === "annonce") {
-        const { annonce } = source;
-        annonceId = Number(
-          db
-            .prepare(
-              "INSERT INTO annonces (text, url, plateforme_id, extraction, company, title, keywords, posted_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            )
-            .run(
-              annonce.text,
-              annonce.url ?? null,
-              annonce.plateforme
-                ? plateformeFor(annonce.plateforme, annonce.url)
-                : null,
-              annonce.extraction,
-              annonce.company ?? null,
-              annonce.title,
-              JSON.stringify(annonce.keywords),
-              annonce.postedAt ?? null,
-              at,
-            ).lastInsertRowid,
-        );
+        annonceId = annonces.insert(source.annonce);
       } else {
         cibleId = Number(
           db

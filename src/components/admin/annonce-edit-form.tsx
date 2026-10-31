@@ -1,0 +1,111 @@
+"use client";
+
+import { useState } from "react";
+import { valueAt } from "@/admin/form";
+import { type Plateforme, plateformeOf } from "@/generator/plateforme";
+import { type EntryAction, EntryForm } from "./entry-form";
+import { TextField } from "./fields";
+import { PlateformeField } from "./plateforme-field";
+
+export type AnnonceEditValues = {
+  title: string;
+  company: string;
+  url: string;
+  plateforme: string;
+  postedAt: string;
+};
+
+/** What can be corrected of a saved Annonce: never its text, kept as it was. */
+export function AnnonceEditForm({
+  action,
+  initial,
+  plateformes,
+}: {
+  action: EntryAction;
+  initial: AnnonceEditValues;
+  plateformes: Pick<Plateforme, "name" | "domains">[];
+}) {
+  return (
+    <EntryForm
+      action={action}
+      initial={initial}
+      label="Annonce"
+      languages={false}
+      savedMessage="Enregistré."
+      fields={(values, errors) => (
+        <>
+          <TextField
+            name="title"
+            label="Poste"
+            defaultValue={valueAt(values, "title")}
+            errors={errors}
+            required
+          />
+          <TextField
+            name="company"
+            label="Entreprise (facultatif)"
+            defaultValue={valueAt(values, "company")}
+            errors={errors}
+          />
+          <LinkAndPlateforme
+            url={valueAt(values, "url")}
+            plateforme={valueAt(values, "plateforme")}
+            plateformes={plateformes}
+            {...(errors ? { errors } : {})}
+          />
+          <TextField
+            name="postedAt"
+            label="Date de publication (facultatif)"
+            hint="Sans date, celle de l'ajout fait foi."
+            type="date"
+            defaultValue={valueAt(values, "postedAt")}
+            errors={errors}
+          />
+        </>
+      )}
+    />
+  );
+}
+
+/** The link of the offer, and its Plateforme, preselected by the link until chosen. */
+function LinkAndPlateforme({
+  url,
+  plateforme: initial,
+  plateformes,
+  errors,
+}: {
+  url: string;
+  plateforme: string;
+  plateformes: Pick<Plateforme, "name" | "domains">[];
+  errors?: Record<string, string>;
+}) {
+  const [plateforme, setPlateforme] = useState(initial);
+  const [chosen, setChosen] = useState(
+    initial !== "" && initial !== plateformeOf(plateformes, url)?.name,
+  );
+  return (
+    <>
+      <TextField
+        name="url"
+        label="Lien de l'offre (facultatif)"
+        type="url"
+        defaultValue={url}
+        errors={errors}
+        onInput={(link) => {
+          if (!chosen) {
+            setPlateforme(plateformeOf(plateformes, link)?.name ?? "");
+          }
+        }}
+      />
+      <PlateformeField
+        names={plateformes.map((known) => known.name)}
+        value={plateforme}
+        onChange={(name) => {
+          setPlateforme(name);
+          setChosen(name.trim() !== "");
+        }}
+        {...(errors?.plateforme ? { error: errors.plateforme } : {})}
+      />
+    </>
+  );
+}

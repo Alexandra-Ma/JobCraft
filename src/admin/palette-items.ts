@@ -2,7 +2,13 @@ import type { CvRow } from "@/corpus/cv-store";
 import type { Corpus } from "@/corpus/schema";
 import { aimOf } from "@/generator/cv";
 import { statusLabels } from "./labels";
-import { corpusSections, generationSections, newCvPath } from "./sections";
+import {
+  candidatureSections,
+  corpusSections,
+  cvSection,
+  newAnnoncePath,
+  newCvPath,
+} from "./sections";
 
 /** What the ⌘K palette offers, by group. */
 export type PaletteGroup = "corpus" | "cvs" | "sections" | "actions";
@@ -34,8 +40,9 @@ export function paletteItems(
   );
   const sections: PaletteItem[] = [
     { label: "Accueil", href: "/admin" },
+    cvSection(),
+    ...candidatureSections(),
     ...corpusSections(corpus),
-    ...generationSections(cvs.length).filter(({ href }) => href !== newCvPath),
   ].map(({ label, href }) => ({
     group: "sections",
     label,
@@ -97,6 +104,7 @@ export function paletteItems(
     { label: "Nouvelle Formation", href: "/admin/formation/nouvelle" },
     { label: "Nouveau Projet", href: "/admin/projets/nouveau" },
     { label: "Nouveau CV", href: newCvPath },
+    { label: "Nouvelle Annonce", href: newAnnoncePath },
   ].map(({ label, href }) => ({
     group: "actions",
     label,

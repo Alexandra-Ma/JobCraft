@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
+import { annonceStore } from "@/corpus/annonce-store";
 import { cvsDir, removeCvFiles } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
@@ -25,6 +26,7 @@ import type { Provider } from "@/generator/provider";
 import { providerFromEnv } from "@/generator/provider-from-env";
 import type { DeleteState } from "./collection-actions";
 import { type FormState, fieldErrors, formToObject } from "./form";
+import { annoncesPath } from "./sections";
 import { requireSession } from "./session";
 import { cvUsagesOf, doneParams } from "./usages";
 
@@ -58,6 +60,11 @@ export type AnnonceFormState = {
     keywords: string;
   };
   errors?: Record<string, string>;
+  /**
+   * The same job at the same company on the same Plateforme, already saved: told
+   * before saving anyway (ADR 0009).
+   */
+  similar?: { id: number; label: string };
 };
 
 const text = (formData: FormData, name: string) => {
@@ -189,7 +196,8 @@ async function readAnnonce(
 
 /**
  * The Annonce form, in two steps: « Analyser » (pasted or by link), then « Générer le
- * CV » once its fields are checked; « Recommencer » goes back to an empty form.
+ * CV » or « Enregistrer l'Annonce » once its fields are checked; « Recommencer » goes
+ * back to an empty form.
  */
 export async function annonceFormAction(
   previous: AnnonceFormState,
@@ -199,6 +207,10 @@ export async function annonceFormAction(
   switch (text(formData, "intent")) {
     case "generate":
       return generateFromAnnonce(previous, formData);
+    case "save":
+      return saveAnnonce(previous, formData, false);
+    case "save-anyway":
+      return saveAnnonce(previous, formData, true);
     case "restart":
       return { step: "paste", values: emptyAnnonce };
     default:
@@ -206,11 +218,8 @@ export async function annonceFormAction(
   }
 }
 
-/** Starts a CV for the Annonce whose fields Alexandra checked. */
-async function generateFromAnnonce(
-  previous: AnnonceFormState,
-  formData: FormData,
-): Promise<AnnonceFormState> {
+/** The Annonce as Alexandra checked it, or why it cannot be saved. */
+function checkedAnnonce(previous: AnnonceFormState, formData: FormData) {
   const values = {
     text: text(formData, "text"),
     url: text(formData, "url").trim(),
@@ -231,15 +240,67 @@ async function generateFromAnnonce(
     keywords: splitKeywords(values.keywords),
     ...(values.postedAt ? { postedAt: values.postedAt } : {}),
   });
-  if (!annonce.success) {
+  return annonce.success
+    ? { ok: true as const, values, annonce: annonce.data }
+    : {
+        ok: false as const,
+        refused: {
+          step: "review",
+          values,
+          errors: errorsOf(annonce.error.issues),
+        } satisfies AnnonceFormState,
+      };
+}
+
+/** Starts a CV for the Annonce whose fields Alexandra checked. */
+async function generateFromAnnonce(
+  previous: AnnonceFormState,
+  formData: FormData,
+): Promise<AnnonceFormState> {
+  const checked = checkedAnnonce(previous, formData);
+  if (!checked.ok) return checked.refused;
+  const unavailable = launch({ kind: "annonce", annonce: checked.annonce });
+  return {
+    step: "review",
+    values: checked.values,
+    errors: { "": unavailable },
+  };
+}
+
+/**
+ * Saves the Annonce checked, to be dealt with, without generating anything (ADR 0009).
+ * A link already saved opens its Annonce instead; the same job at the same company on
+ * the same Plateforme is told first, then saved if Alexandra confirms (`anyway`).
+ */
+async function saveAnnonce(
+  previous: AnnonceFormState,
+  formData: FormData,
+  anyway: boolean,
+): Promise<AnnonceFormState> {
+  const checked = checkedAnnonce(previous, formData);
+  if (!checked.ok) return checked.refused;
+  const { annonce, values } = checked;
+  const store = annonceStore();
+  const existing = annonce.url ? store.withLink(annonce.url) : undefined;
+  if (existing) redirect(`${annoncesPath}/${existing.id}?${doneParams.known}`);
+  const [twin] = store.similar(annonce).samePlateforme;
+  if (twin && !anyway) {
     return {
       step: "review",
       values,
-      errors: errorsOf(annonce.error.issues),
+      similar: {
+        id: twin.id,
+        label: [twin.annonce.title, twin.annonce.company]
+          .filter(Boolean)
+          .join(" · "),
+      },
     };
   }
-  const unavailable = launch({ kind: "annonce", annonce: annonce.data });
-  return { step: "review", values, errors: { "": unavailable } };
+  const id = store.insert(annonce);
+  refresh();
+  redirect(
+    `${annoncesPath}/${id}?${doneParams.created}=${encodeURIComponent(annonce.title)}`,
+  );
 }
 
 /** Cancels a generation still running. */
