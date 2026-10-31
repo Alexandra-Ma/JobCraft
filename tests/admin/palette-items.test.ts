@@ -13,6 +13,17 @@ describe("Palette ⌘K", () => {
     expect(found.map((item) => item.label)).toContain("Nouvelle Expérience");
   });
 
+  it("mène aux Candidatures par leur Kanban, la Liste à part", () => {
+    const sections = items().filter((item) => item.group === "sections");
+
+    expect(sections.find((item) => item.label === "Candidatures")?.href).toBe(
+      "/admin/candidatures/kanban",
+    );
+    expect(
+      sections.find((item) => item.label === "Liste des Candidatures")?.href,
+    ).toBe("/admin/candidatures");
+  });
+
   it("trouve un élément du Corpus sans accents ni majuscules, avec son lien", () => {
     const found = searchPalette(items(), "REACT");
     const react = found.find((item) => item.label === "React");

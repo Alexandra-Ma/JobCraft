@@ -3,6 +3,7 @@
 import {
   BookOpen,
   Briefcase,
+  Columns3,
   Download,
   FileText,
   FolderKanban,
@@ -29,6 +30,7 @@ import {
   corpusPath,
   currentHref,
   cvPath,
+  kanbanPath,
   type Section,
 } from "@/admin/sections";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -46,6 +48,7 @@ const icons: Record<string, LucideIcon> = {
   "/admin/projets": FolderKanban,
   [cvPath]: FileText,
   [candidaturesPath]: ListChecks,
+  [kanbanPath]: Columns3,
   [annoncesPath]: Newspaper,
 };
 
@@ -385,7 +388,7 @@ export function AdminTabBar({ sections }: { sections: Section[] }) {
         {unseen ? <span className="sr-only">, nouveau</span> : null}
       </Link>
       <Link
-        href={candidaturesPath}
+        href={kanbanPath}
         aria-current={
           isWithin(pathname, candidaturesPath) ||
           isWithin(pathname, annoncesPath)
