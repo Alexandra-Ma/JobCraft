@@ -351,6 +351,30 @@ describe("the CV generator in the backups", () => {
     expect(openCvStore(store.connection()).list()).toEqual(list);
   });
 
+  it("brings back an export from before the Annonces had a status, to be dealt with", async () => {
+    const { store } = await withCvs();
+    const exported = exportOf(store);
+    const file = join(root, "corpus-sans-statut.json");
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...exported,
+        generator: {
+          ...exported.generator,
+          annonces: exported.generator.annonces.map(
+            ({ status: _, status_at: __, ...annonce }) => annonce,
+          ),
+        },
+      }),
+    );
+
+    await restoreCorpus(store, file, { uploads, cvs, work: root });
+
+    const [annonce] = dumpGenerator(store.connection()).annonces;
+    expect(annonce?.status).toBe("a-traiter");
+    expect(annonce?.status_at).toBe(annonce?.created_at);
+  });
+
   it("brings back an export from before the generator without any CV", async () => {
     const { store } = await withCvs();
     const file = join(root, "corpus-ancien.json");

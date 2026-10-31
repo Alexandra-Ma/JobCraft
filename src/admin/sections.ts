@@ -60,10 +60,29 @@ export function corpusSections(corpus: Corpus): Section[] {
 export const cvPath = "/admin/cv";
 export const newCvPath = "/admin/cv/nouveau";
 
-/** The CV generator's entries in the navigation. */
-export function generationSections(cvCount: number): Section[] {
+/** Where the Annonces are listed (ADR 0009), and where a new one is added. */
+export const annoncesPath = "/admin/annonces";
+export const newAnnoncePath = "/admin/annonces/nouvelle";
+
+/** The CV entry of the navigation, on its own. */
+export function cvSection(cvCount?: number): Section {
+  return {
+    href: cvPath,
+    label: "CV",
+    ...(cvCount === undefined ? {} : { count: cvCount }),
+  };
+}
+
+/**
+ * The Candidatures group of the navigation, with the number of Annonces still alive
+ * (those the list shows first). The Liste and the Kanban will join it.
+ */
+export function candidatureSections(annonceCount?: number): Section[] {
   return [
-    { href: newCvPath, label: "Nouveau CV" },
-    { href: cvPath, label: "CV", count: cvCount },
+    {
+      href: annoncesPath,
+      label: "Annonces",
+      ...(annonceCount === undefined ? {} : { count: annonceCount }),
+    },
   ];
 }

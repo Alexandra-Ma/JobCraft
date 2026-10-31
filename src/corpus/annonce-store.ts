@@ -1,0 +1,292 @@
+import type { DatabaseSync } from "node:sqlite";
+import { z } from "zod";
+import { type Annonce, annonceSchema } from "../generator/cv.ts";
+import {
+  foldName,
+  hostOf,
+  type Plateforme,
+  plateformeOf,
+} from "../generator/plateforme.ts";
+import { corpusStore } from "./store.ts";
+
+/**
+ * Where an Annonce stands (ADR 0009): to be dealt with, answered (it has its
+ * Candidature) or set aside for now; not kept or expired, for good.
+ */
+export const annonceStatuses = [
+  "a-traiter",
+  "retenue",
+  "ecartee",
+  "non-retenue",
+  "expiree",
+] as const;
+
+export type AnnonceStatus = (typeof annonceStatuses)[number];
+
+/** The statuses an Annonce no longer leaves. */
+export const deadStatuses: readonly AnnonceStatus[] = [
+  "non-retenue",
+  "expiree",
+];
+
+export const annonceStatusLabels: Record<AnnonceStatus, string> = {
+  "a-traiter": "à traiter",
+  retenue: "retenue",
+  ecartee: "écartée",
+  "non-retenue": "non retenue",
+  expiree: "expirée",
+};
+
+/** An Annonce as saved, with where it stands and the CV written for it. */
+export type AnnonceRow = {
+  id: number;
+  annonce: Annonce;
+  status: AnnonceStatus;
+  statusAt: string;
+  createdAt: string;
+  cvs: { id: number; name: string }[];
+};
+
+/** What can be corrected of an Annonce once saved: never its text. */
+export type AnnonceChanges = Pick<
+  Annonce,
+  "title" | "company" | "url" | "plateforme" | "postedAt"
+>;
+
+const rowSchema = z.object({
+  id: z.number(),
+  text: z.string(),
+  url: z.string().nullable(),
+  plateforme: z.string().nullable(),
+  plateforme_id: z.number().nullable(),
+  extraction: z.string(),
+  company: z.string().nullable(),
+  title: z.string(),
+  keywords: z.string(),
+  posted_at: z.string().nullable(),
+  status: z.enum(annonceStatuses),
+  status_at: z.string(),
+  created_at: z.string(),
+});
+
+const select = `
+  SELECT annonces.*, plateformes.name AS plateforme
+  FROM annonces
+  LEFT JOIN plateformes ON plateformes.id = annonces.plateforme_id`;
+
+const plateformeRows = z.array(
+  z.object({ id: z.number(), name: z.string(), domains: z.string() }),
+);
+
+const cvRows = z.array(
+  z.object({ id: z.number(), name: z.string(), annonce_id: z.number() }),
+);
+
+/**
+ * A link as compared for duplicates: without its anchor, its final slash or the case
+ * of its host. `undefined` for what is not a web address.
+ */
+export function linkKey(link: string): string | undefined {
+  try {
+    const url = new URL(link.trim());
+    url.hash = "";
+    return url.href.replace(/\/$/, "");
+  } catch {
+    return undefined;
+  }
+}
+
+/** The Annonces and their Plateformes, in the database of the Corpus. */
+export function openAnnonceStore(db: DatabaseSync) {
+  const now = () => new Date().toISOString();
+
+  function plateformes(): Plateforme[] {
+    return plateformeRows
+      .parse(
+        db
+          .prepare("SELECT id, name, domains FROM plateformes ORDER BY name")
+          .all(),
+      )
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        domains: z.array(z.string()).parse(JSON.parse(row.domains)),
+      }));
+  }
+
+  /**
+   * The Plateforme of that name (case and accents ignored), created if new. A link no
+   * Plateforme knows teaches it its domain, to preselect it next time.
+   */
+  function plateformeFor(name: string, url?: string): number {
+    const all = plateformes();
+    const id =
+      all.find((plateforme) => foldName(plateforme.name) === foldName(name))
+        ?.id ??
+      Number(
+        db
+          .prepare(
+            "INSERT INTO plateformes (name, domains, created_at) VALUES (?, '[]', ?)",
+          )
+          .run(name.trim(), now()).lastInsertRowid,
+      );
+    const host = url ? hostOf(url) : undefined;
+    if (url && host && !plateformeOf(all, url)) {
+      const domains = all.find((plateforme) => plateforme.id === id)?.domains;
+      db.prepare("UPDATE plateformes SET domains = ? WHERE id = ?").run(
+        JSON.stringify([...(domains ?? []), host]),
+        id,
+      );
+    }
+    return id;
+  }
+
+  function toRow(
+    raw: unknown,
+    cvs: Map<number, { id: number; name: string }[]>,
+  ): AnnonceRow {
+    const row = rowSchema.parse(raw);
+    return {
+      id: row.id,
+      annonce: annonceSchema.parse({
+        text: row.text,
+        ...(row.url ? { url: row.url } : {}),
+        ...(row.plateforme ? { plateforme: row.plateforme } : {}),
+        extraction: row.extraction,
+        title: row.title,
+        ...(row.company ? { company: row.company } : {}),
+        keywords: JSON.parse(row.keywords),
+        ...(row.posted_at ? { postedAt: row.posted_at } : {}),
+      }),
+      status: row.status,
+      statusAt: row.status_at,
+      createdAt: row.created_at,
+      cvs: cvs.get(row.id) ?? [],
+    };
+  }
+
+  /** The CV of each Annonce, the oldest first. */
+  function cvsByAnnonce() {
+    const byAnnonce = new Map<number, { id: number; name: string }[]>();
+    for (const cv of cvRows.parse(
+      db
+        .prepare(
+          "SELECT id, name, annonce_id FROM cvs WHERE annonce_id IS NOT NULL ORDER BY id",
+        )
+        .all(),
+    )) {
+      byAnnonce.set(cv.annonce_id, [
+        ...(byAnnonce.get(cv.annonce_id) ?? []),
+        { id: cv.id, name: cv.name },
+      ]);
+    }
+    return byAnnonce;
+  }
+
+  /** Every Annonce, the last added first. */
+  function list(): AnnonceRow[] {
+    const cvs = cvsByAnnonce();
+    return db
+      .prepare(`${select} ORDER BY annonces.created_at DESC, annonces.id DESC`)
+      .all()
+      .map((row) => toRow(row, cvs));
+  }
+
+  return {
+    plateformes,
+
+    /** A new Annonce, to be dealt with. */
+    insert(annonce: Annonce): number {
+      const at = now();
+      return Number(
+        db
+          .prepare(
+            "INSERT INTO annonces (text, url, plateforme_id, extraction, company, title, keywords, posted_at, status, status_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'a-traiter', ?, ?)",
+          )
+          .run(
+            annonce.text,
+            annonce.url ?? null,
+            annonce.plateforme
+              ? plateformeFor(annonce.plateforme, annonce.url)
+              : null,
+            annonce.extraction,
+            annonce.company ?? null,
+            annonce.title,
+            JSON.stringify(annonce.keywords),
+            annonce.postedAt ?? null,
+            at,
+            at,
+          ).lastInsertRowid,
+      );
+    },
+
+    list,
+
+    get(id: number): AnnonceRow | undefined {
+      const row = db.prepare(`${select} WHERE annonces.id = ?`).get(id);
+      return row ? toRow(row, cvsByAnnonce()) : undefined;
+    },
+
+    /** The Annonce saved with the same link, if any: never saved twice. */
+    withLink(url: string): AnnonceRow | undefined {
+      const key = linkKey(url);
+      return key === undefined
+        ? undefined
+        : list().find(
+            (row) => row.annonce.url && linkKey(row.annonce.url) === key,
+          );
+    },
+
+    /**
+     * The other Annonces of the same job at the same company: on the same Plateforme
+     * (or neither has one), a likely duplicate; on another one, the same offer seen
+     * elsewhere, to answer there too (ADR 0009).
+     */
+    similar(
+      annonce: Pick<Annonce, "title" | "company" | "plateforme">,
+      except?: number,
+    ): { samePlateforme: AnnonceRow[]; otherPlateforme: AnnonceRow[] } {
+      const company = annonce.company ? foldName(annonce.company) : "";
+      const same = list().filter(
+        (row) =>
+          row.id !== except &&
+          company !== "" &&
+          foldName(row.annonce.company ?? "") === company &&
+          foldName(row.annonce.title) === foldName(annonce.title),
+      );
+      const plateforme = foldName(annonce.plateforme ?? "");
+      const onSame = (row: AnnonceRow) =>
+        foldName(row.annonce.plateforme ?? "") === plateforme;
+      return {
+        samePlateforme: same.filter(onSame),
+        otherPlateforme: same.filter((row) => !onSame(row)),
+      };
+    },
+
+    /** Corrects what was detected or typed; the text stays as it was. */
+    update(id: number, changes: AnnonceChanges): boolean {
+      const changed = db
+        .prepare(
+          "UPDATE annonces SET title = ?, company = ?, url = ?, plateforme_id = ?, posted_at = ? WHERE id = ?",
+        )
+        .run(
+          changes.title,
+          changes.company ?? null,
+          changes.url ?? null,
+          changes.plateforme
+            ? plateformeFor(changes.plateforme, changes.url)
+            : null,
+          changes.postedAt ?? null,
+          id,
+        ).changes;
+      return Number(changed) > 0;
+    },
+  };
+}
+
+export type AnnonceStore = ReturnType<typeof openAnnonceStore>;
+
+/** The Annonces of the site's database (the same connection as the Corpus). */
+export function annonceStore(): AnnonceStore {
+  return openAnnonceStore(corpusStore().connection());
+}

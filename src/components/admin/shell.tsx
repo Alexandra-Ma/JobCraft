@@ -4,16 +4,17 @@ import {
   BookOpen,
   Briefcase,
   Download,
-  FilePlus2,
   FileText,
   FolderKanban,
   GraduationCap,
   House,
   LogOut,
   type LucideIcon,
+  Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  Send,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -22,10 +23,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logout } from "@/admin/actions";
 import {
+  annoncesPath,
   corpusPath,
   currentHref,
   cvPath,
-  newCvPath,
   type Section,
 } from "@/admin/sections";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -41,8 +42,8 @@ const icons: Record<string, LucideIcon> = {
   "/admin/competences": Sparkles,
   "/admin/formation": GraduationCap,
   "/admin/projets": FolderKanban,
-  [newCvPath]: FilePlus2,
   [cvPath]: FileText,
+  [annoncesPath]: Newspaper,
 };
 
 const isWithin = (pathname: string, href: string) =>
@@ -109,7 +110,7 @@ function SidebarLink({
   );
 }
 
-/** A titled group of the sidebar (Corpus, Génération), with its sub-entries. */
+/** A titled group of the sidebar (Candidatures, Corpus), with its sub-entries. */
 function SidebarGroup({
   title,
   sections,
@@ -121,7 +122,6 @@ function SidebarGroup({
   collapsed: boolean;
   pathname: string;
 }) {
-  const unseen = useUnseenGenerations();
   const groupCurrent = currentHref(
     pathname,
     sections.map((section) => section.href),
@@ -155,7 +155,6 @@ function SidebarGroup({
                 icon={icons[section.href] ?? BookOpen}
                 collapsed={collapsed}
                 current={within && !unfolded}
-                dot={section.href === cvPath && unseen}
               />
               {unfolded ? (
                 <ul className="m-0 mt-0.5 flex list-none flex-col gap-0.5 p-0 pl-8">
@@ -190,13 +189,17 @@ function SidebarGroup({
 /** The permanent navigation of the Backoffice on large screens, collapsible to an icon rail. */
 export function AdminSidebar({
   sections,
-  generation,
+  cv,
+  candidatures,
 }: {
+  /** The Corpus group. */
   sections: Section[];
-  /** The CV generator's entries. */
-  generation: Section[];
+  /** The CV, on their own: with the Candidatures, the heart of the Backoffice. */
+  cv: Section;
+  candidatures: Section[];
 }) {
   const pathname = usePathname();
+  const unseen = useUnseenGenerations();
   const [collapsed, setCollapsed] = useState(false);
   const shortcut = useOpenShortcut();
 
@@ -274,15 +277,22 @@ export function AdminSidebar({
           collapsed={collapsed}
           current={pathname === homePath}
         />
+        <SidebarLink
+          {...cv}
+          icon={FileText}
+          collapsed={collapsed}
+          current={isWithin(pathname, cvPath)}
+          dot={unseen}
+        />
         <SidebarGroup
-          title="Corpus"
-          sections={sections}
+          title="Candidatures"
+          sections={candidatures}
           collapsed={collapsed}
           pathname={pathname}
         />
         <SidebarGroup
-          title="Génération"
-          sections={generation}
+          title="Corpus"
+          sections={sections}
           collapsed={collapsed}
           pathname={pathname}
         />
@@ -349,14 +359,6 @@ export function AdminTabBar({ sections }: { sections: Section[] }) {
         Accueil
       </Link>
       <Link
-        href={corpusPath}
-        aria-current={inCorpus ? "page" : undefined}
-        className={tabClass}
-      >
-        <BookOpen aria-hidden="true" size={20} strokeWidth={1.8} />
-        Corpus
-      </Link>
-      <Link
         href={cvPath}
         aria-current={isWithin(pathname, cvPath) ? "page" : undefined}
         className={tabClass}
@@ -372,6 +374,22 @@ export function AdminTabBar({ sections }: { sections: Section[] }) {
         </span>
         CV
         {unseen ? <span className="sr-only">, nouveau</span> : null}
+      </Link>
+      <Link
+        href={annoncesPath}
+        aria-current={isWithin(pathname, annoncesPath) ? "page" : undefined}
+        className={tabClass}
+      >
+        <Send aria-hidden="true" size={20} strokeWidth={1.8} />
+        Candidatures
+      </Link>
+      <Link
+        href={corpusPath}
+        aria-current={inCorpus ? "page" : undefined}
+        className={tabClass}
+      >
+        <BookOpen aria-hidden="true" size={20} strokeWidth={1.8} />
+        Corpus
       </Link>
       <button
         type="button"

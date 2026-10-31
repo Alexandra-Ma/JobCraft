@@ -1,0 +1,170 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, describe, expect, it } from "vitest";
+import { linkKey, openAnnonceStore } from "@/corpus/annonce-store";
+import { openCvStore } from "@/corpus/cv-store";
+import { type CorpusStore, openCorpusStore } from "@/corpus/store";
+import type { Annonce } from "@/generator/cv";
+import { fixtureCorpus } from "../fixtures/corpus";
+
+const opened: CorpusStore[] = [];
+afterEach(() => {
+  for (const store of opened.splice(0)) store.close();
+});
+
+/** A database of its own for each test. */
+const fresh = () => {
+  const corpus = openCorpusStore(":memory:");
+  opened.push(corpus);
+  return {
+    annonces: openAnnonceStore(corpus.connection()),
+    cvs: openCvStore(corpus.connection()),
+  };
+};
+
+const annonce = (fields: Partial<Annonce> = {}): Annonce => ({
+  text: "Développeuse React chez Acme. React, TypeScript.",
+  extraction: "pasted",
+  title: "Développeuse React",
+  company: "Acme",
+  keywords: ["React"],
+  ...fields,
+});
+
+describe("une Annonce ajoutée seule", () => {
+  it("est à traiter, sans CV", () => {
+    const { annonces } = fresh();
+
+    const id = annonces.insert(annonce({ plateforme: "LinkedIn" }));
+
+    expect(annonces.get(id)).toMatchObject({
+      status: "a-traiter",
+      cvs: [],
+      annonce: { plateforme: "LinkedIn", title: "Développeuse React" },
+    });
+  });
+
+  it("liste les Annonces de la dernière ajoutée à la plus ancienne, avec leurs CV", () => {
+    const { annonces, cvs } = fresh();
+    const first = annonces.insert(annonce({ title: "Première" }));
+    const cvId = cvs.start(
+      { kind: "annonce", annonce: annonce({ title: "Seconde" }) },
+      "Acme · Seconde",
+    );
+
+    const list = annonces.list();
+
+    expect(list.map((row) => row.annonce.title)).toEqual([
+      "Seconde",
+      "Première",
+    ]);
+    expect(list[0]?.cvs).toEqual([{ id: cvId, name: "Acme · Seconde" }]);
+    expect(list[1]?.id).toBe(first);
+  });
+});
+
+describe("les doublons (ADR 0009)", () => {
+  it("retrouve une Annonce par son lien, à l'ancre et à la barre finale près", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(
+      annonce({ url: "https://www.example.com/offres/42/" }),
+    );
+
+    expect(
+      annonces.withLink("https://www.example.com/offres/42#postuler")?.id,
+    ).toBe(id);
+    expect(
+      annonces.withLink("https://www.example.com/offres/43"),
+    ).toBeUndefined();
+    expect(linkKey("pas un lien")).toBeUndefined();
+  });
+
+  it("distingue la même offre sur la même Plateforme d'une offre vue ailleurs", () => {
+    const { annonces } = fresh();
+    const linkedin = annonces.insert(annonce({ plateforme: "LinkedIn" }));
+    const wttj = annonces.insert(
+      annonce({ plateforme: "Welcome to the Jungle" }),
+    );
+    annonces.insert(annonce({ title: "Autre poste", plateforme: "LinkedIn" }));
+
+    const similar = annonces.similar(
+      annonce({ title: " développeuse react ", plateforme: "linkedin" }),
+    );
+
+    expect(similar.samePlateforme.map((row) => row.id)).toEqual([linkedin]);
+    expect(similar.otherPlateforme.map((row) => row.id)).toEqual([wttj]);
+  });
+
+  it("ne rapproche pas deux Annonces sans entreprise, et s'exclut elle-même", () => {
+    const { annonces } = fresh();
+    const { company: _, ...withoutCompany } = annonce();
+    annonces.insert(withoutCompany);
+    const id = annonces.insert(annonce());
+
+    expect(annonces.similar(withoutCompany).samePlateforme).toEqual([]);
+    expect(annonces.similar(annonce(), id).samePlateforme).toEqual([]);
+  });
+});
+
+describe("corriger une Annonce", () => {
+  it("change le poste, l'entreprise, le lien, la Plateforme et la date, jamais le texte", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce({ plateforme: "LinkedIn" }));
+
+    annonces.update(id, {
+      title: "Développeuse front",
+      url: "https://jobs.acme.example/12",
+      plateforme: "Site d'Acme",
+      postedAt: "2026-10-20",
+    });
+
+    const row = annonces.get(id);
+    expect(row?.annonce).toEqual({
+      ...annonce(),
+      company: undefined,
+      title: "Développeuse front",
+      url: "https://jobs.acme.example/12",
+      plateforme: "Site d'Acme",
+      postedAt: "2026-10-20",
+    });
+    expect(row?.annonce.text).toBe(annonce().text);
+    expect(
+      annonces.plateformes().map((plateforme) => plateforme.name),
+    ).toContain("Site d'Acme");
+  });
+});
+
+describe("la migration du statut", () => {
+  it("rend à traiter les Annonces déjà enregistrées, depuis leur ajout", () => {
+    const dir = mkdtempSync(join(tmpdir(), "annonces-"));
+    try {
+      const path = join(dir, "cv.db");
+      const first = openCorpusStore(path);
+      first.seed(fixtureCorpus);
+      first.close();
+      // As before ticket 02 of step 3: no status.
+      const raw = new DatabaseSync(path);
+      raw.exec(`
+        ALTER TABLE annonces DROP COLUMN status;
+        ALTER TABLE annonces DROP COLUMN status_at;
+        INSERT INTO annonces (text, extraction, title, created_at)
+          VALUES ('Offre', 'pasted', 'Dev', '2026-10-30T08:00:00.000Z');
+        PRAGMA user_version = 7;
+      `);
+      raw.close();
+
+      const reopened = openCorpusStore(path);
+      opened.push(reopened);
+      const [row] = openAnnonceStore(reopened.connection()).list();
+
+      expect(row).toMatchObject({
+        status: "a-traiter",
+        statusAt: "2026-10-30T08:00:00.000Z",
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

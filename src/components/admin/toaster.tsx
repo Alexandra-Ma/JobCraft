@@ -67,6 +67,7 @@ export function Toaster() {
   const created = params.get(doneParams.created);
   const deleted = params.get(doneParams.deleted);
   const frozen = params.get(doneParams.frozen);
+  const known = params.get(doneParams.known);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -76,11 +77,16 @@ export function Toaster() {
   // same address): the same announcement is told only once.
   const announced = useRef<string | null>(null);
   useEffect(() => {
-    if (created === null && deleted === null && frozen === null) {
+    if (
+      created === null &&
+      deleted === null &&
+      frozen === null &&
+      known === null
+    ) {
       announced.current = null;
       return;
     }
-    const announcement = `${pathname}|${created}|${deleted}|${frozen}`;
+    const announcement = `${pathname}|${created}|${deleted}|${frozen}|${known}`;
     if (announced.current === announcement) return;
     announced.current = announcement;
     if (created !== null) {
@@ -98,8 +104,14 @@ export function Toaster() {
     if (frozen !== null) {
       showToast("success", "CV figé\u00a0: ses fichiers sont enregistrés.");
     }
+    if (known !== null) {
+      showToast(
+        "success",
+        "Cette Annonce est déjà enregistrée, avec le même lien\u00a0: la voici.",
+      );
+    }
     router.replace(pathname);
-  }, [created, deleted, frozen, pathname, router]);
+  }, [created, deleted, frozen, known, pathname, router]);
 
   useEffect(() => {
     listeners.add(setList);

@@ -4,7 +4,7 @@ import { moveEntry } from "@/admin/collection-actions";
 import type { Visibility } from "@/corpus/schema";
 import { EntryLink } from "./entry-link";
 import { ItemGroups } from "./item-groups";
-import { ListFilter } from "./list-filter";
+import { type DefaultView, ListFilter } from "./list-filter";
 import { ListHeading } from "./master-detail";
 
 export type ListItem = {
@@ -52,6 +52,7 @@ export function CollectionList({
   note,
   reorderable,
   filterable,
+  defaultView,
 }: {
   title: string;
   basePath: string;
@@ -64,6 +65,8 @@ export function CollectionList({
   reorderable?: "skillCategories" | "skills" | "projects";
   /** Adds a text filter and the badges as filter tags. */
   filterable?: boolean;
+  /** With `filterable`: what shows before a tag is chosen, when not everything does. */
+  defaultView?: DefaultView;
 }) {
   const headingId = `${basePath.split("/").at(-1)}-liste`;
   const count = groups.reduce((total, group) => total + group.items.length, 0);
@@ -141,6 +144,7 @@ export function CollectionList({
       {filterable ? (
         <ListFilter
           label={`Filtrer : ${title}`}
+          {...(defaultView ? { defaultView } : {})}
           groups={groups.map((group) => ({
             title: group.title,
             items: group.items.map((item, index, items) => ({

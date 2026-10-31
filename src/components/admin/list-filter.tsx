@@ -13,6 +13,8 @@ type FilterableItem = {
 
 export type FilterableGroup = { title?: string; items: FilterableItem[] };
 
+export type DefaultView = { label: string; hiddenTags: string[] };
+
 /** Lower case, without accents: « expérience » matches « Experience ». */
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -24,9 +26,15 @@ const fold = (text: string) =>
 export function ListFilter({
   label,
   groups,
+  defaultView,
 }: {
   label: string;
   groups: FilterableGroup[];
+  /**
+   * What shows before a tag is chosen, when not everything does: the items with one of
+   * `hiddenTags` wait for their tag to be chosen.
+   */
+  defaultView?: DefaultView;
 }) {
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<string | null>(null);
@@ -37,8 +45,10 @@ export function ListFilter({
     count: items.filter((item) => item.tags.includes(name)).length,
   }));
   const words = fold(query).split(/\s+/).filter(Boolean);
+  const shownByDefault = (item: FilterableItem) =>
+    !item.tags.some((name) => defaultView?.hiddenTags.includes(name));
   const matches = (item: FilterableItem) =>
-    (tag === null || item.tags.includes(tag)) &&
+    (tag === null ? shownByDefault(item) : item.tags.includes(tag)) &&
     words.every((word) => fold(item.text).includes(word));
   const shown = groups
     .map((group) => ({ ...group, items: group.items.filter(matches) }))
@@ -67,7 +77,8 @@ export function ListFilter({
             onClick={() => setTag(null)}
             className={`${chipClass} bg-neutral text-muted`}
           >
-            Tout · {items.length}
+            {defaultView?.label ?? "Tout"} ·{" "}
+            {items.filter(shownByDefault).length}
           </button>
           {tags.map(({ name, count: tagCount }) => (
             <button

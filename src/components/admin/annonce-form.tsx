@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { type AnnonceFormState, annonceFormAction } from "@/admin/cv-actions";
 import { type Plateforme, plateformeOf } from "@/generator/plateforme";
@@ -35,15 +36,18 @@ const secondary =
 
 /**
  * An Annonce, in two steps: its text pasted (or its link), then what was detected
- * (job, company, date, keywords) checked and corrected before generating.
- * `unavailable`: why no generation is possible, said at once.
+ * (job, company, date, keywords) checked and corrected before generating a CV for it
+ * or, in `save` mode, before saving it alone, to be dealt with (ADR 0009).
+ * `unavailable`: why no analysis or generation is possible, said at once.
  */
 export function AnnonceForm({
   plateformes,
   unavailable,
+  mode = "generate",
 }: {
   plateformes: Pick<Plateforme, "name" | "domains">[];
   unavailable?: string;
+  mode?: "generate" | "save";
 }) {
   const [state, action, pending] = useActionState(annonceFormAction, initial);
   const { values, errors } = state;
@@ -75,8 +79,9 @@ export function AnnonceForm({
       {review ? (
         <>
           <p className="text-muted">
-            Vérifiez ce qui a été relevé dans l'Annonce : le rapport du CV
-            portera sur ces mots-clés.
+            {mode === "save"
+              ? "Vérifiez ce qui a été relevé dans l'Annonce : le rapport de ses CV portera sur ces mots-clés."
+              : "Vérifiez ce qui a été relevé dans l'Annonce : le rapport du CV portera sur ces mots-clés."}
           </p>
           <TextField
             name="title"
@@ -162,18 +167,54 @@ export function AnnonceForm({
           />
         </>
       )}
+      {state.similar ? (
+        <div
+          role="alert"
+          className="space-y-3 rounded-xl bg-accent-soft p-4 text-ink"
+        >
+          <p className="m-0">
+            Une Annonce du même poste dans la même entreprise, sur la même
+            Plateforme, est déjà enregistrée&nbsp;:{" "}
+            <Link href={`/admin/annonces/${state.similar.id}`}>
+              {state.similar.label}
+            </Link>
+            . Est-ce bien une autre offre&nbsp;?
+          </p>
+          <button
+            type="submit"
+            name="intent"
+            value="save-anyway"
+            disabled={pending}
+            className={secondary}
+          >
+            Enregistrer quand même
+          </button>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-4">
         {review ? (
           <>
-            <button
-              type="submit"
-              name="intent"
-              value="generate"
-              disabled={pending}
-              className={primary}
-            >
-              {pending ? "Génération…" : "Générer le CV"}
-            </button>
+            {mode === "save" ? (
+              <button
+                type="submit"
+                name="intent"
+                value="save"
+                disabled={pending}
+                className={primary}
+              >
+                {pending ? "Enregistrement…" : "Enregistrer l'Annonce"}
+              </button>
+            ) : (
+              <button
+                type="submit"
+                name="intent"
+                value="generate"
+                disabled={pending}
+                className={primary}
+              >
+                {pending ? "Génération…" : "Générer le CV"}
+              </button>
+            )}
             <button
               type="submit"
               name="intent"

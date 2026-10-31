@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 import { paletteItems } from "@/admin/palette-items";
-import { corpusSections, generationSections } from "@/admin/sections";
+import {
+  candidatureSections,
+  corpusSections,
+  cvSection,
+} from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { CommandPalette } from "@/components/admin/command-palette";
 import { GenerationWatcher } from "@/components/admin/generations";
@@ -8,6 +12,7 @@ import { SaveBarSlot, saveBarHost } from "@/components/admin/save-bar";
 import { AdminSidebar, AdminTabBar } from "@/components/admin/shell";
 import { Toaster } from "@/components/admin/toaster";
 import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes";
+import { annonceStore, deadStatuses } from "@/corpus/annonce-store";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 
@@ -23,12 +28,16 @@ export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
   const corpus = corpusStore().readComplete();
   const sections = corpusSections(corpus);
   const cvs = cvStore().list();
+  const annonces = annonceStore()
+    .list()
+    .filter((row) => !deadStatuses.includes(row.status));
 
   return (
     <div className="flex min-h-dvh">
       <AdminSidebar
         sections={sections}
-        generation={generationSections(cvs.length)}
+        cv={cvSection(cvs.length)}
+        candidatures={candidatureSections(annonces.length)}
       />
       <div
         {...{ [saveBarHost]: "" }}

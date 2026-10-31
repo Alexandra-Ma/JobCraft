@@ -6,6 +6,7 @@ import {
   generatedCvSchema,
   reportSchema,
 } from "../generator/cv.ts";
+import { annonceStatuses } from "./annonce-store.ts";
 
 /**
  * The tables of the CV generator, in the order they are loaded back (a row only refers
@@ -20,18 +21,26 @@ const tables = {
     domains: z.array(z.string()),
     created_at: z.string(),
   }),
-  annonces: z.object({
-    id: z.number(),
-    text: z.string(),
-    url: z.string().nullable(),
-    plateforme_id: z.number().nullable(),
-    extraction: z.enum(extractions),
-    company: z.string().nullable(),
-    title: z.string(),
-    keywords: z.array(z.string()),
-    posted_at: z.string().nullable(),
-    created_at: z.string(),
-  }),
+  annonces: z
+    .object({
+      id: z.number(),
+      text: z.string(),
+      url: z.string().nullable(),
+      plateforme_id: z.number().nullable(),
+      extraction: z.enum(extractions),
+      company: z.string().nullable(),
+      title: z.string(),
+      keywords: z.array(z.string()),
+      posted_at: z.string().nullable(),
+      // An export from before the Annonce had a status: to be dealt with since it was added.
+      status: z.enum(annonceStatuses).default("a-traiter"),
+      status_at: z.string().optional(),
+      created_at: z.string(),
+    })
+    .transform(({ status_at, ...row }) => ({
+      ...row,
+      status_at: status_at ?? row.created_at,
+    })),
   cibles: z.object({
     id: z.number(),
     data: cibleSchema,

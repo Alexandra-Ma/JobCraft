@@ -25,7 +25,9 @@ test("from a Cible to a draft CV, with its report and in the list", async ({
   page,
 }) => {
   await logIn(page);
-  await nav(page).getByRole("link", { name: "Nouveau CV" }).click();
+  // The CV, then « Ajouter »: the sidebar has no « Nouveau CV » entry.
+  await nav(page).getByRole("link", { name: /^CV/ }).click();
+  await page.getByRole("link", { name: "Ajouter un CV" }).click();
   await expect(page).toHaveURL(/\/admin\/cv\/nouveau$/);
   await generate(page, "Développeuse React (e2e)", "React, Kubernetes");
 

@@ -1,0 +1,222 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { updateAnnonceAction } from "@/admin/annonce-actions";
+import { type AnnonceFormState, annonceFormAction } from "@/admin/cv-actions";
+import { initialFormState } from "@/admin/form";
+import { createSessionToken, sessionCookie } from "@/admin/session-token";
+import { annonceStore } from "@/corpus/annonce-store";
+
+// Outside a Next request: the request's cookies, the redirect and the cache are faked.
+const cookieJar = new Map<string, string>();
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined,
+  }),
+}));
+vi.mock("next/server", () => ({
+  connection: async () => undefined,
+  after: () => undefined,
+}));
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
+  },
+}));
+vi.mock("next/cache", () => ({ refresh: () => undefined }));
+
+const form = (fields: Record<string, string>) => {
+  const data = new FormData();
+  for (const [name, value] of Object.entries(fields)) data.set(name, value);
+  return data;
+};
+
+/** The review step, as left by « Analyser l'Annonce ». */
+const reviewed: AnnonceFormState = {
+  step: "review",
+  values: {
+    text: "",
+    url: "",
+    plateforme: "",
+    extraction: "pasted",
+    title: "",
+    company: "",
+    postedAt: "",
+    keywords: "",
+  },
+};
+
+const fields = (changes: Record<string, string> = {}) => ({
+  text: "Développeuse React chez Globex. React, TypeScript.",
+  title: "Développeuse React",
+  company: "Globex",
+  url: "",
+  plateforme: "LinkedIn",
+  postedAt: "",
+  keywords: "React, TypeScript",
+  ...changes,
+});
+
+/** Saves the Annonce; its address, where the action sends to. */
+const save = async (
+  changes: Record<string, string> = {},
+  intent = "save",
+): Promise<string | AnnonceFormState> => {
+  try {
+    return await annonceFormAction(
+      reviewed,
+      form({ ...fields(changes), intent }),
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("redirect:")) {
+      return error.message.slice("redirect:".length);
+    }
+    throw error;
+  }
+};
+
+const idIn = (address: string | AnnonceFormState) =>
+  typeof address === "string"
+    ? Number(/\/admin\/annonces\/(\d+)/.exec(address)?.[1])
+    : Number.NaN;
+
+describe("enregistrer une Annonce sans générer", () => {
+  beforeEach(() => {
+    cookieJar.clear();
+    vi.stubEnv("SESSION_SECRET", "secret-de-test");
+    cookieJar.set(
+      sessionCookie,
+      createSessionToken(Date.now(), "secret-de-test"),
+    );
+  });
+
+  it("l'enregistre à traiter et ouvre sa fiche, qui le dit", async () => {
+    const address = await save({ url: "https://globex.example/jobs/1" });
+
+    expect(address).toMatch(
+      /^\/admin\/annonces\/\d+\?cree=D%C3%A9veloppeuse%20React$/,
+    );
+    expect(annonceStore().get(idIn(address))).toMatchObject({
+      status: "a-traiter",
+      cvs: [],
+      annonce: { company: "Globex", keywords: ["React", "TypeScript"] },
+    });
+  });
+
+  it("ouvre l'Annonce déjà enregistrée avec le même lien, sans doublon", async () => {
+    const first = await save({
+      title: "Data analyst",
+      url: "https://globex.example/jobs/2",
+    });
+    const count = annonceStore().list().length;
+
+    const again = await save({
+      title: "Data analyst",
+      url: "https://globex.example/jobs/2/",
+      plateforme: "Indeed",
+    });
+
+    expect(again).toBe(`/admin/annonces/${idIn(first)}?deja-enregistree`);
+    expect(annonceStore().list()).toHaveLength(count);
+  });
+
+  it("prévient pour le même poste sur la même Plateforme, puis enregistre si on confirme", async () => {
+    const first = await save({ title: "Lead dev", company: "Initech" });
+    const count = annonceStore().list().length;
+
+    const warned = await save({ title: "Lead dev", company: "Initech" });
+
+    expect(warned).toMatchObject({
+      step: "review",
+      similar: { id: idIn(first), label: "Lead dev · Initech" },
+    });
+    expect(annonceStore().list()).toHaveLength(count);
+    expect(
+      idIn(
+        await save({ title: "Lead dev", company: "Initech" }, "save-anyway"),
+      ),
+    ).toBeGreaterThan(idIn(first));
+  });
+
+  it("enregistre sans prévenir la même offre vue sur une autre Plateforme", async () => {
+    await save({ title: "Product owner", company: "Hooli" });
+
+    const other = await save({
+      title: "Product owner",
+      company: "Hooli",
+      plateforme: "Welcome to the Jungle",
+    });
+
+    expect(typeof other).toBe("string");
+  });
+
+  it("refuse une Annonce sans poste, à côté du champ", async () => {
+    expect(await save({ title: " " })).toMatchObject({
+      errors: { title: "Le poste est obligatoire." },
+    });
+  });
+});
+
+describe("corriger une Annonce enregistrée", () => {
+  beforeEach(() => {
+    vi.stubEnv("SESSION_SECRET", "secret-de-test");
+    cookieJar.set(
+      sessionCookie,
+      createSessionToken(Date.now(), "secret-de-test"),
+    );
+  });
+
+  const correct = (id: number, changes: Record<string, string>) =>
+    updateAnnonceAction(
+      id,
+      initialFormState,
+      form({
+        title: "Développeuse React",
+        company: "Globex",
+        url: "",
+        plateforme: "",
+        postedAt: "",
+        ...changes,
+      }),
+    );
+
+  it("enregistre les champs corrigés et retire ceux qu'on vide", async () => {
+    const id = annonceStore().insert({
+      text: "Offre",
+      extraction: "pasted",
+      title: "Dev",
+      company: "Globex",
+      keywords: [],
+    });
+
+    const state = await correct(id, { company: "", plateforme: "indeed" });
+
+    expect(state.saved).toBe(true);
+    expect(state.values).toMatchObject({ plateforme: "Indeed" });
+    const { annonce } = annonceStore().get(id) ?? {};
+    expect(annonce?.title).toBe("Développeuse React");
+    expect(annonce?.company).toBeUndefined();
+    expect(annonce?.text).toBe("Offre");
+  });
+
+  it("refuse le lien d'une autre Annonce", async () => {
+    annonceStore().insert({
+      text: "Offre",
+      url: "https://globex.example/jobs/9",
+      extraction: "pasted",
+      title: "Dev",
+      keywords: [],
+    });
+    const id = annonceStore().insert({
+      text: "Autre offre",
+      extraction: "pasted",
+      title: "Dev",
+      keywords: [],
+    });
+
+    expect(
+      await correct(id, { url: "https://globex.example/jobs/9#top" }),
+    ).toMatchObject({
+      errors: { url: "Ce lien est déjà celui d'une autre Annonce." },
+    });
+  });
+});
