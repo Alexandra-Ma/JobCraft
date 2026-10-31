@@ -93,3 +93,46 @@ test("on a 320 px phone, Nouveau CV with saved Annonces fits the screen and pass
     .analyze();
   expect(results.violations).toEqual([]);
 });
+
+test("a link already saved, pasted in Nouveau CV: told, then the CV is written for the Annonce saved, corrected", async ({
+  page,
+}) => {
+  const suffix = Date.now().toString(36);
+  const link = `https://jobs-${suffix}.example/offre/9`;
+  await logIn(page);
+  await page.goto("/admin/annonces/nouvelle");
+  let form = page.getByRole("form", { name: "Annonce" });
+  await form
+    .getByLabel("Texte de l'Annonce")
+    .fill(`Dev Nim ${suffix}\nEntreprise : Vandelay`);
+  await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
+  await form.getByLabel("Lien de l'offre (facultatif)").fill(link);
+  await form.getByRole("button", { name: "Enregistrer l'Annonce" }).click();
+  await expect(page).toHaveURL(/\/admin\/annonces\/\d+$/);
+  const annonce = new URL(page.url()).pathname;
+
+  await page.goto("/admin/cv/nouveau");
+  form = page.getByRole("form", { name: "Annonce", exact: true });
+  await form.getByLabel("Ou son lien").fill(link);
+  await form
+    .getByLabel("Texte de l'Annonce")
+    .fill(`Dev Nim ${suffix}\nEntreprise : Vandelay`);
+  await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
+  await form
+    .getByLabel("Poste", { exact: true })
+    .fill(`Dev Nim senior ${suffix}`);
+  await form.getByLabel("Lien de l'offre (facultatif)").fill(link);
+  await form.getByRole("button", { name: "Générer le CV" }).click();
+
+  const warning = page.getByRole("alert").filter({ hasText: "même lien" });
+  await expect(warning.getByRole("link")).toHaveAttribute("href", annonce);
+  await warning
+    .getByRole("button", { name: "Corriger l'Annonce enregistrée et générer" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/cv\/\d+$/);
+  await expect(page.getByRole("region", { name: "Rapport" })).toBeVisible();
+  await page.goto(annonce);
+  await expect(
+    page.getByRole("heading", { level: 1, name: `Dev Nim senior ${suffix}` }),
+  ).toBeVisible();
+});

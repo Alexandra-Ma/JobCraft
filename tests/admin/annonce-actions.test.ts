@@ -368,7 +368,7 @@ describe("générer un CV pour une Annonce (ticket 04)", () => {
     });
   });
 
-  it("une nouvelle Annonce au lien déjà connu : le CV est écrit pour celle qui existe", async () => {
+  it("une nouvelle Annonce au lien déjà connu : prévient, sans rien créer", async () => {
     const first = await save({
       title: "Ops",
       company: "Soylent",
@@ -376,15 +376,41 @@ describe("générer un CV pour une Annonce (ticket 04)", () => {
     });
     const count = annonceStore().list().length;
 
-    const cv = cvIn(
-      await save(
-        { title: "Ops corrigé", url: "https://soylent.example/jobs/3" },
-        "generate",
-      ),
+    const warned = await save(
+      { title: "Ops corrigé", url: "https://soylent.example/jobs/3" },
+      "generate",
     );
 
-    expect(cv?.annonceId).toBe(idIn(first));
+    expect(warned).toMatchObject({
+      step: "review",
+      known: { id: idIn(first), label: "Ops · Soylent" },
+    });
     expect(annonceStore().list()).toHaveLength(count);
+  });
+
+  it("puis écrit le CV pour l'Annonce enregistrée, telle quelle ou corrigée", async () => {
+    const first = await save({
+      title: "Data engineer",
+      company: "Soylent",
+      url: "https://soylent.example/jobs/4",
+    });
+    const changes = {
+      title: "Data engineer senior",
+      company: "Soylent",
+      url: "https://soylent.example/jobs/4",
+    };
+
+    const asIs = cvIn(await save(changes, "generate-known"));
+    expect(asIs?.annonceId).toBe(idIn(first));
+    expect(annonceStore().get(idIn(first))?.annonce.title).toBe(
+      "Data engineer",
+    );
+
+    const corrected = cvIn(await save(changes, "generate-known-corrected"));
+    expect(corrected?.annonceId).toBe(idIn(first));
+    expect(annonceStore().get(idIn(first))?.annonce.title).toBe(
+      "Data engineer senior",
+    );
   });
 
   it("le même poste sur la même Plateforme est signalé, puis généré si on confirme", async () => {

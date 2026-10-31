@@ -71,6 +71,11 @@ export type AnnonceFormState = {
    * before saving anyway (ADR 0009).
    */
   similar?: { id: number; label: string };
+  /**
+   * The Annonce already saved with the same link, when generating: Alexandra chooses
+   * to write the CV for it as it is, or with her corrections.
+   */
+  known?: { id: number; label: string };
 };
 
 const text = (formData: FormData, name: string) => {
@@ -215,6 +220,10 @@ export async function annonceFormAction(
       return generateFromAnnonce(previous, formData, false);
     case "generate-anyway":
       return generateFromAnnonce(previous, formData, true);
+    case "generate-known":
+      return generateFromAnnonce(previous, formData, false, "as-is");
+    case "generate-known-corrected":
+      return generateFromAnnonce(previous, formData, false, "corrected");
     case "save":
       return saveAnnonce(previous, formData, false);
     case "save-anyway":
@@ -262,26 +271,45 @@ function checkedAnnonce(previous: AnnonceFormState, formData: FormData) {
 
 /**
  * Starts a CV for the Annonce whose fields Alexandra checked, saved with it (ADR 0009).
- * A link already saved: the CV is written for that Annonce, never saved twice. The same
- * job at the same company on the same Plateforme is told first, then generated if
- * Alexandra confirms (`anyway`).
+ * A link already saved is never saved twice: Alexandra is told, then chooses to write
+ * the CV for that Annonce as it is (`known: "as-is"`) or with her corrections
+ * (`known: "corrected"`; its text stays as archived). The same job at the same company
+ * on the same Plateforme is told first, then generated if she confirms (`anyway`).
  */
 async function generateFromAnnonce(
   previous: AnnonceFormState,
   formData: FormData,
   anyway: boolean,
+  known?: "as-is" | "corrected",
 ): Promise<AnnonceFormState> {
   const checked = checkedAnnonce(previous, formData);
   if (!checked.ok) return checked.refused;
   const { annonce, values } = checked;
   const store = annonceStore();
   const existing = annonce.url ? store.withLink(annonce.url) : undefined;
-  const twin = existing ? undefined : store.similar(annonce).samePlateforme[0];
+  if (existing) {
+    if (!known) return { step: "review", values, known: similarOf(existing) };
+    if (known === "corrected") {
+      const { title, company, url, plateforme, postedAt } = annonce;
+      store.update(existing.id, {
+        title,
+        ...(company ? { company } : {}),
+        ...(url ? { url } : {}),
+        ...(plateforme ? { plateforme } : {}),
+        ...(postedAt ? { postedAt } : {}),
+      });
+    }
+    const saved = store.get(existing.id) ?? existing;
+    const unavailable = launch(
+      { kind: "annonce", annonce: saved.annonce },
+      saved.id,
+    );
+    return { step: "review", values, errors: { "": unavailable } };
+  }
+  const twin = store.similar(annonce).samePlateforme[0];
   if (twin && !anyway)
     return { step: "review", values, similar: similarOf(twin) };
-  const unavailable = existing
-    ? launch({ kind: "annonce", annonce: existing.annonce }, existing.id)
-    : launch({ kind: "annonce", annonce });
+  const unavailable = launch({ kind: "annonce", annonce });
   return { step: "review", values, errors: { "": unavailable } };
 }
 

@@ -121,6 +121,23 @@ describe("la Candidature d'une Annonce", () => {
     expect(stores.annonces.get(annonceId)?.status).toBe("a-traiter");
   });
 
+  it("se crée pour une Annonce écartée, qui est reprise : retenue, à la date du jour", () => {
+    const stores = fresh();
+    const annonceId = stores.annonces.insert(annonce);
+    stores.annonces.setStatus(annonceId, "ecartee");
+    const before = stores.annonces.get(annonceId)?.statusAt ?? "";
+
+    const created = stores.candidatures.createForAnnonce({
+      annonceId,
+      status: "a-envoyer",
+    });
+
+    expect(created.ok).toBe(true);
+    const row = stores.annonces.get(annonceId);
+    expect(row?.status).toBe("retenue");
+    expect(row && row.statusAt >= before).toBe(true);
+  });
+
   it("une seule par Annonce, et jamais pour une Annonce morte", () => {
     const stores = fresh();
     const answered = stores.annonces.insert(annonce);

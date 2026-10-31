@@ -109,6 +109,25 @@ test("a Candidature to send keeps its draft CV, which can no longer be deleted",
   ).toBeVisible();
 });
 
+test("an Annonce set aside gets its Candidature: told first, then « retenue »", async ({
+  page,
+}) => {
+  await logIn(page);
+  await saveAnnonce(page, `Dev Zig ${Date.now().toString(36)}`, "Kramerica");
+  await page.getByRole("button", { name: "Écarter" }).click();
+  await expect(page.getByRole("main")).toContainText("écartée");
+
+  const form = page.getByRole("form", { name: "Créer la Candidature" });
+  await expect(form).toContainText("Cette Annonce est écartée");
+  await form.getByRole("button", { name: "Créer la Candidature" }).click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
+  await page
+    .getByRole("region", { name: "Annonce", exact: true })
+    .getByRole("link")
+    .click();
+  await expect(page.getByRole("main")).toContainText("Retenue");
+});
+
 test("on a 320 px phone, the Candidatures tab leads to the Liste, which fits the screen", async ({
   page,
 }) => {
