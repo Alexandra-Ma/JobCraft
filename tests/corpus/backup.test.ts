@@ -377,7 +377,8 @@ describe("the CV generator in the backups", () => {
         generator: {
           ...exported.generator,
           annonces: exported.generator.annonces.map(
-            ({ status: _, status_at: __, ...annonce }) => annonce,
+            ({ status: _, status_at: __, archived: ___, ...annonce }) =>
+              annonce,
           ),
         },
       }),
@@ -388,6 +389,8 @@ describe("the CV generator in the backups", () => {
     const [annonce] = dumpGenerator(store.connection()).annonces;
     expect(annonce?.status).toBe("a-traiter");
     expect(annonce?.status_at).toBe(annonce?.created_at);
+    // Nor whether its text was archived: it was, before the CSV import.
+    expect(annonce?.archived).toBe(1);
   });
 
   it("brings back the Réglages; an export from before them, with their defaults", async () => {

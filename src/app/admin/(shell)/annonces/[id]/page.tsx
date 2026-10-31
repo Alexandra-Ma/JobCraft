@@ -99,7 +99,7 @@ export default async function Annonce({
           {annonceStatusLabels[row.status]}
         </span>
         Ajoutée le {longDay.format(new Date(row.createdAt))} ·{" "}
-        {readFrom[annonce.extraction]}
+        {row.archived ? readFrom[annonce.extraction] : "Importée d'un CSV"}
       </p>
       <AnnonceStatusButtons
         status={row.status}
@@ -170,7 +170,8 @@ export default async function Annonce({
           </p>
         )}
         {/* An Annonce not kept or expired gets no more CV. */}
-        {deadStatuses.includes(row.status) ? null : (
+        {/* Nor one imported from a CSV: no text to write it for. */}
+        {deadStatuses.includes(row.status) || !row.archived ? null : (
           <GenerateFromAnnonce annonceId={row.id} />
         )}
       </section>
@@ -232,12 +233,18 @@ export default async function Annonce({
         <h2 id="texte" className="text-lg font-semibold">
           Texte de l'Annonce
         </h2>
-        <p className="text-sm text-muted">
-          Gardé tel qu'il était : il ne se modifie pas.
-        </p>
-        <div className="rounded-xl bg-surface p-4 whitespace-pre-wrap break-words shadow-[0_0_0_1px_var(--line)]">
-          {annonce.text}
-        </div>
+        {row.archived ? (
+          <>
+            <p className="text-sm text-muted">
+              Gardé tel qu'il était : il ne se modifie pas.
+            </p>
+            <div className="rounded-xl bg-surface p-4 whitespace-pre-wrap break-words shadow-[0_0_0_1px_var(--line)]">
+              {annonce.text}
+            </div>
+          </>
+        ) : (
+          <p className="text-muted">Texte non archivé (importée d'un CSV).</p>
+        )}
       </section>
 
       <DeleteForm

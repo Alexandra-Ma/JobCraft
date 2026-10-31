@@ -35,6 +35,8 @@ const tables = {
       posted_at: z.string().nullable(),
       // An export from before the Annonce had a status: to be dealt with since it was added.
       status: z.enum(annonceStatuses).default("a-traiter"),
+      // An export from before the CSV import: every text was archived.
+      archived: z.number().default(1),
       status_at: z.string().optional(),
       created_at: z.string(),
     })

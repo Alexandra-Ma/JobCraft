@@ -247,4 +247,14 @@ export const migrations: Migration[] = [
     updated_at TEXT NOT NULL
   );
   `,
+  // 11. The Annonces of the Candidatures imported from a CSV (ticket 11): their text was
+  // never archived, kept empty and said so.
+  (db) => {
+    const columns = db.prepare("PRAGMA table_info(annonces)").all();
+    if (!columns.some((column) => column.name === "archived")) {
+      db.exec(
+        "ALTER TABLE annonces ADD COLUMN archived INTEGER NOT NULL DEFAULT 1 CHECK (archived IN (0, 1))",
+      );
+    }
+  },
 ];

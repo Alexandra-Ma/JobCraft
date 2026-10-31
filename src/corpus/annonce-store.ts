@@ -48,6 +48,11 @@ export type AnnonceRow = {
   cvs: { id: number; name: string }[];
   /** The Candidature answering it (one at most): then it is « retenue ». */
   candidatureId?: number;
+  /**
+   * Whether its text was kept as it was: not for an Annonce imported from a CSV
+   * (ticket 11), whose text is empty.
+   */
+  archived: boolean;
 };
 
 /** What can be corrected of an Annonce once saved: never its text. */
@@ -71,6 +76,7 @@ const rowSchema = z.object({
   status_at: z.string(),
   created_at: z.string(),
   candidature_id: z.number().nullable(),
+  archived: z.number(),
 });
 
 const select = `
@@ -151,9 +157,15 @@ export function openAnnonceStore(db: DatabaseSync) {
     cvs: Map<number, { id: number; name: string }[]>,
   ): AnnonceRow {
     const row = rowSchema.parse(raw);
+    // An Annonce imported from a CSV has no text: the rest of it is checked as usual.
+    const schema =
+      row.archived === 1
+        ? annonceSchema
+        : annonceSchema.extend({ text: z.string() });
     return {
       id: row.id,
-      annonce: annonceSchema.parse({
+      archived: row.archived === 1,
+      annonce: schema.parse({
         text: row.text,
         ...(row.url ? { url: row.url } : {}),
         ...(row.plateforme ? { plateforme: row.plateforme } : {}),

@@ -337,6 +337,13 @@ export async function generateFromSavedAnnonceAction(
       error: `Cette Annonce est ${annonceStatusLabels[row.status]}\u00a0: elle n'aura plus de CV.`,
     };
   }
+  // Imported from a CSV (ticket 11): no text to write a CV for.
+  if (!row.archived) {
+    return {
+      error:
+        "Cette Annonce a \u00e9t\u00e9 import\u00e9e d'un CSV, sans son texte\u00a0: collez-le dans une nouvelle Annonce pour g\u00e9n\u00e9rer un CV.",
+    };
+  }
   return { error: launch({ kind: "annonce", annonce: row.annonce }, row.id) };
 }
 

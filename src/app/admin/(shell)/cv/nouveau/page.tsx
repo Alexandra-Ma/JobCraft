@@ -18,7 +18,8 @@ export default async function NouveauCv() {
   // The Annonces still alive, the last added first, as their list shows them.
   const annonces = annonceStore()
     .list()
-    .filter((row) => !deadStatuses.includes(row.status))
+    // Alive, with a text to write for (not imported from a CSV).
+    .filter((row) => !deadStatuses.includes(row.status) && row.archived)
     .map(({ id, annonce, status }) => ({
       id,
       label: [
