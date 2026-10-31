@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { openAnnonceStore } from "@/corpus/annonce-store";
 import { openCvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import { analyzeAnnonce } from "@/generator/annonce-analysis";
@@ -8,6 +9,7 @@ import { demoProvider, scriptedProvider } from "@/generator/provider";
 
 const corpus = () => corpusStore().readComplete();
 const store = () => openCvStore(corpusStore().connection());
+const annonces = () => openAnnonceStore(corpusStore().connection());
 
 const annonce: Annonce = {
   text: "Développeuse React\nEntreprise : Malt\nCompétences : React, Kubernetes",
@@ -107,18 +109,49 @@ describe("CV d'une Annonce", () => {
     expect(store().get(id)?.source).toEqual({ kind: "annonce", annonce: bare });
   });
 
-  it("supprimer le CV supprime son Annonce", async () => {
+  it("supprimer le CV garde son Annonce, à traiter dans la liste (ADR 0009)", async () => {
     const id = await generateCv(corpus(), source, demoProvider, store());
-    const count = () =>
-      corpusStore()
-        .connection()
-        .prepare("SELECT count(*) AS n FROM annonces")
-        .get();
-    const before = count();
+    const annonceId = store().get(id)?.annonceId;
+    if (annonceId === undefined) throw new Error("No Annonce saved.");
 
     store().remove(id);
 
-    expect(count()).not.toEqual(before);
     expect(store().get(id)).toBeUndefined();
+    expect(annonces().get(annonceId)).toMatchObject({
+      status: "a-traiter",
+      cvs: [],
+    });
+  });
+});
+
+describe("CV d'une Annonce enregistrée", () => {
+  it("deux CV renvoient à la même Annonce, sans la copier", () => {
+    const annonceId = annonces().insert(annonce);
+    const count = annonces().list().length;
+
+    const first = store().start(source, "Premier", annonceId);
+    const second = store().start(source, "Second", annonceId);
+
+    expect(annonces().list()).toHaveLength(count);
+    expect(store().get(first)?.annonceId).toBe(annonceId);
+    expect(store().get(second)?.source).toEqual(source);
+    expect(annonces().get(annonceId)?.cvs).toEqual([
+      { id: first, name: "Premier" },
+      { id: second, name: "Second" },
+    ]);
+  });
+
+  it("l'Annonce reste après la suppression de tous ses CV", () => {
+    const annonceId = annonces().insert(annonce);
+    const first = store().start(source, "Premier", annonceId);
+    const second = store().start(source, "Second", annonceId);
+
+    store().remove(first);
+    expect(annonces().get(annonceId)?.cvs).toEqual([
+      { id: second, name: "Second" },
+    ]);
+    store().remove(second);
+
+    expect(annonces().get(annonceId)).toMatchObject({ cvs: [], annonce });
   });
 });

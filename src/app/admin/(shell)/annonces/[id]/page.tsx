@@ -9,10 +9,15 @@ import { annoncesPath, cvPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { annonceUsagesOf } from "@/admin/usages";
 import { AnnonceEditForm } from "@/components/admin/annonce-edit-form";
+import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
 import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
-import { annonceStatusLabels, annonceStore } from "@/corpus/annonce-store";
+import {
+  annonceStatusLabels,
+  annonceStore,
+  deadStatuses,
+} from "@/corpus/annonce-store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -103,7 +108,7 @@ export default async function Annonce({
           .map(({ name, domains }) => ({ name, domains }))}
       />
 
-      <section aria-labelledby="cv-de-l-annonce" className="space-y-2">
+      <section aria-labelledby="cv-de-l-annonce" className="space-y-3">
         <h2 id="cv-de-l-annonce" className="text-lg font-semibold">
           CV
         </h2>
@@ -119,6 +124,10 @@ export default async function Annonce({
           <p className="text-muted">
             Aucun CV n'a encore été généré pour elle.
           </p>
+        )}
+        {/* An Annonce not kept or expired gets no more CV. */}
+        {deadStatuses.includes(row.status) ? null : (
+          <GenerateFromAnnonce annonceId={row.id} />
         )}
       </section>
 

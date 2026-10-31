@@ -4,7 +4,12 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { annonceStore } from "@/corpus/annonce-store";
+import {
+  type AnnonceRow,
+  annonceStatusLabels,
+  annonceStore,
+  deadStatuses,
+} from "@/corpus/annonce-store";
 import { cvsDir, removeCvFiles } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
@@ -125,12 +130,12 @@ export async function generateCvAction(
 
 /**
  * Starts the CV and opens it while it is written; returns only when no Provider can
- * write it, with why.
+ * write it, with why. `savedAnnonce`: the Annonce already saved it is written for.
  */
-function launch(source: CvSource): string {
+function launch(source: CvSource, savedAnnonce?: number): string {
   const choice = providerFromEnv();
   if ("unavailable" in choice) return choice.unavailable;
-  const id = cvStore().start(source, defaultName(source));
+  const id = cvStore().start(source, defaultName(source), savedAnnonce);
   inBackground(id, source, choice.provider);
   // The list and the count in the navigation show the new CV.
   refresh();
@@ -206,7 +211,9 @@ export async function annonceFormAction(
   await requireSession();
   switch (text(formData, "intent")) {
     case "generate":
-      return generateFromAnnonce(previous, formData);
+      return generateFromAnnonce(previous, formData, false);
+    case "generate-anyway":
+      return generateFromAnnonce(previous, formData, true);
     case "save":
       return saveAnnonce(previous, formData, false);
     case "save-anyway":
@@ -252,19 +259,56 @@ function checkedAnnonce(previous: AnnonceFormState, formData: FormData) {
       };
 }
 
-/** Starts a CV for the Annonce whose fields Alexandra checked. */
+/**
+ * Starts a CV for the Annonce whose fields Alexandra checked, saved with it (ADR 0009).
+ * A link already saved: the CV is written for that Annonce, never saved twice. The same
+ * job at the same company on the same Plateforme is told first, then generated if
+ * Alexandra confirms (`anyway`).
+ */
 async function generateFromAnnonce(
   previous: AnnonceFormState,
   formData: FormData,
+  anyway: boolean,
 ): Promise<AnnonceFormState> {
   const checked = checkedAnnonce(previous, formData);
   if (!checked.ok) return checked.refused;
-  const unavailable = launch({ kind: "annonce", annonce: checked.annonce });
-  return {
-    step: "review",
-    values: checked.values,
-    errors: { "": unavailable },
-  };
+  const { annonce, values } = checked;
+  const store = annonceStore();
+  const existing = annonce.url ? store.withLink(annonce.url) : undefined;
+  const twin = existing ? undefined : store.similar(annonce).samePlateforme[0];
+  if (twin && !anyway)
+    return { step: "review", values, similar: similarOf(twin) };
+  const unavailable = existing
+    ? launch({ kind: "annonce", annonce: existing.annonce }, existing.id)
+    : launch({ kind: "annonce", annonce });
+  return { step: "review", values, errors: { "": unavailable } };
+}
+
+/** How the form names an Annonce that looks like the one checked. */
+const similarOf = (row: AnnonceRow) => ({
+  id: row.id,
+  label: [row.annonce.title, row.annonce.company].filter(Boolean).join(" · "),
+});
+
+/**
+ * Starts a CV for an Annonce already saved (`annonce` in the form, its identifier),
+ * from its page or chosen in « Nouveau CV ». An Annonce not kept or expired gets no
+ * more CV.
+ */
+export async function generateFromSavedAnnonceAction(
+  _previous: CvStepState,
+  formData: FormData,
+): Promise<CvStepState> {
+  await requireSession();
+  const id = Number(text(formData, "annonce"));
+  const row = Number.isInteger(id) ? annonceStore().get(id) : undefined;
+  if (!row) return { error: "Choisissez une Annonce enregistrée." };
+  if (deadStatuses.includes(row.status)) {
+    return {
+      error: `Cette Annonce est ${annonceStatusLabels[row.status]}\u00a0: elle n'aura plus de CV.`,
+    };
+  }
+  return { error: launch({ kind: "annonce", annonce: row.annonce }, row.id) };
 }
 
 /**
@@ -284,18 +328,8 @@ async function saveAnnonce(
   const existing = annonce.url ? store.withLink(annonce.url) : undefined;
   if (existing) redirect(`${annoncesPath}/${existing.id}?${doneParams.known}`);
   const [twin] = store.similar(annonce).samePlateforme;
-  if (twin && !anyway) {
-    return {
-      step: "review",
-      values,
-      similar: {
-        id: twin.id,
-        label: [twin.annonce.title, twin.annonce.company]
-          .filter(Boolean)
-          .join(" · "),
-      },
-    };
-  }
+  if (twin && !anyway)
+    return { step: "review", values, similar: similarOf(twin) };
   const id = store.insert(annonce);
   refresh();
   redirect(

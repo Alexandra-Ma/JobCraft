@@ -128,7 +128,7 @@ test("from an Annonce pasted, its job corrected, to a CV that keeps the Annonce"
 }) => {
   await logIn(page);
   await page.goto("/admin/cv/nouveau");
-  const form = page.getByRole("form", { name: "Annonce" });
+  const form = page.getByRole("form", { name: "Annonce", exact: true });
   await form
     .getByLabel("Texte de l'Annonce")
     .fill(
@@ -170,7 +170,7 @@ test("from an Annonce pasted, its job corrected, to a CV that keeps the Annonce"
 /** Pastes an Annonce and analyses it: the form at its review step. */
 async function analyze(page: Page, text: string) {
   await page.goto("/admin/cv/nouveau");
-  const form = page.getByRole("form", { name: "Annonce" });
+  const form = page.getByRole("form", { name: "Annonce", exact: true });
   await form.getByLabel("Texte de l'Annonce").fill(text);
   await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
   await expect(form.getByLabel("Poste", { exact: true })).toBeVisible();
@@ -217,7 +217,7 @@ test("the link preselects the Plateforme; a new one is created and offered next 
   form = await analyze(page, "Dev Vue (Plateforme e2e)");
   const next = form.getByRole("combobox", { name: "Plateforme (facultatif)" });
   await next.fill(suffix);
-  await expect(page.getByRole("option", { name })).toBeVisible();
+  await expect(page.getByRole("option", { name, exact: true })).toBeVisible();
   await next.fill("");
   await form
     .getByLabel("Lien de l'offre (facultatif)")
@@ -234,7 +234,9 @@ test("on a 320 px phone, the review of an Annonce fits the screen and passes axe
   await form
     .getByRole("combobox", { name: "Plateforme (facultatif)" })
     .fill("Link");
-  await expect(page.getByRole("option", { name: "LinkedIn" })).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: "LinkedIn", exact: true }),
+  ).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
@@ -251,7 +253,7 @@ test("an Annonce needs its text or its link; Recommencer empties the form", asyn
 }) => {
   await logIn(page);
   await page.goto("/admin/cv/nouveau");
-  const form = page.getByRole("form", { name: "Annonce" });
+  const form = page.getByRole("form", { name: "Annonce", exact: true });
   await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
   await expect(form.getByLabel("Texte de l'Annonce")).toHaveAttribute(
     "aria-invalid",
@@ -873,7 +875,9 @@ test("on a 320 px phone, the CV tab and the form fit the screen", async ({
   await nav(page).getByRole("link", { name: "CV" }).click();
   await expect(page).toHaveURL(/\/admin\/cv$/);
   await page.getByRole("link", { name: "Ajouter un CV" }).click();
-  await expect(page.getByRole("form", { name: "Annonce" })).toBeVisible();
+  await expect(
+    page.getByRole("form", { name: "Annonce", exact: true }),
+  ).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

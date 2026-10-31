@@ -183,11 +183,11 @@ export function AnnonceForm({
           <button
             type="submit"
             name="intent"
-            value="save-anyway"
+            value={mode === "save" ? "save-anyway" : "generate-anyway"}
             disabled={pending}
             className={secondary}
           >
-            Enregistrer quand même
+            {mode === "save" ? "Enregistrer quand même" : "Générer quand même"}
           </button>
         </div>
       ) : null}

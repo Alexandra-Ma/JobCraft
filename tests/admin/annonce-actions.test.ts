@@ -4,11 +4,15 @@ import {
   setAnnonceStatusAction,
   updateAnnonceAction,
 } from "@/admin/annonce-actions";
-import { type AnnonceFormState, annonceFormAction } from "@/admin/cv-actions";
+import {
+  type AnnonceFormState,
+  annonceFormAction,
+  generateFromSavedAnnonceAction,
+} from "@/admin/cv-actions";
 import { initialFormState } from "@/admin/form";
 import { createSessionToken, sessionCookie } from "@/admin/session-token";
 import { annonceStore } from "@/corpus/annonce-store";
-import { openCvStore } from "@/corpus/cv-store";
+import { cvStore, openCvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 
 // Outside a Next request: the request's cookies, the redirect and the cache are faked.
@@ -295,5 +299,106 @@ describe("trier et supprimer une Annonce", () => {
       usages: [{ label: "CV de l'Annonce", href: `/admin/cv/${cvId}` }],
     });
     expect(annonceStore().get(annonce.id)).toBeDefined();
+  });
+});
+
+describe("générer un CV pour une Annonce (ticket 04)", () => {
+  beforeEach(() => {
+    vi.stubEnv("SESSION_SECRET", "secret-de-test");
+    vi.stubEnv("CV_PROVIDER", "demo");
+    cookieJar.set(
+      sessionCookie,
+      createSessionToken(Date.now(), "secret-de-test"),
+    );
+  });
+
+  /** The CV the address opens, while it is written. */
+  const cvIn = (address: unknown) =>
+    typeof address === "string"
+      ? cvStore().get(Number(/^\/admin\/cv\/(\d+)$/.exec(address)?.[1]))
+      : undefined;
+
+  const generate = async (formData: FormData) => {
+    try {
+      return await generateFromSavedAnnonceAction({}, formData);
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("redirect:")) {
+        return error.message.slice("redirect:".length);
+      }
+      throw error;
+    }
+  };
+
+  it("depuis une Annonce enregistrée, écrit le CV pour elle, sans la copier", async () => {
+    const annonceId = annonceStore().insert({
+      text: "Offre",
+      extraction: "pasted",
+      title: "Développeuse Elm",
+      company: "Umbrella",
+      keywords: [],
+    });
+    const count = annonceStore().list().length;
+
+    const cv = cvIn(await generate(form({ annonce: String(annonceId) })));
+
+    expect(cv).toMatchObject({
+      annonceId,
+      name: "Umbrella · Développeuse Elm",
+    });
+    expect(annonceStore().list()).toHaveLength(count);
+  });
+
+  it("refuse une Annonce non retenue ou expirée, et une Annonce inconnue", async () => {
+    const annonceId = annonceStore().insert({
+      text: "Offre",
+      extraction: "pasted",
+      title: "Dev",
+      keywords: [],
+    });
+    corpusStore()
+      .connection()
+      .prepare("UPDATE annonces SET status = 'expiree' WHERE id = ?")
+      .run(annonceId);
+
+    expect(await generate(form({ annonce: String(annonceId) }))).toEqual({
+      error: "Cette Annonce est expirée : elle n'aura plus de CV.",
+    });
+    expect(await generate(form({ annonce: "999999" }))).toEqual({
+      error: "Choisissez une Annonce enregistrée.",
+    });
+  });
+
+  it("une nouvelle Annonce au lien déjà connu : le CV est écrit pour celle qui existe", async () => {
+    const first = await save({
+      title: "Ops",
+      company: "Soylent",
+      url: "https://soylent.example/jobs/3",
+    });
+    const count = annonceStore().list().length;
+
+    const cv = cvIn(
+      await save(
+        { title: "Ops corrigé", url: "https://soylent.example/jobs/3" },
+        "generate",
+      ),
+    );
+
+    expect(cv?.annonceId).toBe(idIn(first));
+    expect(annonceStore().list()).toHaveLength(count);
+  });
+
+  it("le même poste sur la même Plateforme est signalé, puis généré si on confirme", async () => {
+    await save({ title: "SRE", company: "Tyrell" });
+    const count = annonceStore().list().length;
+
+    const warned = await save({ title: "SRE", company: "Tyrell" }, "generate");
+    expect(warned).toMatchObject({ similar: { label: "SRE · Tyrell" } });
+    expect(annonceStore().list()).toHaveLength(count);
+
+    const cv = cvIn(
+      await save({ title: "SRE", company: "Tyrell" }, "generate-anyway"),
+    );
+    expect(cv?.annonceId).toBeDefined();
+    expect(annonceStore().list()).toHaveLength(count + 1);
   });
 });
