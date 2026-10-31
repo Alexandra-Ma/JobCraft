@@ -43,9 +43,9 @@ export function paletteItems(
     cvSection(),
     ...candidatureSections(),
     ...corpusSections(corpus),
-  ].map(({ label, href }) => ({
+  ].map(({ label, fullLabel, href }) => ({
     group: "sections",
-    label,
+    label: fullLabel ?? label,
     detail: "Section",
     href,
     keywords: [],

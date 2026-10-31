@@ -2,6 +2,7 @@ import type { AnnonceRow } from "@/corpus/annonce-store";
 import { referencesTo } from "@/corpus/references";
 import type { Corpus } from "@/corpus/schema";
 import type { Collection } from "@/corpus/store";
+import { candidaturesPath } from "./sections";
 
 /** Where the Backoffice lists each collection; an element is at `<list>/<id>`. */
 export const listPaths: Record<Collection, string> = {
@@ -55,21 +56,22 @@ export function elementLabel(
   return entry?.title?.fr ?? entry?.label?.fr ?? id;
 }
 
-/**
- * What keeps a CV from being deleted: the Candidatures it was sent with. None yet: the
- * Candidatures come with step 3, which must fill this in (`suivi-candidatures/spec.md`).
- */
-export function cvUsagesOf(_cvId: number): Usage[] {
-  return [];
-}
-
-/**
- * What keeps an Annonce from being deleted: the CV written for it. Step 3, ticket 05:
- * its Candidature too.
- */
-export function annonceUsagesOf(annonce: Pick<AnnonceRow, "cvs">): Usage[] {
-  return annonce.cvs.map((cv) => ({
-    label: cv.name,
-    href: `/admin/cv/${cv.id}`,
-  }));
+/** What keeps an Annonce from being deleted: the CV written for it, its Candidature. */
+export function annonceUsagesOf(
+  annonce: Pick<AnnonceRow, "cvs" | "candidatureId">,
+): Usage[] {
+  return [
+    ...(annonce.candidatureId !== undefined
+      ? [
+          {
+            label: "Sa Candidature",
+            href: `${candidaturesPath}/${annonce.candidatureId}`,
+          },
+        ]
+      : []),
+    ...annonce.cvs.map((cv) => ({
+      label: cv.name,
+      href: `/admin/cv/${cv.id}`,
+    })),
+  ];
 }

@@ -209,4 +209,33 @@ export const migrations: Migration[] = [
       "UPDATE annonces SET status_at = created_at WHERE status_at IS NULL",
     );
   },
+  // 9. The Candidatures (step 3): an answer to an Annonce (one at most for each), a
+  // Candidature spontanée or a Transmission. Their status and its declared date are
+  // copied from the Journal, whose events now belong to a CV or to a Candidature.
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS candidatures (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        type TEXT NOT NULL CHECK (type IN ('annonce', 'spontanee', 'transmission')),
+        annonce_id INTEGER REFERENCES annonces (id),
+        recipient TEXT,
+        title TEXT,
+        status TEXT NOT NULL CHECK (status IN ('a-envoyer', 'envoyee', 'relancee', 'entretien', 'refusee', 'offre', 'abandonnee')),
+        status_at TEXT NOT NULL,
+        sent_at TEXT,
+        cv_id INTEGER REFERENCES cvs (id),
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS candidatures_annonce
+        ON candidatures (annonce_id) WHERE annonce_id IS NOT NULL;
+    `);
+    const columns = db.prepare("PRAGMA table_info(journal)").all();
+    if (!columns.some((column) => column.name === "candidature_id")) {
+      db.exec(
+        "ALTER TABLE journal ADD COLUMN candidature_id INTEGER REFERENCES candidatures (id)",
+      );
+    }
+  },
 ];

@@ -1,6 +1,7 @@
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cvUsagesOf } from "@/admin/candidature-usages";
 import {
   deleteCvAction,
   duplicateCvAction,
@@ -10,7 +11,6 @@ import {
 } from "@/admin/cv-actions";
 import { factOrigins } from "@/admin/fact-origins";
 import { requireSession } from "@/admin/session";
-import { cvUsagesOf } from "@/admin/usages";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { CvDocument } from "@/components/admin/cv-document";
 import { CvEditor } from "@/components/admin/cv-editor";

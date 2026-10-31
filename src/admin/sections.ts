@@ -8,6 +8,8 @@ export type Section = {
   count?: number;
   /** The label outside the sidebar, where the parent is not beside it. */
   fullLabel?: string;
+  /** Said after the label to screen readers only: « Liste » des Candidatures. */
+  spokenContext?: string;
   /** Sub-entries, always shown below the section in the sidebar. */
   children?: Section[];
 };
@@ -70,6 +72,9 @@ export const listTagParam = "badge";
 /** The Annonces to be dealt with: the list, filtered on arrival. */
 export const annoncesToDealWithPath = `${annoncesPath}?${listTagParam}=${encodeURIComponent("à traiter")}`;
 
+/** Where the Candidatures are listed; one is at `<list>/<id>`. */
+export const candidaturesPath = "/admin/candidatures";
+
 /** The CV entry of the navigation, on its own. */
 export function cvSection(cvCount?: number): Section {
   return {
@@ -80,11 +85,23 @@ export function cvSection(cvCount?: number): Section {
 }
 
 /**
- * The Candidatures group of the navigation, with the number of Annonces still alive
- * (those the list shows first). The Liste and the Kanban will join it.
+ * The Candidatures group of the navigation: the Liste of the Candidatures, and the
+ * Annonces with the number still alive (those their list shows first). The Kanban
+ * will join it.
  */
-export function candidatureSections(annonceCount?: number): Section[] {
+export function candidatureSections(
+  annonceCount?: number,
+  candidatureCount?: number,
+): Section[] {
   return [
+    {
+      href: candidaturesPath,
+      label: "Liste",
+      fullLabel: "Candidatures",
+      // Not mistaken for the Liste of the Compétences.
+      spokenContext: "des Candidatures",
+      ...(candidatureCount === undefined ? {} : { count: candidatureCount }),
+    },
     {
       href: annoncesPath,
       label: "Annonces",

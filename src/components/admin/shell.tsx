@@ -8,6 +8,7 @@ import {
   FolderKanban,
   GraduationCap,
   House,
+  ListChecks,
   LogOut,
   type LucideIcon,
   Newspaper,
@@ -24,6 +25,7 @@ import { useEffect, useState } from "react";
 import { logout } from "@/admin/actions";
 import {
   annoncesPath,
+  candidaturesPath,
   corpusPath,
   currentHref,
   cvPath,
@@ -43,6 +45,7 @@ const icons: Record<string, LucideIcon> = {
   "/admin/formation": GraduationCap,
   "/admin/projets": FolderKanban,
   [cvPath]: FileText,
+  [candidaturesPath]: ListChecks,
   [annoncesPath]: Newspaper,
 };
 
@@ -72,6 +75,7 @@ function NewDot() {
 function SidebarLink({
   href,
   label,
+  spokenContext,
   count,
   icon: Icon,
   collapsed,
@@ -97,7 +101,12 @@ function SidebarLink({
         strokeWidth={1.8}
         className="shrink-0"
       />
-      <span className={collapsed ? "sr-only" : "flex-1"}>{label}</span>
+      <span className={collapsed ? "sr-only" : "flex-1"}>
+        {label}
+        {spokenContext ? (
+          <span className="sr-only"> {spokenContext}</span>
+        ) : null}
+      </span>
       {count === undefined ? null : (
         <span
           className={collapsed ? "sr-only" : "text-xs tabular-nums text-muted"}
@@ -376,8 +385,13 @@ export function AdminTabBar({ sections }: { sections: Section[] }) {
         {unseen ? <span className="sr-only">, nouveau</span> : null}
       </Link>
       <Link
-        href={annoncesPath}
-        aria-current={isWithin(pathname, annoncesPath) ? "page" : undefined}
+        href={candidaturesPath}
+        aria-current={
+          isWithin(pathname, candidaturesPath) ||
+          isWithin(pathname, annoncesPath)
+            ? "page"
+            : undefined
+        }
         className={tabClass}
       >
         <Send aria-hidden="true" size={20} strokeWidth={1.8} />

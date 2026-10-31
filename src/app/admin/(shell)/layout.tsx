@@ -13,6 +13,7 @@ import { AdminSidebar, AdminTabBar } from "@/components/admin/shell";
 import { Toaster } from "@/components/admin/toaster";
 import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes";
 import { annonceStore, deadStatuses } from "@/corpus/annonce-store";
+import { candidatureStore } from "@/corpus/candidature-store";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 
@@ -37,7 +38,10 @@ export default async function ShellLayout({ children }: LayoutProps<"/admin">) {
       <AdminSidebar
         sections={sections}
         cv={cvSection(cvs.length)}
-        candidatures={candidatureSections(annonces.length)}
+        candidatures={candidatureSections(
+          annonces.length,
+          candidatureStore().list().length,
+        )}
       />
       <div
         {...{ [saveBarHost]: "" }}

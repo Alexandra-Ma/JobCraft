@@ -29,11 +29,12 @@ import { defaultName, runGeneration } from "@/generator/generate";
 import { plateformeOf } from "@/generator/plateforme";
 import type { Provider } from "@/generator/provider";
 import { providerFromEnv } from "@/generator/provider-from-env";
+import { cvUsagesOf } from "./candidature-usages";
 import type { DeleteState } from "./collection-actions";
 import { type FormState, fieldErrors, formToObject } from "./form";
 import { annoncesPath } from "./sections";
 import { requireSession } from "./session";
-import { cvUsagesOf, doneParams } from "./usages";
+import { doneParams } from "./usages";
 
 export type CibleFormState = {
   values?: { title: string; keywords: string; company: string };

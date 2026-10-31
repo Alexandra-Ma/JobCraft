@@ -5,12 +5,14 @@ import {
   setAnnonceStatusAction,
   updateAnnonceAction,
 } from "@/admin/annonce-actions";
-import { annoncesPath, cvPath } from "@/admin/sections";
+import { createCandidatureAction } from "@/admin/candidature-actions";
+import { annoncesPath, candidaturesPath, cvPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { annonceUsagesOf } from "@/admin/usages";
 import { AnnonceEditForm } from "@/components/admin/annonce-edit-form";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
 import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
+import { CandidatureForm } from "@/components/admin/candidature-form";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
 import {
@@ -18,6 +20,12 @@ import {
   annonceStore,
   deadStatuses,
 } from "@/corpus/annonce-store";
+import {
+  candidatureStatusLabels,
+  candidatureStore,
+  parisToday,
+} from "@/corpus/candidature-store";
+import { type CvRow, cvStore } from "@/corpus/cv-store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -27,6 +35,13 @@ const longDay = new Intl.DateTimeFormat("fr-FR", {
   month: "long",
   year: "numeric",
   timeZone: "Europe/Paris",
+});
+
+/** A CV offered for the Candidature. */
+const toChoice = (cv: CvRow) => ({
+  id: cv.id,
+  name: cv.name,
+  frozen: cv.status === "frozen",
 });
 
 const readFrom = {
@@ -45,6 +60,11 @@ export default async function Annonce({
   const row = /^\d+$/.test(id) ? store.get(Number(id)) : undefined;
   if (!row) notFound();
   const { annonce } = row;
+  const candidature =
+    row.candidatureId === undefined
+      ? undefined
+      : candidatureStore().get(row.candidatureId);
+  const cvs = cvStore().list();
   // The same offer seen on another Plateforme: to answer there too (ADR 0009).
   const { otherPlateforme } = store.similar(annonce, row.id);
 
@@ -128,6 +148,46 @@ export default async function Annonce({
         {/* An Annonce not kept or expired gets no more CV. */}
         {deadStatuses.includes(row.status) ? null : (
           <GenerateFromAnnonce annonceId={row.id} />
+        )}
+      </section>
+
+      <section aria-labelledby="candidature-de-l-annonce" className="space-y-3">
+        <h2 id="candidature-de-l-annonce" className="text-lg font-semibold">
+          Candidature
+        </h2>
+        {candidature ? (
+          <p>
+            <Link href={`${candidaturesPath}/${candidature.id}`}>
+              Sa Candidature
+            </Link>{" "}
+            <span className="text-muted">
+              ({candidatureStatusLabels[candidature.status]})
+            </span>
+          </p>
+        ) : deadStatuses.includes(row.status) ? (
+          <p className="text-muted">
+            Une Annonce {annonceStatusLabels[row.status]} n'a pas de
+            Candidature.
+          </p>
+        ) : (
+          <CandidatureForm
+            action={createCandidatureAction.bind(null, row.id)}
+            cvs={{
+              ofAnnonce: cvs
+                .filter(
+                  (cv) =>
+                    cv.annonceId === row.id &&
+                    (cv.generation === "done" || cv.generation === "running"),
+                )
+                .map(toChoice),
+              others: cvs
+                .filter(
+                  (cv) => cv.annonceId !== row.id && cv.status === "frozen",
+                )
+                .map(toChoice),
+            }}
+            today={parisToday()}
+          />
         )}
       </section>
 
