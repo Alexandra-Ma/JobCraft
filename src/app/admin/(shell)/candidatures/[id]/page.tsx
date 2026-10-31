@@ -1,9 +1,23 @@
 import { Download, FileText, Newspaper } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import {
+  changeCvAction,
+  changeStatusAction,
+  deleteCandidatureAction,
+  relanceAction,
+  saveNotesAction,
+} from "@/admin/candidature-tracking-actions";
 import { annoncesPath, candidaturesPath, cvPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import {
+  CvChangeForm,
+  NotesForm,
+  RelanceForm,
+  StatusForm,
+} from "@/components/admin/candidature-tracking";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { DeleteForm } from "@/components/admin/delete-form";
 import { LinkCard } from "@/components/admin/link-card";
 import { annonceStore } from "@/corpus/annonce-store";
 import {
@@ -13,6 +27,8 @@ import {
   candidatureStatusLabels,
   candidatureStore,
   candidatureTypeLabels,
+  parisToday,
+  undoDelay,
 } from "@/corpus/candidature-store";
 import { cvFormats } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
@@ -30,6 +46,22 @@ const longDay = new Intl.DateTimeFormat("fr-FR", {
 /** A declared date, `YYYY-MM-DD`, or an instant, as a day in Paris. */
 const dayOf = (date: string) =>
   longDay.format(new Date(date.length === 10 ? `${date}T12:00:00` : date));
+
+const shortDay = new Intl.DateTimeFormat("fr-FR", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: "Europe/Paris",
+});
+
+/** A declared date as « 12/10 ». */
+const shortDayOf = (date: string) =>
+  shortDay.format(new Date(`${date}T12:00:00`));
+
+/** Every status, offered to move the Candidature to. */
+const statusOptions = candidatureStatuses.map((status) => ({
+  value: status,
+  label: candidatureStatusLabels[status],
+}));
 
 const statusLabel = (status: unknown) => {
   const known = z.enum(candidatureStatuses).safeParse(status);
@@ -49,6 +81,15 @@ function eventText(event: CandidatureEvent): string {
       return event.data.from === null
         ? `Statut : ${statusLabel(event.data.to)}`
         : `Statut : ${statusLabel(event.data.from)} → ${statusLabel(event.data.to)}`;
+    case "relance":
+      return event.data.from === "envoyee"
+        ? "Relance (statut : envoyée → relancée)"
+        : "Relance";
+    case "cv-changed": {
+      if (event.data.to === null) return "CV retiré";
+      const cv = cvStore().get(Number(event.data.to));
+      return `CV changé : ${cv?.name ?? "un CV supprimé depuis"}`;
+    }
     default:
       return event.type;
   }
@@ -71,6 +112,8 @@ export default async function Candidature({
   const offerDate = annonce
     ? (annonce.annonce.postedAt ?? annonce.createdAt)
     : undefined;
+  const relances = store.relances(candidature.id);
+  const today = parisToday();
 
   return (
     <div className="space-y-8">
@@ -118,6 +161,35 @@ export default async function Candidature({
         </dd>
       </dl>
 
+      <section aria-labelledby="suivi" className="space-y-5">
+        <h2 id="suivi" className="text-lg font-semibold">
+          Suivi
+        </h2>
+        <StatusForm
+          action={changeStatusAction.bind(null, candidature.id)}
+          current={candidature.status}
+          statuses={statusOptions}
+          cvDraft={candidature.cv !== undefined && !candidature.cv.frozen}
+          today={today}
+          undoMs={undoDelay}
+        />
+        <div className="space-y-3">
+          <p>
+            {relances.length === 0
+              ? "Aucune relance."
+              : `${relances.length} relance${relances.length > 1 ? "s" : ""} : ${relances.map(shortDayOf).join(", ")}`}
+          </p>
+          {candidature.status === "envoyee" ||
+          candidature.status === "relancee" ? (
+            <RelanceForm
+              action={relanceAction.bind(null, candidature.id)}
+              today={today}
+              undoMs={undoDelay}
+            />
+          ) : null}
+        </div>
+      </section>
+
       <section aria-labelledby="cv-transmis" className="space-y-3">
         <h2 id="cv-transmis" className="text-lg font-semibold">
           CV transmis
@@ -162,6 +234,25 @@ export default async function Candidature({
         ) : (
           <p className="text-muted">Aucun CV.</p>
         )}
+        <CvChangeForm
+          action={changeCvAction.bind(null, candidature.id)}
+          current={candidature.cv ? String(candidature.cv.id) : ""}
+          cvs={cvStore()
+            .list()
+            .filter(
+              (choice) =>
+                choice.status === "frozen" ||
+                (candidature.status === "a-envoyer" &&
+                  choice.generation === "done"),
+            )
+            .map((choice) => ({
+              value: String(choice.id),
+              label:
+                choice.status === "frozen"
+                  ? choice.name
+                  : `${choice.name} (brouillon)`,
+            }))}
+        />
       </section>
 
       {annonce ? (
@@ -188,14 +279,10 @@ export default async function Candidature({
         </section>
       ) : null}
 
-      {candidature.notes ? (
-        <section aria-labelledby="notes" className="space-y-2">
-          <h2 id="notes" className="text-lg font-semibold">
-            Notes
-          </h2>
-          <p className="whitespace-pre-wrap">{candidature.notes}</p>
-        </section>
-      ) : null}
+      <NotesForm
+        action={saveNotesAction.bind(null, candidature.id)}
+        notes={candidature.notes}
+      />
 
       <section aria-labelledby="journal" className="space-y-2">
         <h2 id="journal" className="text-lg font-semibold">
@@ -212,6 +299,17 @@ export default async function Candidature({
           ))}
         </ol>
       </section>
+
+      <DeleteForm
+        action={deleteCandidatureAction.bind(null, candidature.id)}
+        name="cette Candidature"
+        usages={[]}
+        consequence={
+          candidature.annonceId === undefined
+            ? "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste."
+            : "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste, et son Annonce redevient à traiter."
+        }
+      />
     </div>
   );
 }

@@ -47,6 +47,14 @@ export function ListFilter({
     );
     if (chosen !== null) setTag(chosen);
   }, []);
+  // The tag chosen stays in the address, without a navigation: a reload keeps it.
+  const choose = (next: string | null) => {
+    setTag(next);
+    const url = new URL(window.location.href);
+    if (next === null) url.searchParams.delete(listTagParam);
+    else url.searchParams.set(listTagParam, next);
+    window.history.replaceState(window.history.state, "", url);
+  };
 
   const items = groups.flatMap((group) => group.items);
   const tags = [...new Set(items.flatMap((item) => item.tags))].map((name) => ({
@@ -83,7 +91,7 @@ export function ListFilter({
           <button
             type="button"
             aria-pressed={tag === null}
-            onClick={() => setTag(null)}
+            onClick={() => choose(null)}
             className={`${chipClass} bg-neutral text-muted`}
           >
             {defaultView?.label ?? "Tout"} ·{" "}
@@ -94,7 +102,7 @@ export function ListFilter({
               key={name}
               type="button"
               aria-pressed={tag === name}
-              onClick={() => setTag(tag === name ? null : name)}
+              onClick={() => choose(tag === name ? null : name)}
               className={`${chipClass} bg-neutral text-muted`}
             >
               {name} · {tagCount}
