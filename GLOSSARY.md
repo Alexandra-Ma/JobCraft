@@ -115,9 +115,30 @@ _Avoid_: chat, conversation, réponse IA
 ### Candidatures
 
 **Annonce**:
-Une offre d'emploi publiée par une entreprise, dont Alexandra garde le texte tel qu'il
-était, parce que les offres disparaissent en ligne.
+Une offre d'emploi vue sur une Plateforme, dont Alexandra garde le texte tel qu'il était,
+parce que les offres disparaissent en ligne. C'est le point de départ d'une réponse : une
+même offre vue sur deux Plateformes donne deux Annonces.
 _Avoid_: offre, fiche de poste, job
+
+**Annonce à traiter**:
+Une Annonce sur laquelle Alexandra n'a encore rien décidé.
+_Avoid_: nouvelle, en attente, à postuler
+
+**Annonce retenue**:
+Une Annonce à laquelle Alexandra répond : elle a sa Candidature.
+_Avoid_: liée, postulée, en candidature
+
+**Annonce écartée**:
+Une Annonce mise de côté pour l'instant, qu'Alexandra peut reprendre.
+_Avoid_: archivée, en pause
+
+**Annonce non retenue**:
+Une Annonce qui ne correspond pas à la recherche d'Alexandra ; c'est définitif.
+_Avoid_: abandonnée, rejetée
+
+**Annonce expirée**:
+Une Annonce dont l'offre n'est plus ouverte ; c'est définitif.
+_Avoid_: périmée, fermée, close
 
 **Plateforme**:
 Le site où une Annonce est publiée ou trouvée : LinkedIn, Welcome to the Jungle, Indeed,
@@ -148,8 +169,22 @@ _Avoid_: pièce jointe, CV manuel
 
 **Candidature**:
 Une démarche d'Alexandra auprès d'un destinataire : la réponse à une Annonce, une
-candidature spontanée, ou la transmission d'un CV sur demande. Son statut dit où elle en est.
+Candidature spontanée, ou une Transmission. Son statut dit où elle en est.
 _Avoid_: postulation, application, dossier
+
+**Candidature spontanée**:
+Une Candidature envoyée à un destinataire sans Annonce.
+_Avoid_: candidature libre, démarche directe
+
+**Transmission**:
+L'envoi d'un CV sur demande (France Travail, un cabinet, le réseau), suivi comme une
+Candidature mais qui n'en est pas une : elle ne compte pas dans les statistiques.
+_Avoid_: envoi, partage, candidature sur demande
+
+**Relance**:
+Un message d'Alexandra pour avoir des nouvelles d'une Candidature envoyée ; une
+Candidature peut en compter plusieurs.
+_Avoid_: rappel, suivi
 
 **Journal**:
 La suite datée de ce qui est arrivé à une Candidature ou à un CV (création, changements de
