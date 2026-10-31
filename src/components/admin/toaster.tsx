@@ -5,7 +5,15 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { doneParams } from "@/admin/usages";
 
-type Toast = { id: number; kind: "success" | "error"; message: string };
+/** What a toast offers to do about what it tells: « Annuler » a change, for instance. */
+export type ToastAction = { label: string; run: () => void };
+
+type Toast = {
+  id: number;
+  kind: "success" | "error";
+  message: string;
+  action?: ToastAction;
+};
 
 let toasts: Toast[] = [];
 let nextId = 0;
@@ -21,12 +29,17 @@ const duration = { success: 5000, error: 10000 } as const;
 
 /**
  * Tells Alexandra how an action ended, on any page of the Backoffice, even after the
- * page changed (a deletion goes back to the list).
+ * page changed (a deletion goes back to the list). With an `action`, the toast offers
+ * it for `lasts` milliseconds (the time a change can be undone), then goes.
  */
-export function showToast(kind: Toast["kind"], message: string) {
-  const toast = { id: nextId++, kind, message };
+export function showToast(
+  kind: Toast["kind"],
+  message: string,
+  { action, lasts }: { action?: ToastAction; lasts?: number } = {},
+) {
+  const toast = { id: nextId++, kind, message, ...(action ? { action } : {}) };
   publish([...toasts, toast]);
-  window.setTimeout(() => dismiss(toast.id), duration[kind]);
+  window.setTimeout(() => dismiss(toast.id), lasts ?? duration[kind]);
 }
 
 /** What a form says once a submission ended: a success, or an error. */
@@ -142,6 +155,18 @@ export function Toaster() {
             />
           )}
           <p className="flex-1">{toast.message}</p>
+          {toast.action ? (
+            <button
+              type="button"
+              onClick={() => {
+                dismiss(toast.id);
+                toast.action?.run();
+              }}
+              className="min-h-9 shrink-0 rounded-full px-3 font-semibold text-accent hover:bg-accent-soft"
+            >
+              {toast.action.label}
+            </button>
+          ) : null}
           <button
             type="button"
             aria-label="Fermer le message"

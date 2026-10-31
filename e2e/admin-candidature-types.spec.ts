@@ -36,7 +36,7 @@ test("a Transmission sent with a CV importé, from the CV's page", async ({
     .getByRole("link", { name: "Créer une Candidature avec ce CV" })
     .click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/nouvelle\?cv=\d+$/);
-  await page.getByRole("button", { name: "Transmission" }).click();
+  await page.getByRole("button", { name: "Transmission", exact: true }).click();
   const form = page.getByRole("form", { name: "Créer la Candidature" });
   await expect(form.getByLabel("CV transmis")).toHaveValue(
     cv.split("/").at(-1) ?? "",
@@ -122,7 +122,7 @@ test("Nouvelle Candidature: « Une Annonce » lists those still to answer, and a
     page.getByRole("link", { name: "Ajouter une Annonce" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Spontanée" }).click();
+  await page.getByRole("button", { name: "Spontanée", exact: true }).click();
   const form = page.getByRole("form", { name: "Créer la Candidature" });
   await form.getByRole("button", { name: "Créer la Candidature" }).click();
   await expect(form.getByLabel("Entreprise")).toHaveAttribute(
@@ -137,7 +137,7 @@ test("on a 320 px phone, Nouvelle Candidature fits the screen", async ({
   await page.setViewportSize({ width: 320, height: 640 });
   await logIn(page);
   await page.goto("/admin/candidatures/nouvelle");
-  await page.getByRole("button", { name: "Transmission" }).click();
+  await page.getByRole("button", { name: "Transmission", exact: true }).click();
   await expect(
     page.getByRole("form", { name: "Créer la Candidature" }),
   ).toBeVisible();
@@ -161,7 +161,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     );
     expect((await axe(page)).violations).toEqual([]);
 
-    await page.getByRole("button", { name: "Transmission" }).click();
+    await page
+      .getByRole("button", { name: "Transmission", exact: true })
+      .click();
     const form = page.getByRole("form", { name: "Créer la Candidature" });
     await form
       .getByLabel("Destinataire (organisme, cabinet, personne)")

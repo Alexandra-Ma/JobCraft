@@ -1,0 +1,182 @@
+import AxeBuilder from "@axe-core/playwright";
+import { logIn } from "./admin-login";
+import { expect, type Page, test } from "./fixtures";
+
+/**
+ * An Annonce saved on its own, then its Candidature, to send, without a CV: its page.
+ * New at each run, retries included: the database outlives a retry.
+ */
+async function candidature(page: Page, job: string) {
+  await page.goto("/admin/annonces/nouvelle");
+  const form = page.getByRole("form", { name: "Annonce" });
+  await form
+    .getByLabel("Texte de l'Annonce")
+    .fill(`${job}\nEntreprise : Vandelay\nCompétences : React`);
+  await form.getByRole("button", { name: "Analyser l'Annonce" }).click();
+  await expect(form.getByLabel("Poste", { exact: true })).toHaveValue(job);
+  await form.getByRole("button", { name: "Enregistrer l'Annonce" }).click();
+  await expect(page).toHaveURL(/\/admin\/annonces\/\d+$/);
+  const annonce = new URL(page.url()).pathname;
+  await page
+    .getByRole("form", { name: "Créer la Candidature" })
+    .getByRole("button", { name: "Créer la Candidature" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
+  return { annonce, page: new URL(page.url()).pathname };
+}
+
+const job = (name: string) => `${name} ${Date.now().toString(36)}`;
+
+/** Moves the Candidature, from its page, to a status on a date. */
+async function changeStatus(page: Page, status: string, date: string) {
+  const form = page.getByRole("form", { name: "Changer le statut" });
+  await form.getByLabel("Nouveau statut").selectOption({ label: status });
+  await form.getByLabel("Le", { exact: true }).fill(date);
+  await form.getByRole("button", { name: /^Changer le statut/ }).click();
+}
+
+test("change the status on a date, then undo it from the toast", async ({
+  page,
+}) => {
+  await logIn(page);
+  await candidature(page, job("Dev Haskell"));
+
+  await changeStatus(page, "envoyée", "2026-10-29");
+  const toast = page
+    .getByRole("status")
+    .filter({ hasText: "Statut changé : envoyée." });
+  await expect(toast).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("29 octobre 2026");
+
+  await toast.getByRole("button", { name: "Annuler" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Changement annulé." }),
+  ).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("pas encore envoyée");
+});
+
+test("relance twice: counted, dated, in the Journal and on the card of the Liste", async ({
+  page,
+}) => {
+  const name = job("Dev Erlang");
+  await logIn(page);
+  await candidature(page, name);
+  await changeStatus(page, "envoyée", "2026-10-20");
+  await expect(page.getByRole("form", { name: "Relancer" })).toBeVisible();
+
+  for (const date of ["2026-10-27", "2026-11-03"]) {
+    const form = page.getByRole("form", { name: "Relancer" });
+    await form.getByLabel("Date de la relance").fill(date);
+    await form.getByRole("button", { name: "Relancer" }).click();
+    await expect(
+      page
+        .getByRole("status")
+        .filter({ hasText: "Relance enregistrée." })
+        .last(),
+    ).toBeVisible();
+  }
+
+  const followUp = page.getByRole("region", { name: "Suivi" });
+  await expect(followUp).toContainText("2 relances : 27/10, 03/11");
+  await expect(page.getByRole("region", { name: "Journal" })).toContainText(
+    "Relance (statut : envoyée → relancée)",
+  );
+  await expect(
+    page
+      .getByRole("region", { name: /^Candidatures/ })
+      .getByRole("listitem")
+      .filter({ hasText: name }),
+  ).toContainText("2 relances");
+});
+
+test("the status menu of a card changes it at once; the notes are saved", async ({
+  page,
+}) => {
+  const name = job("Dev Elixir");
+  await logIn(page);
+  await candidature(page, name);
+
+  await page
+    .getByRole("combobox", { name: `Statut de « ${name} · Vandelay »` })
+    .selectOption({ label: "envoyée" });
+  await expect(
+    page.getByRole("status").filter({ hasText: "Statut changé : envoyée." }),
+  ).toBeVisible();
+  await expect(page.getByRole("main")).not.toContainText("pas encore envoyée");
+
+  await page.getByRole("textbox", { name: "Notes" }).fill("Contact : Léa, RH.");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Notes enregistrées." }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue(
+    "Contact : Léa, RH.",
+  );
+});
+
+test("delete a Candidature after confirming: back to the Liste, its Annonce to be dealt with", async ({
+  page,
+}) => {
+  const name = job("Dev Scala");
+  await logIn(page);
+  const { annonce } = await candidature(page, name);
+
+  await page
+    .getByRole("button", { name: "Supprimer cette Candidature" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Supprimer cette Candidature ?" })
+    .getByRole("button", { name: "Supprimer" })
+    .click();
+
+  await expect(page).toHaveURL(/\/admin\/candidatures$/);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Suppression effectuée" }),
+  ).toBeVisible();
+  await page.goto(annonce);
+  await expect(page.getByRole("main")).toContainText("à traiter");
+  await expect(
+    page.getByRole("form", { name: "Créer la Candidature" }),
+  ).toBeVisible();
+});
+
+test("on a 320 px phone, a Candidature and the Liste fit the screen", async ({
+  page,
+}) => {
+  await logIn(page);
+  const { page: path } = await candidature(page, job("Dev Nim"));
+  await page.setViewportSize({ width: 320, height: 700 });
+
+  for (const address of [path, "/admin/candidatures"]) {
+    await page.goto(address);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, address).toBeLessThanOrEqual(0);
+  }
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`axe, a Candidature followed and the Liste (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await logIn(page);
+    await candidature(page, job(`Dev axe ${colorScheme}`));
+    await changeStatus(page, "envoyée", "2026-10-20");
+    await expect(page.getByRole("form", { name: "Relancer" })).toBeVisible();
+    // Refreshed after the change: its title back before the audit.
+    await expect(page).toHaveTitle(/Backoffice/);
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      colorScheme,
+    );
+
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
+}

@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowUp, Plus } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { moveEntry } from "@/admin/collection-actions";
 import type { Visibility } from "@/corpus/schema";
 import { EntryLink } from "./entry-link";
@@ -14,6 +15,8 @@ export type ListItem = {
   aside?: string;
   detail: string;
   badges: string[];
+  /** A control of its own, under the card: the status menu of a Candidature. */
+  action?: ReactNode;
 };
 
 /** The badges of an element in its list: private, provisional, featured. */
@@ -71,7 +74,10 @@ export function CollectionList({
   const headingId = `${basePath.split("/").at(-1)}-liste`;
   const count = groups.reduce((total, group) => total + group.items.length, 0);
   const renderItem = (item: ListItem, index: number, items: ListItem[]) => (
-    <li key={item.id} className="flex items-center gap-1">
+    <li
+      key={item.id}
+      className={item.action ? "flex flex-col" : "flex items-center gap-1"}
+    >
       <EntryLink href={`${basePath}/${item.id}`}>
         <span className="flex items-baseline justify-between gap-2">
           <strong className="font-semibold">{item.title}</strong>
@@ -97,6 +103,7 @@ export function CollectionList({
           </span>
         ) : null}
       </EntryLink>
+      {item.action}
       {reorderable ? (
         <>
           <form action={moveEntry.bind(null, reorderable, item.id, -1)}>

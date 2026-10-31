@@ -151,6 +151,35 @@ export function candidatureLabel(
   );
 }
 
+/** How long a change of status or a Relance can be undone, in milliseconds. */
+export const undoDelay = 10_000;
+
+/** A Candidature as the Liste shows it (ticket 07): its Relances, its offer's date. */
+export type TrackedCandidature = CandidatureRow & {
+  /** The declared dates of its Relances, in order. */
+  relances: string[];
+  /** The date of its Annonce: published, otherwise added. */
+  offerDate?: string;
+};
+
+/** Why a change of status or a Relance was refused. */
+export type ChangeRefusal = "unknown" | "same" | "cv-draft" | "not-sent";
+
+/** A change of status or a Relance: its event, to undo it, or why it was refused. */
+export type ChangeResult =
+  | { ok: true; eventId: number }
+  | { ok: false; refusal: ChangeRefusal };
+
+/** Why the CV of a Candidature could not be changed. */
+export type CvChangeRefusal = "unknown" | "same" | "cv-unknown" | "cv-draft";
+
+/** What a change replaced, kept in its event to undo it. */
+const beforeSchema = z.object({
+  status: z.enum(candidatureStatuses),
+  statusAt: z.string(),
+  sentAt: z.string().nullable(),
+});
+
 /** The calendar day in Paris, `YYYY-MM-DD`: the default declared date. */
 export function parisToday(date = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(
@@ -167,10 +196,91 @@ export function openCandidatureStore(db: DatabaseSync) {
     type: string,
     data: Record<string, unknown>,
     declaredAt: string,
-  ) {
-    db.prepare(
-      "INSERT INTO journal (candidature_id, type, data, declared_at, recorded_at) VALUES (?, ?, ?, ?, ?)",
-    ).run(candidatureId, type, JSON.stringify(data), declaredAt, now());
+  ): number {
+    return Number(
+      db
+        .prepare(
+          "INSERT INTO journal (candidature_id, type, data, declared_at, recorded_at) VALUES (?, ?, ?, ?, ?)",
+        )
+        .run(candidatureId, type, JSON.stringify(data), declaredAt, now())
+        .lastInsertRowid,
+    );
+  }
+
+  /** Where a Candidature stands, and what a change replaces (kept to undo it). */
+  function currentOf(candidatureId: number) {
+    const row = z
+      .object({
+        status: z.enum(candidatureStatuses),
+        status_at: z.string(),
+        sent_at: z.string().nullable(),
+        cv_id: z.number().nullable(),
+        cv_status: z.enum(["draft", "frozen"]).nullable(),
+      })
+      .safeParse(
+        db
+          .prepare(
+            "SELECT candidatures.status, candidatures.status_at, candidatures.sent_at, candidatures.cv_id, cvs.status AS cv_status FROM candidatures LEFT JOIN cvs ON cvs.id = candidatures.cv_id WHERE candidatures.id = ?",
+          )
+          .get(candidatureId),
+      );
+    if (!row.success) return undefined;
+    return {
+      status: row.data.status,
+      sentAt: row.data.sent_at,
+      cvId: row.data.cv_id,
+      cvDraft: row.data.cv_status === "draft",
+      before: {
+        status: row.data.status,
+        statusAt: row.data.status_at,
+        sentAt: row.data.sent_at,
+      },
+    };
+  }
+
+  /**
+   * A Relance on a declared date, for a Candidature sent or already relancée: one
+   * event each time; the status becomes « relancée » and the days without news start
+   * again from it.
+   */
+  function relance(candidatureId: number, declaredAt: string): ChangeResult {
+    return transaction(() => {
+      const current = currentOf(candidatureId);
+      if (!current) return { ok: false as const, refusal: "unknown" as const };
+      if (current.status !== "envoyee" && current.status !== "relancee") {
+        return { ok: false as const, refusal: "not-sent" as const };
+      }
+      db.prepare(
+        "UPDATE candidatures SET status = 'relancee', status_at = ?, updated_at = ? WHERE id = ?",
+      ).run(declaredAt, now(), candidatureId);
+      const eventId = record(
+        candidatureId,
+        "relance",
+        { from: current.status, before: current.before },
+        declaredAt,
+      );
+      return { ok: true as const, eventId };
+    });
+  }
+
+  /** The declared dates of the Relances of every Candidature, in order. */
+  function relancesByCandidature() {
+    const byCandidature = new Map<number, string[]>();
+    for (const event of z
+      .array(z.object({ candidature_id: z.number(), declared_at: z.string() }))
+      .parse(
+        db
+          .prepare(
+            "SELECT candidature_id, declared_at FROM journal WHERE type = 'relance' AND candidature_id IS NOT NULL ORDER BY declared_at, id",
+          )
+          .all(),
+      )) {
+      byCandidature.set(event.candidature_id, [
+        ...(byCandidature.get(event.candidature_id) ?? []),
+        event.declared_at,
+      ]);
+    }
+    return byCandidature;
   }
 
   function transaction<Result>(work: () => Result): Result {
@@ -386,6 +496,224 @@ export function openCandidatureStore(db: DatabaseSync) {
           declaredAt: event.declared_at,
           recordedAt: event.recorded_at,
         }));
+    },
+
+    // Ticket 07: following a Candidature.
+
+    /**
+     * Every Candidature with what the Liste shows besides: its Relances, the date of
+     * its offer. Those to send first, by date of the offer, the most recent first;
+     * then the sent ones by date of sending, the last first.
+     */
+    tracked(): TrackedCandidature[] {
+      const relances = relancesByCandidature();
+      const offers = new Map(
+        z
+          .array(z.object({ id: z.number(), offer: z.string() }))
+          .parse(
+            db
+              .prepare(
+                "SELECT candidatures.id AS id, COALESCE(annonces.posted_at, substr(annonces.created_at, 1, 10)) AS offer FROM candidatures JOIN annonces ON annonces.id = candidatures.annonce_id",
+              )
+              .all(),
+          )
+          .map((row) => [row.id, row.offer]),
+      );
+      const key = (row: TrackedCandidature) =>
+        row.sentAt ?? row.offerDate ?? row.createdAt;
+      return db
+        .prepare(select)
+        .all()
+        .map(toRow)
+        .map((row) => {
+          const offerDate = offers.get(row.id);
+          return {
+            ...row,
+            relances: relances.get(row.id) ?? [],
+            ...(offerDate ? { offerDate } : {}),
+          };
+        })
+        .toSorted((a, b) => {
+          if (Boolean(a.sentAt) !== Boolean(b.sentAt)) return a.sentAt ? 1 : -1;
+          return key(b).localeCompare(key(a)) || b.id - a.id;
+        });
+    },
+
+    /** The declared dates of a Candidature's Relances, in order. */
+    relances(candidatureId: number): string[] {
+      return relancesByCandidature().get(candidatureId) ?? [];
+    },
+
+    /**
+     * Moves a Candidature to a status on a declared date (ADR 0006): the status and
+     * its date copied in the same transaction as the event. Beyond « à envoyer », its
+     * CV must be frozen (or there is none); sent, it gets its date of sending, which
+     * going back to « à envoyer » takes away. To « relancée », it is a Relance. The
+     * event keeps what it replaces, to undo it.
+     */
+    setStatus(
+      candidatureId: number,
+      status: CandidatureStatus,
+      declaredAt: string,
+    ): ChangeResult {
+      if (status === "relancee") return relance(candidatureId, declaredAt);
+      return transaction(() => {
+        const current = currentOf(candidatureId);
+        if (!current)
+          return { ok: false as const, refusal: "unknown" as const };
+        if (current.status === status) {
+          return { ok: false as const, refusal: "same" as const };
+        }
+        if (status !== "a-envoyer" && current.cvDraft) {
+          return { ok: false as const, refusal: "cv-draft" as const };
+        }
+        const sentAt =
+          status === "a-envoyer"
+            ? null
+            : (current.sentAt ?? (status === "envoyee" ? declaredAt : null));
+        db.prepare(
+          "UPDATE candidatures SET status = ?, status_at = ?, sent_at = ?, updated_at = ? WHERE id = ?",
+        ).run(status, declaredAt, sentAt, now(), candidatureId);
+        const eventId = record(
+          candidatureId,
+          "status",
+          { from: current.status, to: status, before: current.before },
+          declaredAt,
+        );
+        return { ok: true as const, eventId };
+      });
+    },
+
+    /** A Relance, on a declared date: one event each time. */
+    relance(candidatureId: number, declaredAt: string): ChangeResult {
+      return relance(candidatureId, declaredAt);
+    },
+
+    /**
+     * Undoes a change of status or a Relance clicked by mistake: only the last event
+     * of its Candidature, within `undoDelay` of being recorded. The only deletion the
+     * Journal allows (ADR 0006).
+     */
+    undo(eventId: number, at = new Date()): boolean {
+      return transaction(() => {
+        const event = z
+          .object({
+            candidature_id: z.number(),
+            type: z.enum(["status", "relance"]),
+            data: z.string(),
+            recorded_at: z.string(),
+          })
+          .safeParse(
+            db
+              .prepare(
+                "SELECT candidature_id, type, data, recorded_at FROM journal WHERE id = ?",
+              )
+              .get(eventId),
+          );
+        if (!event.success) return false;
+        const candidatureId = event.data.candidature_id;
+        const last = z
+          .object({ id: z.number() })
+          .safeParse(
+            db
+              .prepare(
+                "SELECT id FROM journal WHERE candidature_id = ? ORDER BY id DESC LIMIT 1",
+              )
+              .get(candidatureId),
+          );
+        const elapsed = at.getTime() - Date.parse(event.data.recorded_at);
+        if (!last.success || last.data.id !== eventId || elapsed > undoDelay) {
+          return false;
+        }
+        const before = z
+          .object({ before: beforeSchema })
+          .safeParse(JSON.parse(event.data.data));
+        if (!before.success) return false;
+        const { status, statusAt, sentAt } = before.data.before;
+        db.prepare(
+          "UPDATE candidatures SET status = ?, status_at = ?, sent_at = ?, updated_at = ? WHERE id = ?",
+        ).run(status, statusAt, sentAt, now(), candidatureId);
+        db.prepare("DELETE FROM journal WHERE id = ?").run(eventId);
+        return true;
+      });
+    },
+
+    /**
+     * Changes the CV of a Candidature, or takes it away; the same rule: beyond « à
+     * envoyer », a frozen CV or none.
+     */
+    changeCv(
+      candidatureId: number,
+      cvId: number | undefined,
+    ): { ok: true } | { ok: false; refusal: CvChangeRefusal } {
+      return transaction(() => {
+        const current = currentOf(candidatureId);
+        if (!current)
+          return { ok: false as const, refusal: "unknown" as const };
+        if ((current.cvId ?? undefined) === cvId) {
+          return { ok: false as const, refusal: "same" as const };
+        }
+        if (cvId !== undefined) {
+          const cv = z
+            .object({ status: z.enum(["draft", "frozen"]) })
+            .safeParse(
+              db.prepare("SELECT status FROM cvs WHERE id = ?").get(cvId),
+            );
+          if (!cv.success) {
+            return { ok: false as const, refusal: "cv-unknown" as const };
+          }
+          if (current.status !== "a-envoyer" && cv.data.status !== "frozen") {
+            return { ok: false as const, refusal: "cv-draft" as const };
+          }
+        }
+        db.prepare(
+          "UPDATE candidatures SET cv_id = ?, updated_at = ? WHERE id = ?",
+        ).run(cvId ?? null, now(), candidatureId);
+        record(
+          candidatureId,
+          "cv-changed",
+          { from: current.cvId, to: cvId ?? null },
+          parisToday(),
+        );
+        return { ok: true as const };
+      });
+    },
+
+    /** Replaces the free notes of a Candidature (contacts, exchanges, impressions). */
+    saveNotes(candidatureId: number, notes: string): boolean {
+      const changed = db
+        .prepare(
+          "UPDATE candidatures SET notes = ?, updated_at = ? WHERE id = ?",
+        )
+        .run(notes, now(), candidatureId).changes;
+      return Number(changed) > 0;
+    },
+
+    /**
+     * Deletes a Candidature and its lines of the Journal (they only tell its story);
+     * its Annonce, « retenue », is to be dealt with again.
+     */
+    remove(candidatureId: number): boolean {
+      return transaction(() => {
+        const row = z
+          .object({ annonce_id: z.number().nullable() })
+          .safeParse(
+            db
+              .prepare("SELECT annonce_id FROM candidatures WHERE id = ?")
+              .get(candidatureId),
+          );
+        if (!row.success) return false;
+        db.prepare("DELETE FROM journal WHERE candidature_id = ?").run(
+          candidatureId,
+        );
+        db.prepare("DELETE FROM candidatures WHERE id = ?").run(candidatureId);
+        if (row.data.annonce_id !== null) {
+          db.prepare(
+            "UPDATE annonces SET status = 'a-traiter', status_at = ? WHERE id = ? AND status = 'retenue'",
+          ).run(now(), row.data.annonce_id);
+        }
+        return true;
+      });
     },
   };
 }
