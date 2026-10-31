@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { FileText, Newspaper, Send } from "lucide-react";
 import { notFound } from "next/navigation";
 import {
   deleteAnnonceAction,
@@ -15,6 +15,7 @@ import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
 import { CandidatureForm } from "@/components/admin/candidature-form";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { LinkCard } from "@/components/admin/link-card";
 import {
   annonceStatusLabels,
   annonceStore,
@@ -23,6 +24,7 @@ import {
 import {
   candidatureStatusLabels,
   candidatureStore,
+  candidatureTypeLabels,
   parisToday,
 } from "@/corpus/candidature-store";
 import { type CvRow, cvStore } from "@/corpus/cv-store";
@@ -36,6 +38,16 @@ const longDay = new Intl.DateTimeFormat("fr-FR", {
   year: "numeric",
   timeZone: "Europe/Paris",
 });
+
+/** What a CV is, on its card. */
+const cvBadge = (cv: CvRow | undefined) =>
+  cv === undefined
+    ? undefined
+    : cv.origin === "imported"
+      ? "importé"
+      : cv.status === "frozen"
+        ? "figé"
+        : "brouillon";
 
 /** A CV offered for the Candidature. */
 const toChoice = (cv: CvRow) => ({
@@ -95,16 +107,16 @@ export default async function Annonce({
           <h2 id="semblables" className="text-base font-semibold">
             Offre semblable sur une autre Plateforme
           </h2>
-          <ul className="m-0 list-none space-y-1 p-0">
+          <ul className="m-0 list-none space-y-2 p-0">
             {otherPlateforme.map((sister) => (
               <li key={sister.id}>
-                <Link href={`${annoncesPath}/${sister.id}`}>
-                  {sister.annonce.plateforme ?? "Sans Plateforme"} ·{" "}
-                  {sister.annonce.title}
-                </Link>{" "}
-                <span className="text-muted">
-                  ({annonceStatusLabels[sister.status]})
-                </span>
+                <LinkCard
+                  href={`${annoncesPath}/${sister.id}`}
+                  icon={Newspaper}
+                  title={sister.annonce.title}
+                  detail={sister.annonce.plateforme ?? "Sans Plateforme"}
+                  badge={annonceStatusLabels[sister.status]}
+                />
               </li>
             ))}
           </ul>
@@ -133,10 +145,15 @@ export default async function Annonce({
           CV
         </h2>
         {row.cvs.length > 0 ? (
-          <ul className="m-0 list-none space-y-1 p-0">
+          <ul className="m-0 list-none space-y-2 p-0">
             {row.cvs.map((cv) => (
               <li key={cv.id}>
-                <Link href={`${cvPath}/${cv.id}`}>{cv.name}</Link>
+                <LinkCard
+                  href={`${cvPath}/${cv.id}`}
+                  icon={FileText}
+                  title={cv.name}
+                  badge={cvBadge(cvs.find((known) => known.id === cv.id))}
+                />
               </li>
             ))}
           </ul>
@@ -156,14 +173,13 @@ export default async function Annonce({
           Candidature
         </h2>
         {candidature ? (
-          <p>
-            <Link href={`${candidaturesPath}/${candidature.id}`}>
-              Sa Candidature
-            </Link>{" "}
-            <span className="text-muted">
-              ({candidatureStatusLabels[candidature.status]})
-            </span>
-          </p>
+          <LinkCard
+            href={`${candidaturesPath}/${candidature.id}`}
+            icon={Send}
+            title="Sa Candidature"
+            detail={candidatureTypeLabels[candidature.type]}
+            badge={candidatureStatusLabels[candidature.status]}
+          />
         ) : deadStatuses.includes(row.status) ? (
           <p className="text-muted">
             Une Annonce {annonceStatusLabels[row.status]} n'a pas de

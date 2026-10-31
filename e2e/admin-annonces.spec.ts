@@ -108,9 +108,10 @@ test("a link already saved opens its Annonce; the same offer elsewhere is told o
   const sisters = page.getByRole("complementary", {
     name: "Offre semblable sur une autre Plateforme",
   });
-  await expect(
-    sisters.getByRole("link", { name: /^LinkedIn/ }),
-  ).toHaveAttribute("href", new URL(first).pathname);
+  await expect(sisters.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute(
+    "href",
+    new URL(first).pathname,
+  );
 });
 
 test("the same job on the same Plateforme is told before saving anyway", async ({

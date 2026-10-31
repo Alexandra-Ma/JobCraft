@@ -1,10 +1,10 @@
-import { ChevronRight, Download, FileText } from "lucide-react";
-import Link from "next/link";
+import { Download, FileText, Newspaper } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { annoncesPath, candidaturesPath, cvPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { LinkCard } from "@/components/admin/link-card";
 import { annonceStore } from "@/corpus/annonce-store";
 import {
   type CandidatureEvent,
@@ -108,32 +108,18 @@ export default async function Candidature({
         </h2>
         {cv ? (
           <>
-            <Link
+            <LinkCard
               href={`${cvPath}/${cv.id}`}
-              className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 py-3 text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
-            >
-              <FileText
-                aria-hidden="true"
-                size={20}
-                strokeWidth={1.8}
-                className="shrink-0 text-muted"
-              />
-              <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
-                {cv.name}
-              </span>
-              <span className="shrink-0 rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted">
-                {cv.origin === "imported"
+              icon={FileText}
+              title={cv.name}
+              badge={
+                cv.origin === "imported"
                   ? "importé"
                   : cv.status === "frozen"
                     ? "figé"
-                    : "brouillon"}
-              </span>
-              <ChevronRight
-                aria-hidden="true"
-                size={18}
-                className="shrink-0 text-muted"
-              />
-            </Link>
+                    : "brouillon"
+              }
+            />
             {cv.generation === "done" && (cv.files || cv.content) ? (
               <div className="flex flex-wrap gap-2">
                 {cvFormats
@@ -163,21 +149,18 @@ export default async function Candidature({
       </section>
 
       {annonce ? (
-        <section aria-labelledby="annonce" className="space-y-2">
+        <section aria-labelledby="annonce" className="space-y-3">
           <h2 id="annonce" className="text-lg font-semibold">
             Annonce
           </h2>
-          <p>
-            <Link href={`${annoncesPath}/${annonce.id}`}>
-              {annonce.annonce.title}
-            </Link>
-            <span className="text-muted">
-              {[annonce.annonce.company, annonce.annonce.plateforme]
-                .filter(Boolean)
-                .map((part) => ` · ${part}`)
-                .join("")}
-            </span>
-          </p>
+          <LinkCard
+            href={`${annoncesPath}/${annonce.id}`}
+            icon={Newspaper}
+            title={annonce.annonce.title}
+            detail={[annonce.annonce.company, annonce.annonce.plateforme]
+              .filter(Boolean)
+              .join(" · ")}
+          />
           <details className="rounded-xl bg-surface p-4 shadow-[0_0_0_1px_var(--line)]">
             <summary className="cursor-pointer font-medium">
               Texte de l'Annonce
