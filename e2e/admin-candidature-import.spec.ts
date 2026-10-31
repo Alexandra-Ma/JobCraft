@@ -76,9 +76,10 @@ test("a file with an error imports nothing, and says which line and why", async 
     "Spontanée;Vandelay;Dev;;;;2026-10-02;envoyée;;",
   ]);
 
-  await expect(page.getByRole("alert")).toContainText(
-    "Ligne 2, Destinataire : Le destinataire est obligatoire.",
-  );
+  // The toaster has its own alert regions: the one of the preview says the line.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Ligne 2" }),
+  ).toContainText("Ligne 2, Destinataire : Le destinataire est obligatoire.");
   await expect(
     page.getByRole("button", { name: /^Importer \d/ }),
   ).toBeDisabled();
