@@ -65,9 +65,16 @@ const readFrom = {
 /** An Annonce: what was detected, to correct; its text, kept as it was; its CV. */
 export default async function Annonce({
   params,
+  searchParams,
 }: PageProps<"/admin/annonces/[id]">) {
   await requireSession();
   const { id } = await params;
+  // From a CV's page (ticket 06): that CV chosen, already sent once frozen for it.
+  const from = await searchParams;
+  const chosenCv =
+    typeof from.cv === "string" && /^\d+$/.test(from.cv)
+      ? Number(from.cv)
+      : undefined;
   const store = annonceStore();
   const row = /^\d+$/.test(id) ? store.get(Number(id)) : undefined;
   if (!row) notFound();
@@ -204,6 +211,10 @@ export default async function Annonce({
             }}
             today={parisToday()}
             setAside={row.status === "ecartee"}
+            initial={{
+              ...(chosenCv === undefined ? {} : { cvId: chosenCv }),
+              ...("envoyee" in from ? { status: "envoyee" as const } : {}),
+            }}
           />
         )}
       </section>

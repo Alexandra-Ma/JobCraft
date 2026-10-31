@@ -12,6 +12,7 @@ import {
 import { factOrigins } from "@/admin/fact-origins";
 import { requireSession } from "@/admin/session";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { CvCandidatures } from "@/components/admin/cv-candidatures";
 import { CvDocument } from "@/components/admin/cv-document";
 import { CvEditor } from "@/components/admin/cv-editor";
 import {
@@ -159,6 +160,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
         >
           <div className="min-w-0 space-y-8">
             {downloads}
+            <CvCandidatures cv={cv} />
             {view}
             {deletion}
           </div>
@@ -178,6 +180,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
                 name={cv.name}
               />
               {downloads}
+              <CvCandidatures cv={cv} />
             </div>
             <div className="order-3 min-w-0">{view}</div>
             <div className="order-4">{deletion}</div>
@@ -192,6 +195,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
       ) : (
         <>
           {downloads}
+          <CvCandidatures cv={cv} />
           {view}
           {deletion}
         </>
@@ -237,6 +241,7 @@ function ImportedCv({ cv }: { cv: CvRow }) {
                 rapport.
               </p>
             </section>
+            <CvCandidatures cv={cv} />
           </div>
           <div className="order-3">
             <DeleteForm

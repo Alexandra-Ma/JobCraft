@@ -40,6 +40,11 @@ export const candidatureStatusLabels: Record<CandidatureStatus, string> = {
   abandonnee: "abandonnée",
 };
 
+/** The Candidatures without an Annonce: their recipient is typed. */
+export const directTypes = ["spontanee", "transmission"] as const;
+
+export type DirectType = (typeof directTypes)[number];
+
 /** The statuses a Candidature starts with: the next ones come from the tracking. */
 export const firstStatuses = ["a-envoyer", "envoyee"] as const;
 
@@ -180,6 +185,24 @@ export function openCandidatureStore(db: DatabaseSync) {
     }
   }
 
+  /**
+   * Why this CV cannot go with a Candidature starting with this status, if it cannot:
+   * unknown, or a draft for a Candidature already sent (what was sent is what the link
+   * shows: a frozen CV, never a draft).
+   */
+  function cvRefusal(
+    cvId: number,
+    status: FirstStatus,
+  ): "cv-unknown" | "cv-draft" | undefined {
+    const cv = z
+      .object({ status: z.enum(["draft", "frozen"]) })
+      .safeParse(db.prepare("SELECT status FROM cvs WHERE id = ?").get(cvId));
+    if (!cv.success) return "cv-unknown";
+    return status !== "a-envoyer" && cv.data.status !== "frozen"
+      ? "cv-draft"
+      : undefined;
+  }
+
   return {
     /**
      * The Candidature of an Annonce (ticket 05): the Annonce becomes « retenue »; the
@@ -247,6 +270,55 @@ export function openCandidatureStore(db: DatabaseSync) {
           "UPDATE annonces SET status = 'retenue', status_at = ? WHERE id = ?",
         ).run(at, input.annonceId);
         record(id, "created", { type: "annonce" }, today);
+        if (input.cvId !== undefined) {
+          record(id, "cv-attached", { cv: input.cvId }, today);
+        }
+        record(id, "status", { from: null, to: input.status }, statusAt);
+        return { ok: true as const, id };
+      });
+    },
+
+    /**
+     * A Candidature spontanée or a Transmission (ticket 06): no Annonce, its recipient
+     * typed (required) and its job (optional). Same rule for the CV and the same first
+     * events in its Journal as an answer to an Annonce.
+     */
+    createDirect(input: {
+      type: DirectType;
+      recipient: string;
+      title?: string;
+      cvId?: number;
+      status: FirstStatus;
+      sentAt?: string;
+    }): { ok: true; id: number } | { ok: false; refusal: CreateRefusal } {
+      return transaction(() => {
+        const refusal =
+          input.cvId === undefined
+            ? undefined
+            : cvRefusal(input.cvId, input.status);
+        if (refusal) return { ok: false as const, refusal };
+        const at = now();
+        const today = parisToday();
+        const statusAt =
+          input.status === "envoyee" ? (input.sentAt ?? today) : today;
+        const id = Number(
+          db
+            .prepare(
+              "INSERT INTO candidatures (type, recipient, title, status, status_at, sent_at, cv_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .run(
+              input.type,
+              input.recipient,
+              input.title ?? null,
+              input.status,
+              statusAt,
+              input.status === "envoyee" ? statusAt : null,
+              input.cvId ?? null,
+              at,
+              at,
+            ).lastInsertRowid,
+        );
+        record(id, "created", { type: input.type }, today);
         if (input.cvId !== undefined) {
           record(id, "cv-attached", { cv: input.cvId }, today);
         }

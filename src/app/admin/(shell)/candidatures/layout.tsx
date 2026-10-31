@@ -1,4 +1,4 @@
-import { candidaturesPath, newAnnoncePath } from "@/admin/sections";
+import { candidaturesPath, newCandidaturePath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { CollectionList } from "@/components/admin/collection-list";
 import { MasterDetail } from "@/components/admin/master-detail";
@@ -48,9 +48,8 @@ export default async function CandidaturesLayout({
         <CollectionList
           title="Candidatures"
           basePath={candidaturesPath}
-          // A Candidature answering an Annonce is created from it (ticket 05).
-          newPath={newAnnoncePath}
-          addLabel="Ajouter une Annonce"
+          newPath={newCandidaturePath}
+          addLabel="Ajouter une Candidature"
           note="Les Candidatures à envoyer d'abord, puis de la dernière envoyée à la plus ancienne."
           groups={[{ items }]}
           filterable
