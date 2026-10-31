@@ -64,6 +64,6 @@ export const newCvPath = "/admin/cv/nouveau";
 export function generationSections(cvCount: number): Section[] {
   return [
     { href: newCvPath, label: "Nouveau CV" },
-    { href: cvPath, label: "CV générés", count: cvCount },
+    { href: cvPath, label: "CV", count: cvCount },
   ];
 }

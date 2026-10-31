@@ -37,7 +37,7 @@ export function useGeneration(id: number): GenerationState | null {
   );
 }
 
-/** Whether a generation ended while Alexandra was elsewhere: the dot on « CV générés ». */
+/** Whether a generation ended while Alexandra was elsewhere: the dot on « CV ». */
 export function useUnseenGenerations(): boolean {
   return useSyncExternalStore(
     subscribe,
@@ -55,7 +55,7 @@ const pollEvery = 2000;
 /**
  * Follows every generation from any page of the Backoffice (ADR 0005): the live stream
  * (SSE), or every 2 s if it does not get through. When one ends: a toast, the dot on
- * « CV générés » unless its page is open, and the page refreshed.
+ * « CV » unless its page is open, and the page refreshed.
  */
 export function GenerationWatcher() {
   const router = useRouter();

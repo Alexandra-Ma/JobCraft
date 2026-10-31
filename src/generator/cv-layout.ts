@@ -150,7 +150,12 @@ export function cvLayout(cv: GeneratedCv): CvLayout {
  * (`docs/regles-ats.md`, « Formats de fichier »).
  */
 export function cvFileName(cv: GeneratedCv, extension: "pdf" | "docx") {
-  const name = cv.header.name
+  return fileNameOf(cv.header.name, extension);
+}
+
+/** « Prenom_Nom_CV.pdf » for these names; a CV importé takes the Profile's. */
+export function fileNameOf(fullName: string, extension: "pdf" | "docx") {
+  const name = fullName
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/[^A-Za-z0-9]+/g, "_")

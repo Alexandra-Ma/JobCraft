@@ -14,14 +14,15 @@ const fileClass =
   "inline-flex min-h-9 items-center rounded-full bg-surface px-3 text-xs font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral";
 
 /**
- * The home page's « Derniers CV générés » (direction A of the design): the most recent
- * CV, each with its job, its status and its files once written.
+ * The home page's « Derniers CV » (« Derniers CV générés » in direction A of the
+ * design; the CV importés are there too): the most recent CV, each with its job, its
+ * status and its files once written.
  */
 export function LatestCvs({ cvs }: { cvs: CvRow[] }) {
   return (
     <Card
       id="derniers-cv"
-      title="Derniers CV générés"
+      title="Derniers CV"
       aside={
         <Link href="/admin/cv" className="font-medium text-accent">
           Tout voir
@@ -60,21 +61,27 @@ export function LatestCvs({ cvs }: { cvs: CvRow[] }) {
               ) : null}
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted">
-                  {cv.status === "frozen" ? "figé" : "brouillon"}
+                  {cv.origin === "imported"
+                    ? "importé"
+                    : cv.status === "frozen"
+                      ? "figé"
+                      : "brouillon"}
                 </span>
                 <span className="flex-1" />
-                {cv.generation === "done" && cv.content
-                  ? cvFormats.map((format) => (
-                      <a
-                        key={format}
-                        href={`/admin/cv-fichiers/${cv.id}/${format}`}
-                        download
-                        className={fileClass}
-                        aria-label={`${format.toUpperCase()} de ${cv.name}`}
-                      >
-                        {format.toUpperCase()}
-                      </a>
-                    ))
+                {cv.generation === "done" && (cv.content || cv.files)
+                  ? cvFormats
+                      .filter((format) => cv.content || cv.files?.[format])
+                      .map((format) => (
+                        <a
+                          key={format}
+                          href={`/admin/cv-fichiers/${cv.id}/${format}`}
+                          download
+                          className={fileClass}
+                          aria-label={`${format.toUpperCase()} de ${cv.name}`}
+                        >
+                          {format.toUpperCase()}
+                        </a>
+                      ))
                   : null}
               </div>
             </li>

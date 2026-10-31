@@ -56,18 +56,16 @@ test("from a Cible to a draft CV, with its report and in the list", async ({
   ).toBeVisible();
   await expect(cv).not.toContainText("Kubernetes");
 
-  const list = page.getByRole("region", { name: /^CV générés/ });
+  const list = page.getByRole("region", { name: /^CV( |$)/ });
   await expect(
     list
       .getByRole("link", { name: /Malt · Développeuse React \(e2e\)/ })
       .first(),
   ).toBeVisible();
-  await expect(
-    nav(page).getByRole("link", { name: /^CV générés \d+/ }),
-  ).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: /^CV \d+/ })).toBeVisible();
 });
 
-test("leave during the generation: told on another page, with a dot on CV générés", async ({
+test("leave during the generation: told on another page, with a dot on CV", async ({
   page,
 }) => {
   await logIn(page);
@@ -80,7 +78,7 @@ test("leave during the generation: told on another page, with a dot on CV géné
   await expect(
     page.getByRole("status").filter({ hasText: "CV prêt" }),
   ).toBeVisible();
-  const cvLink = nav(page).getByRole("link", { name: /^CV générés/ });
+  const cvLink = nav(page).getByRole("link", { name: /^CV( |$)/ });
   await expect(cvLink).toHaveAccessibleName(/nouveau/);
 
   await page.goto(url);
@@ -118,7 +116,7 @@ test("delete a CV, after confirming", async ({ page }) => {
   ).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: /^CV générés/ })
+      .getByRole("region", { name: /^CV( |$)/ })
       .getByRole("link", { name: /à supprimer/ }),
   ).toHaveCount(0);
 });
@@ -648,7 +646,7 @@ test("freeze a CV once saved, download its saved files, rename it, then duplicat
   await page.goto("/admin");
   await expect(
     page
-      .getByRole("region", { name: "Derniers CV générés" })
+      .getByRole("region", { name: "Derniers CV" })
       .getByRole("link", { name: "Copie de Malt · envoyé (e2e)", exact: true }),
   ).toBeVisible();
 });
@@ -676,7 +674,7 @@ test("on a 320 px phone, a frozen CV and the home page fit the screen and pass a
     },
     {
       path: "/admin",
-      shown: page.getByRole("region", { name: "Derniers CV générés" }),
+      shown: page.getByRole("region", { name: "Derniers CV" }),
     },
   ]) {
     await page.goto(path);
@@ -696,6 +694,147 @@ test("on a 320 px phone, a frozen CV and the home page fit the screen and pass a
       .analyze();
     expect(results.violations).toEqual([]);
   }
+});
+
+const madeElsewhere = {
+  name: "CV-Canva-2026.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.from("%PDF-1.4\n% un CV fait ailleurs (e2e)\n%%EOF\n"),
+};
+
+test("drop a CV made elsewhere: not a PDF is refused; named, it is in the list and downloads as is", async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto("/admin/cv/nouveau");
+  await page.getByRole("button", { name: "Un fichier" }).click();
+  const form = page.getByRole("form", { name: "Fichier" });
+  const file = form.getByLabel("Fichier PDF");
+
+  await file.setInputFiles({
+    name: "photo.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+  });
+  await form.getByRole("button", { name: "Déposer le CV" }).click();
+  await expect(form.getByText("Ce fichier n'est pas un PDF.")).toBeVisible();
+  await expect(file).toHaveAttribute("aria-invalid", "true");
+
+  // The file's name stands for the CV's until another is typed.
+  await form.getByLabel("Nom du CV").fill("");
+  await file.setInputFiles(madeElsewhere);
+  await expect(form.getByLabel("Nom du CV")).toHaveValue("CV-Canva-2026");
+  await expect(form.getByText("CV-Canva-2026.pdf")).toBeVisible();
+  await form.getByLabel("Nom du CV").fill("CV Canva (e2e)");
+  await form.getByRole("button", { name: "Déposer le CV" }).click();
+
+  await expect(page).toHaveURL(/\/admin\/cv\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "CV Canva (e2e)",
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Création effectuée" }),
+  ).toBeVisible();
+  const item = page
+    .getByRole("region", { name: /^CV( |$)/ })
+    .getByRole("link", { name: /CV Canva \(e2e\)/ });
+  await expect(item).toContainText("importé");
+
+  // Back to « Ajouter »: an empty form, not the file just dropped.
+  await page
+    .getByRole("region", { name: /^CV( |$)/ })
+    .getByRole("link", { name: /Ajouter/ })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/cv\/nouveau$/);
+  const again = page.getByRole("form", { name: "Fichier" });
+  await expect(again.getByLabel("Nom du CV")).toHaveValue("");
+  await expect(again.getByText("Cliquez pour choisir un PDF")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "CV Canva (e2e)",
+  );
+  await expect(
+    page.getByRole("complementary", { name: "Aperçu du CV" }).locator("iframe"),
+  ).toHaveAttribute("title", "PDF du CV importé");
+  await expect(
+    page.getByRole("link", { name: "Télécharger le DOCX" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Dupliquer" })).toHaveCount(0);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Télécharger le PDF" }).click();
+  const saved = await download;
+  expect(saved.suggestedFilename()).toMatch(/^[A-Za-z_]+_CV\.pdf$/);
+  const body = await page.request.get(
+    `${await page.getByRole("link", { name: "Télécharger le PDF" }).getAttribute("href")}`,
+  );
+  expect((await body.body()).equals(madeElsewhere.buffer)).toBe(true);
+
+  // Its name changes; deleting it takes its file away.
+  const nameForm = page.getByRole("form", { name: "Nom du CV" });
+  await nameForm.getByLabel("Nom du CV").fill("CV Canva relu (e2e)");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "CV Canva relu (e2e)",
+  );
+  const href = `${await page.getByRole("link", { name: "Télécharger le PDF" }).getAttribute("href")}`;
+  await confirmDeletion(page, "ce CV");
+  await expect(page).toHaveURL(/\/admin\/cv$/);
+  expect((await page.request.get(href)).status()).toBe(404);
+});
+
+test("on a 320 px phone, dropping a CV and its page fit the screen and pass axe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await logIn(page);
+  await page.goto("/admin/cv/nouveau");
+  await page.getByRole("button", { name: "Un fichier" }).click();
+  const form = page.getByRole("form", { name: "Fichier" });
+  await form.getByLabel("Fichier PDF").setInputFiles(madeElsewhere);
+
+  const fits = async () => {
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  };
+  await fits();
+  await form.getByRole("button", { name: "Déposer le CV" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "CV-Canva-2026",
+  );
+  await page.screenshot({
+    path: test.info().outputPath("imported.png"),
+    fullPage: true,
+  });
+  await fits();
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.screenshot({ path: test.info().outputPath("imported-wide.png") });
+});
+
+test("back from a CV beside its preview, the new CV page keeps its reading width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await logIn(page);
+  await review(page, "Développeuse React (largeur)");
+  await page
+    .getByRole("region", { name: /^CV( |$)/ })
+    .getByRole("link", { name: /Ajouter/ })
+    .click();
+  const title = page.getByRole("heading", { level: 1, name: "Nouveau CV" });
+  await expect(title).toBeVisible();
+  // max-w-4xl: 56rem.
+  const width = await title.evaluate(
+    (heading) =>
+      heading.parentElement?.parentElement?.getBoundingClientRect().width ?? 0,
+  );
+  expect(width).toBeLessThanOrEqual(56 * 16);
 });
 
 test("the job aimed at is required", async ({ page }) => {
