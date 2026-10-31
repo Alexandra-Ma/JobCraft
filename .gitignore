@@ -59,6 +59,8 @@ cv_content.md
 # agents
 # .claude
 # .agents
+# the worktrees of the background agents: never part of the repository
+/.claude/worktrees/
 
 # évaluation de Gally : cache du modèle (~1 Go) et résultats
 /eval/gally/.profile/
