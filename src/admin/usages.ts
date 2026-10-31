@@ -1,3 +1,4 @@
+import type { AnnonceRow } from "@/corpus/annonce-store";
 import { referencesTo } from "@/corpus/references";
 import type { Corpus } from "@/corpus/schema";
 import type { Collection } from "@/corpus/store";
@@ -60,4 +61,15 @@ export function elementLabel(
  */
 export function cvUsagesOf(_cvId: number): Usage[] {
   return [];
+}
+
+/**
+ * What keeps an Annonce from being deleted: the CV written for it. Step 3, ticket 05:
+ * its Candidature too.
+ */
+export function annonceUsagesOf(annonce: Pick<AnnonceRow, "cvs">): Usage[] {
+  return annonce.cvs.map((cv) => ({
+    label: cv.name,
+    href: `/admin/cv/${cv.id}`,
+  }));
 }

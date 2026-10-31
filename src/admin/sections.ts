@@ -64,6 +64,12 @@ export const newCvPath = "/admin/cv/nouveau";
 export const annoncesPath = "/admin/annonces";
 export const newAnnoncePath = "/admin/annonces/nouvelle";
 
+/** The address parameter that chooses a tag of a list on arrival: `?badge=à traiter`. */
+export const listTagParam = "badge";
+
+/** The Annonces to be dealt with: the list, filtered on arrival. */
+export const annoncesToDealWithPath = `${annoncesPath}?${listTagParam}=${encodeURIComponent("à traiter")}`;
+
 /** The CV entry of the navigation, on its own. */
 export function cvSection(cvCount?: number): Section {
   return {

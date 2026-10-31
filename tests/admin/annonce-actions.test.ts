@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { updateAnnonceAction } from "@/admin/annonce-actions";
+import {
+  deleteAnnonceAction,
+  setAnnonceStatusAction,
+  updateAnnonceAction,
+} from "@/admin/annonce-actions";
 import { type AnnonceFormState, annonceFormAction } from "@/admin/cv-actions";
 import { initialFormState } from "@/admin/form";
 import { createSessionToken, sessionCookie } from "@/admin/session-token";
 import { annonceStore } from "@/corpus/annonce-store";
+import { openCvStore } from "@/corpus/cv-store";
+import { corpusStore } from "@/corpus/store";
 
 // Outside a Next request: the request's cookies, the redirect and the cache are faked.
 const cookieJar = new Map<string, string>();
@@ -218,5 +224,76 @@ describe("corriger une Annonce enregistrée", () => {
     ).toMatchObject({
       errors: { url: "Ce lien est déjà celui d'une autre Annonce." },
     });
+  });
+});
+
+describe("trier et supprimer une Annonce", () => {
+  beforeEach(() => {
+    vi.stubEnv("SESSION_SECRET", "secret-de-test");
+    cookieJar.set(
+      sessionCookie,
+      createSessionToken(Date.now(), "secret-de-test"),
+    );
+  });
+
+  const added = () =>
+    annonceStore().insert({
+      text: "Offre",
+      extraction: "pasted",
+      title: "Dev à trier",
+      keywords: [],
+    });
+  const move = (id: number, status: string) =>
+    setAnnonceStatusAction(id, { count: 0 }, form({ status }));
+
+  it("écarte une Annonce et le dit", async () => {
+    const id = added();
+
+    expect(await move(id, "ecartee")).toEqual({
+      count: 1,
+      done: "Annonce écartée : reprenez-la quand vous voudrez.",
+    });
+    expect(annonceStore().get(id)?.status).toBe("ecartee");
+  });
+
+  it("refuse de la retenir à la main, ou un statut inconnu", async () => {
+    const id = added();
+
+    expect((await move(id, "retenue")).error).toMatch(/pas possible/);
+    expect((await move(id, "archivee")).error).toMatch(/pas possible/);
+    expect(annonceStore().get(id)?.status).toBe("a-traiter");
+  });
+
+  it("supprime une Annonce sans CV, puis revient à la liste qui le dit", async () => {
+    const id = added();
+
+    await expect(deleteAnnonceAction(id)).rejects.toThrow(
+      "redirect:/admin/annonces?supprime=Dev%20%C3%A0%20trier",
+    );
+    expect(annonceStore().get(id)).toBeUndefined();
+  });
+
+  it("refuse de supprimer une Annonce qu'un CV utilise, en disant lequel", async () => {
+    const cvId = openCvStore(corpusStore().connection()).start(
+      {
+        kind: "annonce",
+        annonce: {
+          text: "Offre",
+          extraction: "pasted",
+          title: "Dev avec CV",
+          keywords: [],
+        },
+      },
+      "CV de l'Annonce",
+    );
+    const annonce = annonceStore()
+      .list()
+      .find((row) => row.cvs.some((cv) => cv.id === cvId));
+    if (!annonce) throw new Error("No Annonce for the CV.");
+
+    expect(await deleteAnnonceAction(annonce.id)).toEqual({
+      usages: [{ label: "CV de l'Annonce", href: `/admin/cv/${cvId}` }],
+    });
+    expect(annonceStore().get(annonce.id)).toBeDefined();
   });
 });

@@ -7,6 +7,7 @@ import {
   type Plateforme,
   plateformeOf,
 } from "../generator/plateforme.ts";
+import { manualMoves } from "./annonce-moves.ts";
 import { corpusStore } from "./store.ts";
 
 /**
@@ -279,6 +280,44 @@ export function openAnnonceStore(db: DatabaseSync) {
           changes.postedAt ?? null,
           id,
         ).changes;
+      return Number(changed) > 0;
+    },
+
+    /**
+     * Moves an Annonce to a status by hand, if allowed from where it stands
+     * (`manualMoves`); `false` otherwise, and nothing changes.
+     */
+    setStatus(id: number, status: AnnonceStatus): boolean {
+      const current = z
+        .object({ status: z.enum(annonceStatuses) })
+        .safeParse(
+          db.prepare("SELECT status FROM annonces WHERE id = ?").get(id),
+        );
+      if (
+        !current.success ||
+        !manualMoves[current.data.status].includes(status)
+      ) {
+        return false;
+      }
+      // Still where it stood: a change made meanwhile wins.
+      const changed = db
+        .prepare(
+          "UPDATE annonces SET status = ?, status_at = ? WHERE id = ? AND status = ?",
+        )
+        .run(status, now(), id, current.data.status).changes;
+      return Number(changed) > 0;
+    },
+
+    /**
+     * Deletes an Annonce no CV refers to; `false` if one does (or it is gone), and
+     * nothing changes. Step 3: nor a Candidature.
+     */
+    remove(id: number): boolean {
+      const changed = db
+        .prepare(
+          "DELETE FROM annonces WHERE id = ? AND NOT EXISTS (SELECT 1 FROM cvs WHERE cvs.annonce_id = annonces.id)",
+        )
+        .run(id).changes;
       return Number(changed) > 0;
     },
   };

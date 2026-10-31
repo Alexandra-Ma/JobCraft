@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { listTagParam } from "@/admin/sections";
 import { ItemGroups } from "./item-groups";
 
 type FilterableItem = {
@@ -21,7 +22,8 @@ const fold = (text: string) =>
 
 /**
  * A collection list with a text filter and one tag at a time (the badges of its cards).
- * Each word typed must appear somewhere on the card.
+ * Each word typed must appear somewhere on the card. `?badge=` in the address chooses
+ * a tag on arrival.
  */
 export function ListFilter({
   label,
@@ -38,6 +40,13 @@ export function ListFilter({
 }) {
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<string | null>(null);
+  // A link may choose the tag (the home page's « à traiter »): read once, on arrival.
+  useEffect(() => {
+    const chosen = new URLSearchParams(window.location.search).get(
+      listTagParam,
+    );
+    if (chosen !== null) setTag(chosen);
+  }, []);
 
   const items = groups.flatMap((group) => group.items);
   const tags = [...new Set(items.flatMap((item) => item.tags))].map((name) => ({
