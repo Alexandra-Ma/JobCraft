@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Plateforme } from "@/generator/plateforme";
 import { AnnonceForm } from "./annonce-form";
+import { SavedAnnonceForm } from "./annonce-generate";
 import { CibleForm } from "./cible-form";
 import { ImportForm } from "./import-form";
 
@@ -19,9 +20,12 @@ const sources = [
  */
 export function NewCvForm({
   plateformes,
+  annonces,
   unavailable,
 }: {
   plateformes: Pick<Plateforme, "name" | "domains">[];
+  /** The Annonces still alive, to write a CV for one of them (ADR 0009). */
+  annonces: { id: number; label: string }[];
   unavailable?: string;
 }) {
   const [source, setSource] =
@@ -43,7 +47,25 @@ export function NewCvForm({
         ))}
       </fieldset>
       {source === "annonce" ? (
-        <AnnonceForm plateformes={plateformes} unavailable={unavailable} />
+        annonces.length > 0 ? (
+          <div className="space-y-8">
+            <SavedAnnonceForm annonces={annonces} />
+            <section aria-labelledby="nouvelle-annonce" className="space-y-4">
+              <h2 id="nouvelle-annonce" className="text-lg font-semibold">
+                Ou une nouvelle Annonce
+              </h2>
+              <p className="text-muted">
+                Elle rejoindra la liste des Annonces.
+              </p>
+              <AnnonceForm
+                plateformes={plateformes}
+                unavailable={unavailable}
+              />
+            </section>
+          </div>
+        ) : (
+          <AnnonceForm plateformes={plateformes} unavailable={unavailable} />
+        )
       ) : source === "cible" ? (
         <CibleForm unavailable={unavailable} />
       ) : (

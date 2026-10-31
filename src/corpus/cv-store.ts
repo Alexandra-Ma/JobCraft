@@ -38,6 +38,8 @@ export type CvRow = {
   name: string;
   origin: "generated" | "imported";
   source?: CvSource;
+  /** The Annonce it was written for, saved on its own (ADR 0009). */
+  annonceId?: number;
   status: "draft" | "frozen";
   generation: "running" | "done" | "failed" | "cancelled";
   step?: GenerationStep;
@@ -57,6 +59,7 @@ const rowSchema = z.object({
   id: z.number(),
   name: z.string(),
   origin: z.enum(["generated", "imported"]),
+  annonce_id: z.number().nullable(),
   cible: z.string().nullable(),
   annonce_text: z.string().nullable(),
   annonce_url: z.string().nullable(),
@@ -113,6 +116,7 @@ function toCv(raw: unknown): CvRow {
     name: row.name,
     origin: row.origin,
     ...(source ? { source } : {}),
+    ...(row.annonce_id !== null ? { annonceId: row.annonce_id } : {}),
     status: row.status,
     generation: row.generation,
     ...(row.step ? { step: row.step } : {}),
@@ -179,13 +183,17 @@ export function openCvStore(db: DatabaseSync) {
     /** The Plateformes known, by name: offered when an Annonce is checked. */
     plateformes: annonces.plateformes,
 
-    /** A new CV, generation running, for this Annonce or this Cible. */
-    start(source: CvSource, name: string): number {
+    /**
+     * A new CV, generation running, for this Annonce or this Cible. An Annonce already
+     * saved (`savedAnnonce`, its identifier) is shared, not copied (ADR 0009); without
+     * it, the Annonce is saved first, to be dealt with.
+     */
+    start(source: CvSource, name: string, savedAnnonce?: number): number {
       const at = now();
       let annonceId: number | null = null;
       let cibleId: number | null = null;
       if (source.kind === "annonce") {
-        annonceId = annonces.insert(source.annonce);
+        annonceId = savedAnnonce ?? annonces.insert(source.annonce);
       } else {
         cibleId = Number(
           db
@@ -369,21 +377,16 @@ export function openCvStore(db: DatabaseSync) {
     },
 
     /**
-     * Deletes a CV, its Annonce or its Cible, and its lines of the Journal (they only
-     * tell its own story). Its generation, if any, must be cancelled first; a frozen
+     * Deletes a CV, its Cible and its lines of the Journal (they only tell its own
+     * story). Its Annonce stays: it lives on its own, to be dealt with, and is deleted by
+     * hand only (ADR 0009). Its generation, if any, must be cancelled first; a frozen
      * CV's files are the caller's to remove.
-     * Step 3: an Annonce a Candidature uses will have to stay.
      */
     remove(cvId: number) {
       const links = z
-        .object({
-          cible_id: z.number().nullable(),
-          annonce_id: z.number().nullable(),
-        })
+        .object({ cible_id: z.number().nullable() })
         .safeParse(
-          db
-            .prepare("SELECT cible_id, annonce_id FROM cvs WHERE id = ?")
-            .get(cvId),
+          db.prepare("SELECT cible_id FROM cvs WHERE id = ?").get(cvId),
         );
       db.exec("BEGIN IMMEDIATE");
       try {
@@ -396,11 +399,6 @@ export function openCvStore(db: DatabaseSync) {
         if (links.success && links.data.cible_id !== null) {
           db.prepare("DELETE FROM cibles WHERE id = ?").run(
             links.data.cible_id,
-          );
-        }
-        if (links.success && links.data.annonce_id !== null) {
-          db.prepare("DELETE FROM annonces WHERE id = ?").run(
-            links.data.annonce_id,
           );
         }
         db.exec("COMMIT");

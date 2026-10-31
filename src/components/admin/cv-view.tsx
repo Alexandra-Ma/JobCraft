@@ -1,5 +1,7 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { FactOrigins } from "@/admin/fact-origins";
+import { annoncesPath } from "@/admin/sections";
 import type { CvRow } from "@/corpus/cv-store";
 import { aimOf, type CvSource, type Report } from "@/generator/cv";
 import { CvDocument } from "./cv-document";
@@ -12,13 +14,18 @@ const longDay = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "UTC",
 });
 
-/** The Annonce or the Cible the CV was written for; the Annonce can be read again. */
+/**
+ * The Annonce or the Cible the CV was written for; the Annonce can be read again, and
+ * opened on its own page (`annonceId`).
+ */
 function SourceView({
   source,
   addedAt,
+  annonceId,
 }: {
   source: CvSource;
   addedAt: string;
+  annonceId?: number;
 }) {
   const aim = aimOf(source);
   const annonce = source.kind === "annonce" ? source.annonce : undefined;
@@ -28,8 +35,20 @@ function SourceView({
         {annonce ? "Annonce" : "Cible"}
       </h2>
       <p>
-        {aim.title}
-        {aim.company ? ` · ${aim.company}` : ""}
+        {annonceId === undefined ? (
+          <>
+            {aim.title}
+            {aim.company ? ` · ${aim.company}` : ""}
+          </>
+        ) : (
+          <Link
+            href={`${annoncesPath}/${annonceId}`}
+            className="font-medium text-accent underline"
+          >
+            {aim.title}
+            {aim.company ? ` · ${aim.company}` : ""}
+          </Link>
+        )}
       </p>
       {annonce ? (
         <p className="text-muted">
@@ -89,7 +108,11 @@ export function CvView({
   return (
     <div className="space-y-8">
       {cv.source ? (
-        <SourceView source={cv.source} addedAt={cv.createdAt} />
+        <SourceView
+          source={cv.source}
+          addedAt={cv.createdAt}
+          {...(cv.annonceId === undefined ? {} : { annonceId: cv.annonceId })}
+        />
       ) : null}
 
       <GenerationProgress
