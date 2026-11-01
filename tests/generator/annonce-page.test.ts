@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  annonceLink,
   extractAnnonce,
   fetchAnnonce,
   isPrivateAddress,
@@ -60,6 +61,39 @@ describe("Lecture d'une Annonce par son lien", () => {
     });
 
     expect(result).toMatchObject({ ok: true, page: { company: "Malt" } });
+  });
+
+  it("d'une recherche LinkedIn, lit l'offre ouverte et non la liste des résultats", async () => {
+    const search =
+      "https://www.linkedin.com/jobs/search-results/?currentJobId=4485352871&keywords=D%C3%A9veloppeur&geoId=106719766";
+    expect(annonceLink(search)).toBe(
+      "https://www.linkedin.com/jobs/view/4485352871/",
+    );
+    expect(
+      annonceLink(
+        "https://fr.linkedin.com/jobs/collections/recommended/?currentJobId=42",
+      ),
+    ).toBe("https://fr.linkedin.com/jobs/view/42/");
+
+    const asked: string[] = [];
+    await fetchAnnonce(search, {
+      fetch: async (url) => {
+        asked.push(String(url));
+        return html(fixture("json-ld.html"));
+      },
+      resolve: publicDns,
+    });
+    expect(asked).toEqual(["https://www.linkedin.com/jobs/view/4485352871/"]);
+  });
+
+  it("garde tel quel le lien d'une offre", () => {
+    for (const link of [
+      "https://www.linkedin.com/jobs/view/4485352871/",
+      "https://emplois.example/offre/42?currentJobId=7",
+      "https://www.linkedin.com/jobs/search-results/?keywords=React",
+    ]) {
+      expect(annonceLink(link), link).toBe(link);
+    }
   });
 
   it("refuse ce qui n'est pas http(s), les adresses privées ou locales", async () => {

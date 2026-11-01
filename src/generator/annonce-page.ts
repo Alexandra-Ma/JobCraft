@@ -123,6 +123,25 @@ export function extractAnnonce(html: string): AnnoncePage | undefined {
     : undefined;
 }
 
+/**
+ * The link of the offer itself. A LinkedIn search or collection names the offer open
+ * beside its results by `currentJobId`; its page is the list, not the offer.
+ */
+export function annonceLink(link: string): string {
+  let url: URL;
+  try {
+    url = new URL(link.trim());
+  } catch {
+    return link;
+  }
+  const host = url.hostname.toLowerCase();
+  const job = url.searchParams.get("currentJobId");
+  const onLinkedIn = host === "linkedin.com" || host.endsWith(".linkedin.com");
+  if (!onLinkedIn || !url.pathname.startsWith("/jobs/") || !job) return link;
+  if (!/^\d+$/.test(job)) return link;
+  return `${url.origin}/jobs/view/${job}/`;
+}
+
 /** Loopback, private, link-local, shared, multicast or reserved: not on the web. */
 export function isPrivateAddress(address: string): boolean {
   const mapped = address.toLowerCase().match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
@@ -212,7 +231,7 @@ export async function fetchAnnonce(
   const resolve = options.resolve ?? resolveAll;
   let url: URL;
   try {
-    url = new URL(link.trim());
+    url = new URL(annonceLink(link).trim());
   } catch {
     return { ok: false, reason: "Ce lien n'est pas une adresse web." };
   }
