@@ -75,7 +75,7 @@ const columns: Column<Row>[] = [
     cell: (row) => (
       <Link
         href={`${annoncesPath}/${row.id}`}
-        className="font-semibold text-ink hover:text-accent"
+        className="font-semibold text-accent underline-offset-2 hover:underline"
       >
         {row.annonce.title}
       </Link>
