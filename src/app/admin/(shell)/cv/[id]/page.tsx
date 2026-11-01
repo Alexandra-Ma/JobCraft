@@ -22,6 +22,7 @@ import {
 } from "@/components/admin/cv-steps";
 import { CvView } from "@/components/admin/cv-view";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { pagePadding } from "@/components/admin/frame";
 import { cvPageAttribute, PreviewSlot } from "@/components/admin/preview-slot";
 import { type CvRow, cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
@@ -134,10 +135,18 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
     />
   );
 
+  // A page of its own (2026-11-01): the review and a frozen CV take the whole width,
+  // the rest a reading width.
+  const wide = editable || (frozen && cv.content !== undefined);
   return (
-    <div className="space-y-8">
+    <main className={`space-y-8 ${pagePadding} ${wide ? "" : "max-w-4xl"}`}>
       <div>
-        <EntryHeader title={cv.name} listPath="/admin/cv" listTitle="CV" />
+        <EntryHeader
+          title={cv.name}
+          listPath="/admin/cv"
+          listTitle="CV"
+          alwaysBack
+        />
         {cv.copiedFrom ? (
           <p className="mt-1 text-muted">
             Copie de{" "}
@@ -200,7 +209,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
           {deletion}
         </>
       )}
-    </div>
+    </main>
   );
 }
 
@@ -211,8 +220,13 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
 function ImportedCv({ cv }: { cv: CvRow }) {
   const pdf = `/admin/cv-fichiers/${cv.id}/pdf`;
   return (
-    <div className="space-y-8">
-      <EntryHeader title={cv.name} listPath="/admin/cv" listTitle="CV" />
+    <main className={`space-y-8 ${pagePadding}`}>
+      <EntryHeader
+        title={cv.name}
+        listPath="/admin/cv"
+        listTitle="CV"
+        alwaysBack
+      />
       <div
         data-full-width
         className="grid gap-8 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]"
@@ -273,6 +287,6 @@ function ImportedCv({ cv }: { cv: CvRow }) {
           />
         </aside>
       </div>
-    </div>
+    </main>
   );
 }

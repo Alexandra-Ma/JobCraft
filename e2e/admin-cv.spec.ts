@@ -58,9 +58,10 @@ test("from a Cible to a draft CV, with its report and in the list", async ({
   ).toBeVisible();
   await expect(cv).not.toContainText("Kubernetes");
 
-  const list = page.getByRole("region", { name: /^CV( |$)/ });
+  await page.goto("/admin/cv");
   await expect(
-    list
+    page
+      .getByRole("table", { name: "Les CV" })
       .getByRole("link", { name: /Malt · Développeuse React \(e2e\)/ })
       .first(),
   ).toBeVisible();
@@ -118,7 +119,7 @@ test("delete a CV, after confirming", async ({ page }) => {
   ).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: /^CV( |$)/ })
+      .getByRole("table", { name: "Les CV" })
       .getByRole("link", { name: /à supprimer/ }),
   ).toHaveCount(0);
 });
@@ -739,21 +740,24 @@ test("drop a CV made elsewhere: not a PDF is refused; named, it is in the list a
   await expect(
     page.getByRole("status").filter({ hasText: "Création effectuée" }),
   ).toBeVisible();
+  const dropped = page.url();
+  // Back to the table of the CV, by the link of its page.
+  await page.getByRole("link", { name: "CV", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/admin\/cv$/);
   const item = page
-    .getByRole("region", { name: /^CV( |$)/ })
-    .getByRole("link", { name: /CV Canva \(e2e\)/ });
+    .getByRole("table", { name: "Les CV" })
+    .getByRole("row")
+    .filter({ hasText: "CV Canva (e2e)" })
+    .first();
   await expect(item).toContainText("importé");
 
-  // Back to « Ajouter »: an empty form, not the file just dropped.
-  await page
-    .getByRole("region", { name: /^CV( |$)/ })
-    .getByRole("link", { name: /Ajouter/ })
-    .click();
+  // Then « Ajouter »: an empty form, not the file just dropped.
+  await page.getByRole("link", { name: "Ajouter un CV" }).click();
   await expect(page).toHaveURL(/\/admin\/cv\/nouveau$/);
   const again = page.getByRole("form", { name: "Fichier" });
   await expect(again.getByLabel("Nom du CV")).toHaveValue("");
   await expect(again.getByText("Cliquez pour choisir un PDF")).toBeVisible();
-  await page.goBack();
+  await page.goto(dropped);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "CV Canva (e2e)",
   );
@@ -827,16 +831,13 @@ test("back from a CV beside its preview, the new CV page keeps its reading width
   await page.setViewportSize({ width: 1600, height: 1000 });
   await logIn(page);
   await review(page, "Développeuse React (largeur)");
-  await page
-    .getByRole("region", { name: /^CV( |$)/ })
-    .getByRole("link", { name: /Ajouter/ })
-    .click();
+  await page.getByRole("link", { name: "CV", exact: true }).first().click();
+  await page.getByRole("link", { name: "Ajouter un CV" }).click();
   const title = page.getByRole("heading", { level: 1, name: "Nouveau CV" });
   await expect(title).toBeVisible();
   // max-w-4xl: 56rem.
   const width = await title.evaluate(
-    (heading) =>
-      heading.parentElement?.parentElement?.getBoundingClientRect().width ?? 0,
+    (heading) => heading.closest("main")?.getBoundingClientRect().width ?? 0,
   );
   expect(width).toBeLessThanOrEqual(56 * 16);
 });
