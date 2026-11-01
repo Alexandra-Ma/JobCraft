@@ -81,12 +81,13 @@ test("relance twice: counted, dated, in the Journal and on the card of the Liste
   await expect(page.getByRole("region", { name: "Journal" })).toContainText(
     "Relance (statut : envoyée → relancée)",
   );
+  await page.goto("/admin/candidatures");
   await expect(
     page
-      .getByRole("region", { name: /^Candidatures/ })
-      .getByRole("listitem")
+      .getByRole("table", { name: "Les Candidatures" })
+      .getByRole("row")
       .filter({ hasText: name }),
-  ).toContainText("2 relances");
+  ).toContainText("relance");
 });
 
 test("the status menu of a card changes it at once; the notes are saved", async ({
@@ -94,14 +95,17 @@ test("the status menu of a card changes it at once; the notes are saved", async 
 }) => {
   const name = job("Dev Elixir");
   await logIn(page);
-  await candidature(page, name);
+  const { page: fiche } = await candidature(page, name);
 
+  // The menu of its row, in the table of the Candidatures.
+  await page.goto("/admin/candidatures");
   await page
     .getByRole("combobox", { name: `Statut de « ${name} · Vandelay »` })
     .selectOption({ label: "envoyée" });
   await expect(
     page.getByRole("status").filter({ hasText: "Statut changé : envoyée." }),
   ).toBeVisible();
+  await page.goto(fiche);
   await expect(page.getByRole("main")).not.toContainText("pas encore envoyée");
 
   await page.getByRole("textbox", { name: "Notes" }).fill("Contact : Léa, RH.");

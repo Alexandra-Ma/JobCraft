@@ -57,8 +57,8 @@ test("import: the preview, then the Candidatures in the Liste with their dated h
   await expect(
     page.getByRole("status").filter({ hasText: "2 Candidatures importées" }),
   ).toBeVisible();
-  const list = page.getByRole("region", { name: /^Candidatures/ });
-  await list
+  await page
+    .getByRole("table", { name: "Les Candidatures" })
     .getByRole("link", { name: new RegExp(`Lead Elixir · ${company}`) })
     .click();
   await expect(page.getByRole("main")).toContainText("Texte non archivé");

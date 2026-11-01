@@ -185,21 +185,26 @@ export function CollectionList({
   );
 }
 
-/** L'en-tête d'une page d'édition ; le retour à la liste ne sert que sur petit écran. */
+/**
+ * L'en-tête d'une page d'édition ; le retour à la liste ne sert que sur petit écran,
+ * sauf pour une page sans liste à côté (`alwaysBack` : les tables, 2026-11-01).
+ */
 export function EntryHeader({
   title,
   listPath,
   listTitle,
+  alwaysBack = false,
 }: {
   title: string;
   listPath: string;
   listTitle: string;
+  alwaysBack?: boolean;
 }) {
   return (
     <>
       <Link
         href={listPath}
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted no-underline hover:text-ink lg:hidden"
+        className={`inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted no-underline hover:text-ink ${alwaysBack ? "" : "lg:hidden"}`}
       >
         <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.8} />
         {listTitle}

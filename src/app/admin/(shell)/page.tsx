@@ -84,7 +84,7 @@ export default async function AdminHome() {
         <WeekStats
           stats={statsFor(
             candidatureStore().statsEvents(),
-            "semaine",
+            "week",
             parisToday(),
           )}
         />

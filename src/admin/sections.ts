@@ -81,8 +81,8 @@ export const kanbanPath = "/admin/candidatures/kanban";
 /** The Candidatures to follow up (ticket 09): the Liste, filtered by their badge. */
 export const toRelancePath = `${candidaturesPath}?${listTagParam}=${encodeURIComponent("à relancer")}`;
 
-/** The address parameter of the statistics' period (`?periode=mois`), Liste and Kanban alike. */
-export const periodParam = "periode";
+/** The address parameter of the statistics' period (`?period=month`), Liste and Kanban alike. */
+export const periodParam = "period";
 
 /** The Réglages of the Backoffice (ticket 09): the follow-up threshold, for now. */
 export const settingsPath = "/admin/reglages";
