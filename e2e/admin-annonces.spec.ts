@@ -300,3 +300,21 @@ test("on a 320 px phone, the table of the Annonces shows a block a row, and fits
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("« 3 days ago », as LinkedIn says it, fills the date of publication", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await analyze(
+    page,
+    `Dev Kotlin ${Date.now().toString(36)}\nEntreprise : Lydia\nParis · 3 days ago · 54 applicants`,
+  );
+
+  const day = new Date(Date.now() - 3 * 86_400_000);
+  const expected = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Paris",
+  }).format(day);
+  await expect(form.getByLabel("Date de publication (facultatif)")).toHaveValue(
+    expected,
+  );
+});

@@ -27,6 +27,7 @@ import { factIndex } from "@/generator/facts";
 import { freezeCv } from "@/generator/freeze";
 import { defaultName, runGeneration } from "@/generator/generate";
 import { plateformeOf } from "@/generator/plateforme";
+import { postedAgo } from "@/generator/posted-ago";
 import type { Provider } from "@/generator/provider";
 import { providerFromEnv } from "@/generator/provider-from-env";
 import { cvUsagesOf } from "./candidature-usages";
@@ -199,7 +200,9 @@ async function readAnnonce(
       extraction: known?.extraction ?? "pasted",
       title: known?.title ?? detected.title,
       company: known?.company ?? detected.company ?? "",
-      postedAt: known?.postedAt ?? detected.postedAt ?? "",
+      // What the page says, then a date the Annonce gives, then « 3 days ago » (LinkedIn).
+      postedAt:
+        known?.postedAt ?? detected.postedAt ?? postedAgo(annonceText) ?? "",
       keywords: detected.keywords.join("\n"),
     },
   };
