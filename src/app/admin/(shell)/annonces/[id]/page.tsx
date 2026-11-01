@@ -8,6 +8,10 @@ import {
 import { createCandidatureAction } from "@/admin/candidature-actions";
 import { annoncesPath, candidaturesPath, cvPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import {
+  annonceStatusTones,
+  candidatureStatusTones,
+} from "@/admin/status-tones";
 import { annonceUsagesOf } from "@/admin/usages";
 import { AnnonceEditForm } from "@/components/admin/annonce-edit-form";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
@@ -17,6 +21,7 @@ import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { pagePadding } from "@/components/admin/frame";
 import { LinkCard } from "@/components/admin/link-card";
+import { StatusBadge } from "@/components/admin/status-badge";
 import {
   annonceStatusLabels,
   annonceStore,
@@ -98,9 +103,9 @@ export default async function Annonce({
         alwaysBack
       />
       <p className="flex flex-wrap items-center gap-2 text-muted">
-        <span className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium">
+        <StatusBadge tone={annonceStatusTones[row.status]}>
           {annonceStatusLabels[row.status]}
-        </span>
+        </StatusBadge>
         Ajoutée le {longDay.format(new Date(row.createdAt))} ·{" "}
         {row.archived ? readFrom[annonce.extraction] : "Importée d'un CSV"}
       </p>
@@ -126,6 +131,7 @@ export default async function Annonce({
                   title={sister.annonce.title}
                   detail={sister.annonce.plateforme ?? "Sans Plateforme"}
                   badge={annonceStatusLabels[sister.status]}
+                  tone={annonceStatusTones[sister.status]}
                 />
               </li>
             ))}
@@ -190,6 +196,7 @@ export default async function Annonce({
             title="Sa Candidature"
             detail={candidatureTypeLabels[candidature.type]}
             badge={candidatureStatusLabels[candidature.status]}
+            tone={candidatureStatusTones[candidature.status]}
           />
         ) : deadStatuses.includes(row.status) ? (
           <p className="text-muted">

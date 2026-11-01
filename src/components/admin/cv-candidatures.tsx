@@ -3,6 +3,7 @@ import Link from "next/link";
 import { freezeAndApplyAction } from "@/admin/candidature-actions";
 import { candidatureStartFor } from "@/admin/candidature-start";
 import { candidaturesPath } from "@/admin/sections";
+import { candidatureStatusTones } from "@/admin/status-tones";
 import {
   candidatureLabel,
   candidatureStatusLabels,
@@ -50,6 +51,7 @@ export function CvCandidatures({ cv }: { cv: CvRow }) {
                     : candidatureTypeLabels[row.type]
                 }
                 badge={candidatureStatusLabels[row.status]}
+                tone={candidatureStatusTones[row.status]}
               />
             </li>
           ))}

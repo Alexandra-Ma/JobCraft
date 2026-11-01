@@ -14,7 +14,10 @@ import {
   changeStatusAction,
   relanceAction,
 } from "@/admin/candidature-tracking-actions";
+import { candidatureStatusTones } from "@/admin/status-tones";
+import type { CandidatureStatus } from "@/corpus/candidature-store";
 import { ListStatusMenu, tellChange } from "./candidature-tracking";
+import { StatusBadge } from "./status-badge";
 
 type Option = { value: string; label: string };
 
@@ -25,13 +28,17 @@ export type KanbanCard = {
   label: string;
   detail: string;
   typeBadge: string;
-  status: string;
+  status: CandidatureStatus;
   /** Sent or relancée: one Relance more is possible. */
   relancable: boolean;
 };
 
 /** Where cards are dropped: one status, its cards. */
-export type KanbanZone = { status: string; label: string; cards: KanbanCard[] };
+export type KanbanZone = {
+  status: CandidatureStatus;
+  label: string;
+  cards: KanbanCard[];
+};
 
 /** A column: one status, or « Clôturées » with two zones (Refusée, Abandonnée). */
 export type KanbanColumn = { key: string; title: string; zones: KanbanZone[] };
@@ -147,7 +154,15 @@ export function KanbanBoard({
                 id={headingId}
                 className="flex items-baseline justify-between px-1 text-sm font-semibold"
               >
-                {column.title}
+                <StatusBadge
+                  tone={
+                    column.zones.length === 1 && column.zones[0]
+                      ? candidatureStatusTones[column.zones[0].status]
+                      : "muted"
+                  }
+                >
+                  {column.title}
+                </StatusBadge>
                 <span className="font-medium text-muted tabular-nums">
                   {count(column)}
                 </span>
@@ -158,8 +173,10 @@ export function KanbanBoard({
                 return (
                   <div key={zone.status} className="space-y-1">
                     {column.zones.length > 1 ? (
-                      <p className="m-0 px-1 text-xs font-semibold text-muted">
-                        {zone.label} · {zone.cards.length}
+                      <p className="m-0 px-1 text-xs">
+                        <StatusBadge tone={candidatureStatusTones[zone.status]}>
+                          {zone.label} · {zone.cards.length}
+                        </StatusBadge>
                       </p>
                     ) : null}
                     {/* A drop zone for a pointer: the menu of each card does the same. */}

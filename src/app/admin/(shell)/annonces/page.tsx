@@ -8,6 +8,10 @@ import {
   periodParam,
 } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import {
+  annonceStatusTones,
+  candidatureStatusTones,
+} from "@/admin/status-tones";
 import { AnnonceStatsBand } from "@/components/admin/annonce-stats-band";
 import {
   type Column,
@@ -18,6 +22,7 @@ import {
   sortRows,
 } from "@/components/admin/data-table";
 import { pagePadding } from "@/components/admin/frame";
+import { StatusBadge } from "@/components/admin/status-badge";
 import {
   filterRows,
   queryParam,
@@ -62,9 +67,9 @@ const columns: Column<Row>[] = [
     label: "Statut",
     sortValue: (row) => annonceStatuses.indexOf(row.status),
     cell: (row) => (
-      <span className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted">
+      <StatusBadge tone={annonceStatusTones[row.status]}>
         {annonceStatusLabels[row.status]}
-      </span>
+      </StatusBadge>
     ),
   },
   {
@@ -123,9 +128,11 @@ const columns: Column<Row>[] = [
       row.candidature ? (
         <Link
           href={`${candidaturesPath}/${row.candidature.id}`}
-          className="font-medium text-accent"
+          className="no-underline hover:opacity-80"
         >
-          {candidatureStatusLabels[row.candidature.status]}
+          <StatusBadge tone={candidatureStatusTones[row.candidature.status]}>
+            {candidatureStatusLabels[row.candidature.status]}
+          </StatusBadge>
         </Link>
       ) : (
         "–"
@@ -233,6 +240,11 @@ export default async function Annonces({
           filterRows(all, { tagsOf, textOf: () => "", defaultView }).length
         }
         defaultView={defaultView}
+        toneOf={(tag) =>
+          annonceStatuses
+            .filter((status) => annonceStatusLabels[status] === tag)
+            .map((status) => annonceStatusTones[status])[0]
+        }
       />
       <DataTable
         caption="Les Annonces"

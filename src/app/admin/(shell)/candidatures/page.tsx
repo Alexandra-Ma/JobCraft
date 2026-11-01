@@ -10,6 +10,7 @@ import {
   newCandidaturePath,
 } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import { candidatureStatusTones, toRelanceTone } from "@/admin/status-tones";
 import { ListStatusMenu } from "@/components/admin/candidature-tracking";
 import {
   type Column,
@@ -268,6 +269,13 @@ export default async function Candidatures({
         params={params}
         tags={tagCounts(all, (row) => row.tags)}
         shownByDefault={all.length}
+        toneOf={(tag) =>
+          tag === toRelanceBadge
+            ? toRelanceTone
+            : candidatureStatuses
+                .filter((status) => candidatureStatusLabels[status] === tag)
+                .map((status) => candidatureStatusTones[status])[0]
+        }
       />
       <DataTable
         caption="Les Candidatures"
