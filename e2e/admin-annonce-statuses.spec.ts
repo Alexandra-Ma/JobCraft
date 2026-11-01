@@ -55,11 +55,19 @@ test("set an Annonce aside, take it back, then declare it expired after confirmi
   await expect(statusForm(page)).toBeHidden();
   await expect(main.getByText("Expirée : c'est définitif.")).toBeVisible();
 
-  // Gone from the list by default, back with its filter.
-  const list = page.getByRole("region", { name: /^Annonces/ });
-  await expect(list.getByRole("link", { name: new RegExp(job) })).toBeHidden();
-  await list.getByRole("button", { name: /^expirée/ }).click();
-  await expect(list.getByRole("link", { name: new RegExp(job) })).toBeVisible();
+  // Gone from the table by default, back with its filter.
+  await page.goto("/admin/annonces");
+  const table = page.getByRole("table", { name: "Les Annonces" });
+  await expect(table.getByRole("link", { name: new RegExp(job) })).toHaveCount(
+    0,
+  );
+  await page
+    .getByRole("navigation", { name: "Filtrer par badge" })
+    .getByRole("link", { name: /^expirée/ })
+    .click();
+  await expect(
+    table.getByRole("link", { name: new RegExp(job) }),
+  ).toBeVisible();
 });
 
 test("delete an Annonce typed by mistake, after confirming", async ({
@@ -96,11 +104,16 @@ test("the home page counts the Annonces to deal with and lists them, filtered", 
   await card.getByRole("link", { name: /Annonces? à traiter/ }).click();
 
   await expect(page).toHaveURL(/\/admin\/annonces\?badge=/);
-  const list = page.getByRole("region", { name: /^Annonces/ });
   await expect(
-    list.getByRole("button", { name: /^à traiter/ }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(list.getByRole("link", { name: new RegExp(job) })).toBeVisible();
+    page
+      .getByRole("navigation", { name: "Filtrer par badge" })
+      .getByRole("link", { name: /^à traiter/ }),
+  ).toHaveAttribute("aria-current", "true");
+  await expect(
+    page
+      .getByRole("table", { name: "Les Annonces" })
+      .getByRole("link", { name: new RegExp(job) }),
+  ).toBeVisible();
 });
 
 test("on a 320 px phone, the status buttons and their dialog fit the screen", async ({

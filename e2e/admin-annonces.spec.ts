@@ -65,9 +65,11 @@ test("add an Annonce without generating: to be dealt with, its job corrected, it
   await expect(
     page.getByRole("status").filter({ hasText: "Enregistré." }),
   ).toBeVisible();
-  const list = page.getByRole("region", { name: /^Annonces/ });
+  await page.goto("/admin/annonces");
   await expect(
-    list.getByRole("link", { name: new RegExp(`${job} \\(corrigé\\)`) }),
+    page
+      .getByRole("table", { name: "Les Annonces" })
+      .getByRole("link", { name: new RegExp(`${job} \\(corrigé\\)`) }),
   ).toBeVisible();
 });
 
@@ -159,7 +161,7 @@ test("on a 320 px phone, the Annonces stay under the Candidatures tab, and fit t
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`axe, an Annonce and its list (${colorScheme})`, async ({ page }) => {
+  test(`axe, an Annonce, then the table (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await logIn(page);
     const form = await analyze(
@@ -172,10 +174,129 @@ for (const colorScheme of ["light", "dark"] as const) {
       "data-theme",
       colorScheme,
     );
+    const axe = () =>
+      new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+    expect((await axe()).violations).toEqual([]);
 
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(results.violations).toEqual([]);
+    await page.goto("/admin/annonces");
+    await expect(
+      page.getByRole("table", { name: "Les Annonces" }),
+    ).toBeVisible();
+    expect((await axe()).violations).toEqual([]);
   });
 }
+
+/** Saves an Annonce pasted, on a Plateforme: its page. */
+async function saveAnnonce(page: Page, job: string, plateforme: string) {
+  const form = await analyze(page, `${job}\nEntreprise : Tableau & Cie`);
+  await form
+    .getByRole("combobox", { name: "Plateforme (facultatif)" })
+    .fill(plateforme);
+  await form.getByRole("button", { name: "Enregistrer l'Annonce" }).click();
+  await expect(page).toHaveURL(/\/admin\/annonces\/\d+$/);
+  return new URL(page.url()).pathname;
+}
+
+test("the table of the Annonces: sorted by a heading, the dead ones on request, a row to its page", async ({
+  page,
+}) => {
+  const suffix = Date.now().toString(36);
+  const alive = `Dev Crystal ${suffix}`;
+  const expired = `Dev Cobol ${suffix}`;
+  await logIn(page);
+  const fiche = await saveAnnonce(page, alive, `Jobs ${suffix}`);
+  await saveAnnonce(page, expired, `Jobs ${suffix}`);
+  await page.getByRole("button", { name: "Expirée…" }).click();
+  await page
+    .getByRole("dialog", { name: "Déclarer cette Annonce expirée ?" })
+    .getByRole("button", { name: "Expirée" })
+    .click();
+  await expect(page.getByRole("main")).toContainText(
+    "Expirée : c'est définitif.",
+  );
+
+  await page.goto(`/admin/annonces?q=${suffix}`);
+  const table = page.getByRole("table", { name: "Les Annonces" });
+  await expect(
+    table.getByRole("columnheader", { name: /Ajoutée le/ }),
+  ).toHaveAttribute("aria-sort", "descending");
+  // « En cours » by default: the expired one waits for its filter.
+  await expect(table.getByRole("link", { name: alive })).toBeVisible();
+  await expect(table.getByRole("link", { name: expired })).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Filtrer par badge" })
+    .getByRole("link", { name: /^expirée/ })
+    .click();
+  await expect(page).toHaveURL(/badge=expir/);
+  await expect(table.getByRole("link", { name: expired })).toBeVisible();
+
+  await page.goto(`/admin/annonces?q=${suffix}`);
+  await table.getByRole("link", { name: /^Annonce/ }).click();
+  await expect(page).toHaveURL(/sort=title&order=desc/);
+  await expect(page).toHaveURL(new RegExp(`q=${suffix}`));
+
+  await table.getByRole("link", { name: alive }).click();
+  await expect(page).toHaveURL(new RegExp(`${fiche}$`));
+  // A page of its own: no list beside it, a way back.
+  await expect(page.getByRole("table", { name: "Les Annonces" })).toHaveCount(
+    0,
+  );
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Annonces", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/annonces$/);
+});
+
+test("the statistics of the Annonces: added, by Plateforme, another period kept in the address", async ({
+  page,
+}) => {
+  const suffix = Date.now().toString(36);
+  const plateforme = `Board ${suffix}`;
+  await logIn(page);
+  await saveAnnonce(page, `Dev Nix ${suffix}`, plateforme);
+
+  await page.goto("/admin/annonces?q=Nix");
+  const band = page.getByRole("region", { name: "Statistiques" });
+  await expect(band.getByText("Ajoutées", { exact: true })).toBeVisible();
+  await expect(
+    band.getByText("Taux de transformation", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    band
+      .getByRole("table", { name: "Par Plateforme" })
+      .getByRole("rowheader", { name: plateforme }),
+  ).toBeVisible();
+  await band
+    .getByRole("navigation", { name: "Période des statistiques" })
+    .getByRole("link", { name: "Ce trimestre" })
+    .click();
+  await expect(page).toHaveURL(/period=quarter/);
+  await expect(page).toHaveURL(/q=Nix/);
+  await expect(
+    band.getByRole("link", { name: "Ce trimestre" }),
+  ).toHaveAttribute("aria-current", "true");
+});
+
+test("on a 320 px phone, the table of the Annonces shows a block a row, and fits", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await logIn(page);
+  await saveAnnonce(page, `Dev Pony ${Date.now().toString(36)}`, "LinkedIn");
+
+  await page.goto("/admin/annonces");
+  await expect(page.getByRole("table", { name: "Les Annonces" })).toBeHidden();
+  await expect(
+    page
+      .getByRole("list", { name: "Les Annonces" })
+      .getByRole("listitem")
+      .first(),
+  ).toContainText("Plateforme");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
