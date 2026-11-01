@@ -24,6 +24,7 @@ import {
 } from "@/components/admin/candidature-tracking";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { pagePadding } from "@/components/admin/frame";
 import { LinkCard } from "@/components/admin/link-card";
 import { annonceStore } from "@/corpus/annonce-store";
 import {
@@ -128,12 +129,14 @@ export default async function Candidature({
   const relances = store.relances(candidature.id);
   const today = parisToday();
 
+  // A page of its own, the whole width (2026-11-01): no list beside it.
   return (
-    <div className="space-y-8">
+    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
       <EntryHeader
         title={candidatureLabel(candidature)}
         listPath={candidaturesPath}
         listTitle="Candidatures"
+        alwaysBack
       />
       <p className="flex flex-wrap items-center gap-2 text-muted">
         <span className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium">
@@ -349,6 +352,6 @@ export default async function Candidature({
             : "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste, et son Annonce redevient à traiter."
         }
       />
-    </div>
+    </main>
   );
 }

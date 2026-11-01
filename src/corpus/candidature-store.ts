@@ -152,6 +152,9 @@ export function candidatureLabel(
   );
 }
 
+/** The last event of a Candidature's Journal: its kind, the status reached, its date. */
+export type LastEvent = { type: string; to?: string; declaredAt: string };
+
 /** How long a change of status or a Relance can be undone, in milliseconds. */
 export const undoDelay = 10_000;
 
@@ -777,6 +780,44 @@ export function openCandidatureStore(db: DatabaseSync) {
         }
         return true;
       });
+    },
+
+    /**
+     * The last thing that happened to each Candidature (the last event of its Journal):
+     * the « Dernière action » of the table (2026-11-01).
+     */
+    lastEvents(): Map<number, LastEvent> {
+      const rows = z
+        .array(
+          z.object({
+            candidature_id: z.number(),
+            type: z.string(),
+            data: z.string(),
+            declared_at: z.string(),
+          }),
+        )
+        .parse(
+          db
+            .prepare(
+              "SELECT candidature_id, type, data, declared_at FROM journal WHERE id IN (SELECT MAX(id) FROM journal WHERE candidature_id IS NOT NULL GROUP BY candidature_id)",
+            )
+            .all(),
+        );
+      return new Map(
+        rows.map((row) => {
+          const to = z
+            .object({ to: z.string() })
+            .safeParse(JSON.parse(row.data));
+          return [
+            row.candidature_id,
+            {
+              type: row.type,
+              ...(to.success ? { to: to.data.to } : {}),
+              declaredAt: row.declared_at.slice(0, 10),
+            },
+          ];
+        }),
+      );
     },
 
     /** The dated events of every Candidature, for the statistics (ticket 10). */

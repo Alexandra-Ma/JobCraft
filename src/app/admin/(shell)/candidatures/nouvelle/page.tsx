@@ -3,6 +3,7 @@ import Link from "next/link";
 import { candidaturesPath, importCandidaturesPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { pagePadding } from "@/components/admin/frame";
 import {
   type CandidatureKind,
   NewCandidatureForm,
@@ -52,12 +53,14 @@ export default async function NouvelleCandidature({
       badge: annonceStatusLabels[row.status],
     }));
 
+  // A page of its own, the whole width (2026-11-01): no list beside it.
   return (
-    <div className="space-y-8">
+    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
       <EntryHeader
         title="Nouvelle Candidature"
         listPath={candidaturesPath}
         listTitle="Candidatures"
+        alwaysBack
       />
       <p className="text-muted">
         Une réponse à une Annonce, une Candidature spontanée envoyée sans offre,
@@ -93,6 +96,6 @@ export default async function NouvelleCandidature({
           ...(cible ? { title: cible.title } : {}),
         }}
       />
-    </div>
+    </main>
   );
 }

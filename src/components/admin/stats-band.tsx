@@ -73,9 +73,9 @@ export function StatsBandView({
   );
 }
 
-/** The period in the address, « semaine » by default. */
+/** The period in the address, the week by default. */
 export function periodOf(value: string | null | undefined): StatsPeriod {
-  return statsPeriods.find((period) => period === value) ?? "semaine";
+  return statsPeriods.find((period) => period === value) ?? "week";
 }
 
 /** The band, its period read from the address and changed by its links, other parameters kept. */

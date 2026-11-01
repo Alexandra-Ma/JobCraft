@@ -27,7 +27,7 @@ test("the Kanban's band: this week first, then the month, kept in the address wi
   }
 
   await periods(page).getByRole("link", { name: "Ce mois-ci" }).click();
-  await expect(page).toHaveURL(/periode=mois/);
+  await expect(page).toHaveURL(/period=month/);
   await expect(page).toHaveURL(/badge=Transmission/);
   await expect(
     periods(page).getByRole("link", { name: "Ce mois-ci" }),
@@ -35,7 +35,7 @@ test("the Kanban's band: this week first, then the month, kept in the address wi
 
   // The period goes along to the Liste.
   await page.getByRole("link", { name: "Voir la Liste" }).click();
-  await expect(page).toHaveURL(/\/admin\/candidatures\?.*periode=mois/);
+  await expect(page).toHaveURL(/\/admin\/candidatures\?.*period=month/);
   await expect(
     periods(page).getByRole("link", { name: "Ce mois-ci" }),
   ).toHaveAttribute("aria-current", "true");

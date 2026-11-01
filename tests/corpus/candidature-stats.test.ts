@@ -11,21 +11,21 @@ import { type CorpusStore, openCorpusStore } from "@/corpus/store";
 describe("le début d'une période, à Paris", () => {
   it("la semaine commence le lundi, même un dimanche", () => {
     // 2026-10-31 is a Saturday, 2026-11-01 a Sunday, 2026-11-02 a Monday.
-    expect(periodStart("semaine", "2026-10-31")).toBe("2026-10-26");
-    expect(periodStart("semaine", "2026-11-01")).toBe("2026-10-26");
-    expect(periodStart("semaine", "2026-11-02")).toBe("2026-11-02");
+    expect(periodStart("week", "2026-10-31")).toBe("2026-10-26");
+    expect(periodStart("week", "2026-11-01")).toBe("2026-10-26");
+    expect(periodStart("week", "2026-11-02")).toBe("2026-11-02");
   });
 
   it("le mois, le trimestre, et tout", () => {
-    expect(periodStart("mois", "2026-10-31")).toBe("2026-10-01");
-    expect(periodStart("trimestre", "2026-10-31")).toBe("2026-10-01");
-    expect(periodStart("trimestre", "2026-09-30")).toBe("2026-07-01");
-    expect(periodStart("trimestre", "2026-01-15")).toBe("2026-01-01");
-    expect(periodStart("tout", "2026-10-31")).toBeUndefined();
+    expect(periodStart("month", "2026-10-31")).toBe("2026-10-01");
+    expect(periodStart("quarter", "2026-10-31")).toBe("2026-10-01");
+    expect(periodStart("quarter", "2026-09-30")).toBe("2026-07-01");
+    expect(periodStart("quarter", "2026-01-15")).toBe("2026-01-01");
+    expect(periodStart("all", "2026-10-31")).toBeUndefined();
   });
 
   it("une semaine à cheval sur deux années commence en décembre", () => {
-    expect(periodStart("semaine", "2027-01-01")).toBe("2026-12-28");
+    expect(periodStart("week", "2027-01-01")).toBe("2026-12-28");
   });
 });
 
@@ -64,7 +64,7 @@ describe("les statistiques d'une période", () => {
   ];
 
   it("compte la semaine : chaque relance, chaque Candidature une fois par statut", () => {
-    expect(statsFor(events, "semaine", today)).toEqual({
+    expect(statsFor(events, "week", today)).toEqual({
       sent: 2,
       relances: 2,
       interviews: 1,
@@ -75,14 +75,14 @@ describe("les statistiques d'une période", () => {
   });
 
   it("compte tout : le taux suit les Candidatures envoyées, une offre vaut un entretien", () => {
-    expect(statsFor(events, "tout", today)).toMatchObject({
+    expect(statsFor(events, "all", today)).toMatchObject({
       sent: 3,
       interviewRate: 2 / 3,
     });
   });
 
   it("sans Candidature envoyée, pas de taux", () => {
-    expect(statsFor([], "mois", today)).toEqual({
+    expect(statsFor([], "month", today)).toEqual({
       sent: 0,
       relances: 0,
       interviews: 0,
@@ -120,7 +120,7 @@ describe("les événements du Journal", () => {
 
     const events = candidatures.statsEvents();
 
-    expect(statsFor(events, "semaine", "2026-10-31")).toMatchObject({
+    expect(statsFor(events, "week", "2026-10-31")).toMatchObject({
       sent: 1,
       relances: 1,
     });

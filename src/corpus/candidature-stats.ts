@@ -1,15 +1,15 @@
 import type { CandidatureType } from "./candidature-store.ts";
 
 /** The periods the statistics cover: the current week (from Monday), month, quarter, or all. */
-export const statsPeriods = ["semaine", "mois", "trimestre", "tout"] as const;
+export const statsPeriods = ["week", "month", "quarter", "all"] as const;
 
 export type StatsPeriod = (typeof statsPeriods)[number];
 
 export const statsPeriodLabels: Record<StatsPeriod, string> = {
-  semaine: "Cette semaine",
-  mois: "Ce mois-ci",
-  trimestre: "Ce trimestre",
-  tout: "Tout",
+  week: "Cette semaine",
+  month: "Ce mois-ci",
+  quarter: "Ce trimestre",
+  all: "Tout",
 };
 
 /** A line of a Candidature's Journal, as the statistics read it. */
@@ -50,16 +50,16 @@ export function periodStart(
 ): string | undefined {
   const date = day(today);
   switch (period) {
-    case "semaine":
+    case "week":
       date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
       return iso(date);
-    case "mois":
+    case "month":
       return `${today.slice(0, 7)}-01`;
-    case "trimestre": {
+    case "quarter": {
       const month = Math.floor(date.getUTCMonth() / 3) * 3 + 1;
       return `${today.slice(0, 4)}-${String(month).padStart(2, "0")}-01`;
     }
-    case "tout":
+    case "all":
       return undefined;
   }
 }
@@ -117,10 +117,10 @@ export function statsByPeriod(
   today: string,
 ): Record<StatsPeriod, Stats> {
   return {
-    semaine: statsFor(events, "semaine", today),
-    mois: statsFor(events, "mois", today),
-    trimestre: statsFor(events, "trimestre", today),
-    tout: statsFor(events, "tout", today),
+    week: statsFor(events, "week", today),
+    month: statsFor(events, "month", today),
+    quarter: statsFor(events, "quarter", today),
+    all: statsFor(events, "all", today),
   };
 }
 

@@ -55,16 +55,17 @@ test("a Candidature sent long ago is to follow up, from the threshold of the Ré
   // 20 days without news, over the default 7: on its page, in the Liste, at home.
   await expect(page.getByRole("main")).toContainText("depuis 20 jours");
   await expect(page.getByRole("main")).toContainText("À relancer");
-  const card = page
-    .getByRole("region", { name: /^Candidatures/ })
-    .getByRole("listitem")
+  await page.goto("/admin/candidatures");
+  const row = page
+    .getByRole("table", { name: "Les Candidatures" })
+    .getByRole("row")
     .filter({ hasText: job });
-  await expect(card).toContainText("20 jours sans nouvelle");
-  await expect(card).toContainText("à relancer");
+  await expect(row).toContainText("20 j");
+  await expect(row).toContainText("à relancer");
   await page.goto("/admin/candidatures?badge=%C3%A0%20relancer");
   await expect(
     page
-      .getByRole("region", { name: /^Candidatures/ })
+      .getByRole("table", { name: "Les Candidatures" })
       .getByRole("link", { name: new RegExp(job) }),
   ).toBeVisible();
   await nav(page).getByRole("link", { name: "Accueil" }).click();

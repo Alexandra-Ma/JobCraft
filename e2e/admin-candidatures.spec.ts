@@ -63,12 +63,15 @@ test("from an Annonce to a Candidature sent with its CV, frozen on the way, then
   await expect(journal).toContainText("Candidature créée");
   await expect(journal).toContainText("Statut : envoyée");
 
-  // In the Liste, and its Annonce is « retenue », with a link back.
+  // In the table of the Candidatures, and its Annonce is « retenue », with a link back.
+  const fiche = page.url();
+  await page.goto("/admin/candidatures");
   await expect(
     page
-      .getByRole("region", { name: /^Candidatures/ })
+      .getByRole("table", { name: "Les Candidatures" })
       .getByRole("link", { name: new RegExp(job) }),
   ).toBeVisible();
+  await page.goto(fiche);
   await page
     .getByRole("region", { name: "Annonce", exact: true })
     .getByRole("link", { name: job })
@@ -175,5 +178,90 @@ for (const colorScheme of ["light", "dark"] as const) {
     );
     expect((await axe()).violations).toEqual([]);
     expect(annonce).toBeTruthy();
+  });
+}
+
+test("the table of the Candidatures: sorted by a heading, searched, a row to its page", async ({
+  page,
+}) => {
+  const job = `Dev Haskell ${Date.now().toString(36)}`;
+  await logIn(page);
+  await saveAnnonce(page, job, "Initrode");
+  await page
+    .getByRole("form", { name: "Créer la Candidature" })
+    .getByRole("button", { name: "Créer la Candidature" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
+  const fiche = new URL(page.url()).pathname;
+
+  await page.goto("/admin/candidatures");
+  const table = page.getByRole("table", { name: "Les Candidatures" });
+  await expect(
+    table.getByRole("columnheader", { name: /Dernière action/ }),
+  ).toHaveAttribute("aria-sort", "descending");
+  await table.getByRole("link", { name: /^Créée le/ }).click();
+  await expect(page).toHaveURL(/sort=created&order=desc/);
+  await expect(
+    table.getByRole("columnheader", { name: /Créée le/ }),
+  ).toHaveAttribute("aria-sort", "descending");
+  await table.getByRole("link", { name: /^Créée le/ }).click();
+  await expect(page).toHaveURL(/sort=created&order=asc/);
+
+  await page
+    .getByRole("searchbox", { name: "Rechercher une Candidature" })
+    .fill(job);
+  await page.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/q=Dev\+Haskell/);
+  await expect(page).toHaveURL(/sort=created/);
+  await expect(table.getByRole("row")).toHaveCount(2);
+
+  await table.getByRole("link", { name: new RegExp(job) }).click();
+  await expect(page).toHaveURL(new RegExp(`${fiche}$`));
+  // A page of its own: no list beside it, a way back.
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "Candidatures", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/admin\/candidatures$/);
+});
+
+test("on a 320 px phone, the table of the Candidatures shows a block a row, and fits", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await logIn(page);
+  await saveAnnonce(page, `Dev Lua ${Date.now().toString(36)}`, "Hooli");
+  await page
+    .getByRole("form", { name: "Créer la Candidature" })
+    .getByRole("button", { name: "Créer la Candidature" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
+
+  await page.goto("/admin/candidatures");
+  await expect(page.getByRole("table")).toBeHidden();
+  const rows = page.getByRole("list", { name: "Les Candidatures" });
+  await expect(rows.getByRole("listitem").first()).toContainText("Statut");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`axe, the table of the Candidatures (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await logIn(page);
+    await page.goto("/admin/candidatures");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      colorScheme,
+    );
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
   });
 }
