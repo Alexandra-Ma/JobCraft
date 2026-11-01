@@ -14,7 +14,7 @@ import { cvsDir, removeCvFiles } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import { analyzeAnnonce } from "@/generator/annonce-analysis";
-import { fetchAnnonce } from "@/generator/annonce-page";
+import { annonceLink, fetchAnnonce } from "@/generator/annonce-page";
 import { cancelGeneration, track } from "@/generator/background";
 import {
   type Annonce,
@@ -158,7 +158,7 @@ async function readAnnonce(
   formData: FormData,
 ): Promise<AnnonceFormState> {
   const pasted = text(formData, "text").trim();
-  const url = text(formData, "url").trim();
+  const url = annonceLink(text(formData, "url").trim());
   const values = { ...previous.values, text: pasted, url };
   const paste = (errors: Record<string, string>): AnnonceFormState => ({
     step: "paste",
