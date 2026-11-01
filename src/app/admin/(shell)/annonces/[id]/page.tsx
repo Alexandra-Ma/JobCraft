@@ -15,6 +15,7 @@ import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
 import { CandidatureForm } from "@/components/admin/candidature-form";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { pagePadding } from "@/components/admin/frame";
 import { LinkCard } from "@/components/admin/link-card";
 import {
   annonceStatusLabels,
@@ -87,12 +88,14 @@ export default async function Annonce({
   // The same offer seen on another Plateforme: to answer there too (ADR 0009).
   const { otherPlateforme } = store.similar(annonce, row.id);
 
+  // A page of its own, the whole width (2026-11-01): no list beside it.
   return (
-    <div className="space-y-8">
+    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
       <EntryHeader
         title={annonce.title}
         listPath={annoncesPath}
         listTitle="Annonces"
+        alwaysBack
       />
       <p className="flex flex-wrap items-center gap-2 text-muted">
         <span className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium">
@@ -253,6 +256,6 @@ export default async function Annonce({
         usages={annonceUsagesOf(row)}
         consequence="C'est définitif : l'Annonce et son texte disparaissent du Backoffice. Pour une offre que vous ne retenez pas, préférez « Non retenue » : elle reste archivée."
       />
-    </div>
+    </main>
   );
 }
