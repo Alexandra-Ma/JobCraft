@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listTagParam } from "@/admin/sections";
+import { type Tone, toneClasses } from "@/admin/status-tones";
 
 /** The address parameter of the text searched in a table. */
 export const queryParam = "q";
@@ -57,7 +58,7 @@ export function tagCounts<Row>(
 }
 
 const chipClass =
-  "inline-flex min-h-8 items-center rounded-full bg-neutral px-3 text-xs font-semibold text-muted no-underline hover:text-accent aria-[current=true]:bg-accent-soft aria-[current=true]:text-accent";
+  "inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold no-underline hover:opacity-80 aria-[current=true]:shadow-[0_0_0_2px_var(--accent)]";
 
 /**
  * The filters above a table: a search (sent with Entrée or « Filtrer ») and one tag at a time, both in
@@ -70,6 +71,7 @@ export function TableFilters({
   tags,
   shownByDefault,
   defaultView,
+  toneOf,
 }: {
   label: string;
   path: string;
@@ -78,6 +80,8 @@ export function TableFilters({
   /** How many rows show without a tag chosen. */
   shownByDefault: number;
   defaultView?: DefaultView;
+  /** The color of a tag that tells a status (design A); neutral otherwise. */
+  toneOf?: (tag: string) => Tone | undefined;
 }) {
   const kept = Object.entries(params).flatMap(
     ([name, value]): [string, string][] =>
@@ -128,7 +132,7 @@ export function TableFilters({
             <Link
               href={hrefWith()}
               aria-current={chosen === undefined ? "true" : undefined}
-              className={chipClass}
+              className={`${chipClass} ${toneClasses.accent}`}
             >
               {defaultView?.label ?? "Tout"} · {shownByDefault}
             </Link>
@@ -138,7 +142,7 @@ export function TableFilters({
               <Link
                 href={hrefWith(name)}
                 aria-current={chosen === name ? "true" : undefined}
-                className={chipClass}
+                className={`${chipClass} ${toneClasses[toneOf?.(name) ?? "neutral"]}`}
               >
                 {name} · {count}
               </Link>

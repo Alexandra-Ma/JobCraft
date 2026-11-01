@@ -37,6 +37,17 @@
   --line-soft: #e3e8f1;
   --error: #b45309;
   --success: #15803d;
+  /* The tones of the status badges (design A, 2026-11-01): a ground and its ink. */
+  --tone-neutral: #eceff5;
+  --tone-neutral-ink: #33415c;
+  --tone-warning: #fff1dc;
+  --tone-warning-ink: #8a4b00;
+  --tone-violet: #f0eaff;
+  --tone-violet-ink: #5a2ab0;
+  --tone-danger: #fde8e6;
+  --tone-danger-ink: #a3221a;
+  --tone-success: #ddf5ee;
+  --tone-success-ink: #0b5c49;
 
   --code: #0b1b33;
   --code-border: transparent;
@@ -108,6 +119,16 @@
   --line-soft: #1e2d4a;
   --error: #f0a35e;
   --success: #4ade80;
+  --tone-neutral: #1f2a42;
+  --tone-neutral-ink: #c3cde0;
+  --tone-warning: #3e2b0c;
+  --tone-warning-ink: #ffcf86;
+  --tone-violet: #2a1f4a;
+  --tone-violet-ink: #cdb8ff;
+  --tone-danger: #3f1714;
+  --tone-danger-ink: #ffa198;
+  --tone-success: #0e3b31;
+  --tone-success-ink: #86e3c6;
 
   --code: #050b17;
   --code-border: #263757;
@@ -168,6 +189,16 @@
   --color-line-soft: var(--line-soft);
   --color-error: var(--error);
   --color-success: var(--success);
+  --color-tone-neutral: var(--tone-neutral);
+  --color-tone-neutral-ink: var(--tone-neutral-ink);
+  --color-tone-warning: var(--tone-warning);
+  --color-tone-warning-ink: var(--tone-warning-ink);
+  --color-tone-violet: var(--tone-violet);
+  --color-tone-violet-ink: var(--tone-violet-ink);
+  --color-tone-danger: var(--tone-danger);
+  --color-tone-danger-ink: var(--tone-danger-ink);
+  --color-tone-success: var(--tone-success);
+  --color-tone-success-ink: var(--tone-success-ink);
 
   --color-code: var(--code);
   --color-code-border: var(--code-border);

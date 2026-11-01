@@ -2,14 +2,13 @@ import { Download } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/admin/actions";
 import { corpusState } from "@/admin/corpus-state";
-import { corpusSections, settingsPath } from "@/admin/sections";
+import { settingsPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { AnnoncesToDealWith } from "@/components/admin/annonces-to-deal-with";
 import { Card } from "@/components/admin/card";
 import { CorpusState } from "@/components/admin/corpus-state";
 import { pagePadding } from "@/components/admin/frame";
 import { LatestCvs } from "@/components/admin/latest-cvs";
-import { SectionList } from "@/components/admin/section-list";
 import { ToRelance } from "@/components/admin/to-relance";
 import { WeekStats } from "@/components/admin/week-stats";
 import { annonceStore } from "@/corpus/annonce-store";
@@ -41,7 +40,6 @@ export default async function AdminHome() {
   // Also makes the page dynamic: the date below is read at request time.
   await requireSession();
   const corpus = corpusStore().readComplete();
-  const sections = corpusSections(corpus);
   const firstName = corpus.profile.name.split(" ")[0] ?? corpus.profile.name;
   const { relanceThreshold } = settingsStore().read();
 
@@ -95,9 +93,6 @@ export default async function AdminHome() {
           )}
           threshold={relanceThreshold}
         />
-        <Card id="le-corpus" title="Le Corpus">
-          <SectionList sections={sections} labelledBy="le-corpus" flush />
-        </Card>
         {/* On large screens, the sidebar holds the export. */}
         <Card id="sauvegarde" title="Sauvegarde" className="md:hidden">
           <div className="space-y-3 px-4 py-4">

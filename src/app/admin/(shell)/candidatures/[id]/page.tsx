@@ -16,6 +16,7 @@ import {
   settingsPath,
 } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
+import { candidatureStatusTones } from "@/admin/status-tones";
 import {
   CvChangeForm,
   NotesForm,
@@ -26,6 +27,7 @@ import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { pagePadding } from "@/components/admin/frame";
 import { LinkCard } from "@/components/admin/link-card";
+import { StatusBadge } from "@/components/admin/status-badge";
 import { annonceStore } from "@/corpus/annonce-store";
 import {
   type CandidatureEvent,
@@ -139,11 +141,11 @@ export default async function Candidature({
         alwaysBack
       />
       <p className="flex flex-wrap items-center gap-2 text-muted">
-        <span className="rounded-full bg-neutral px-2 py-0.5 text-xs font-medium">
+        <StatusBadge tone={candidatureStatusTones[candidature.status]}>
           {candidatureStatusLabels[candidature.status]}
-        </span>
+        </StatusBadge>
         depuis le {dayOf(candidature.statusAt)}
-        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
+        <span className="rounded-full px-2 py-0.5 text-xs font-medium text-muted shadow-[0_0_0_1px_var(--line)]">
           {candidatureTypeLabels[candidature.type]}
         </span>
       </p>

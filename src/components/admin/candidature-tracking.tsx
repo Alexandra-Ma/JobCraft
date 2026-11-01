@@ -7,6 +7,8 @@ import {
   undoChangeAction,
 } from "@/admin/candidature-tracking-actions";
 import { valueAt } from "@/admin/form";
+import { candidatureStatusTones, toneClasses } from "@/admin/status-tones";
+import type { CandidatureStatus } from "@/corpus/candidature-store";
 import { type EntryAction, EntryForm } from "./entry-form";
 import { SelectField, TextField } from "./fields";
 import { showToast } from "./toaster";
@@ -174,7 +176,7 @@ export function ListStatusMenu({
   bare = false,
 }: {
   action: ChangeAction;
-  current: string;
+  current: CandidatureStatus;
   statuses: Option[];
   /** The Candidature, as named in the list. */
   label: string;
@@ -205,7 +207,7 @@ export function ListStatusMenu({
             form.current?.requestSubmit();
           }
         }}
-        className="min-h-9 max-w-full rounded-full bg-surface px-3 text-xs font-semibold text-ink shadow-[0_0_0_1px_var(--line)] focus:shadow-[0_0_0_1px_var(--accent)]"
+        className={`min-h-9 max-w-full rounded-full px-3 text-xs font-semibold focus:shadow-[0_0_0_2px_var(--accent)] ${toneClasses[candidatureStatusTones[current]]}`}
       >
         {statuses.map((status) => (
           <option key={status.value} value={status.value}>

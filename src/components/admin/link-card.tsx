@@ -1,5 +1,6 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { type Tone, toneClasses } from "@/admin/status-tones";
 
 /**
  * A link to another element of the Backoffice (a CV, an Annonce, a Candidature), shown
@@ -11,12 +12,15 @@ export function LinkCard({
   title,
   detail,
   badge,
+  tone = "neutral",
 }: {
   href: string;
   icon: LucideIcon;
   title: string;
   detail?: string;
   badge?: string;
+  /** The color of the badge, when it tells a status. */
+  tone?: Tone;
 }) {
   return (
     <Link
@@ -38,7 +42,9 @@ export function LinkCard({
         ) : null}
       </span>
       {badge ? (
-        <span className="shrink-0 rounded-full bg-neutral px-2 py-0.5 text-xs font-medium text-muted">
+        <span
+          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${toneClasses[tone]}`}
+        >
           {badge}
         </span>
       ) : null}
