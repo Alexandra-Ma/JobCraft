@@ -146,6 +146,27 @@ France Travail, le site carrière d'une entreprise… La liste s'allonge à mesu
 qu'Alexandra en rencontre de nouvelles. Ce n'est pas le moyen par lequel elle postule.
 _Avoid_: source, site, canal, job board
 
+**Recherche**:
+Un jeu de critères nommé (mots-clés, lieu, contrats, modes de travail, exclusions) et les
+Plateformes où il s'applique, qui alimente chaque jour les Annonces à traiter. Elle peut
+être mise en pause ; supprimée alors que des Annonces en viennent, elle est archivée et
+compte toujours dans les statistiques.
+_Avoid_: alerte, filtre, requête, veille
+
+**Connecteur**:
+Ce qui permet à une Recherche d'interroger une Plateforme. Seule une Plateforme qui a
+un Connecteur peut être choisie dans une Recherche.
+_Avoid_: scraper, intégration, robot
+
+**Offre vue**:
+Une offre qu'une Recherche a déjà rencontrée sur une Plateforme, importée en Annonce ou
+rejetée (candidatures closes, mot ou entreprise exclus). Une Offre vue ne revient jamais.
+_Avoid_: résultat, offre traitée, historique
+
+**Date limite**:
+Le dernier jour pour répondre à une Annonce, quand la Plateforme ou l'offre le dit.
+_Avoid_: échéance, date d'expiration, validité
+
 **Cible**:
 Le poste visé, avec ses mots-clés, qui remplace une Annonce quand Alexandra prépare un CV
 sans offre précise.
