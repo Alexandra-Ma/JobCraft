@@ -17,6 +17,7 @@ async function dailySearch(
   const linkedin: Connecteur = {
     plateforme: "LinkedIn",
     maxPages: 1,
+    detailRequest: true,
     async list(criteria) {
       if (criteria.keywords !== keywords) return { ok: true, cards: [] };
       if (offer === "refused") {

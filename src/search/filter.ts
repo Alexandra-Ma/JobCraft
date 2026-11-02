@@ -3,7 +3,12 @@ import type { Offer } from "./connectors/types.ts";
 import type { Criteria } from "./criteria.ts";
 
 /** Why an offer read is not kept as an Annonce. */
-export type Rejection = "closed" | "excluded-word" | "excluded-company";
+export type Rejection =
+  | "closed"
+  | "excluded-word"
+  | "excluded-company"
+  | "other-contract"
+  | "other-work-mode";
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -14,8 +19,9 @@ const hasWord = (text: string, word: string) =>
   );
 
 /**
- * Why an offer is not kept, if it is not: closed, an excluded word in its title, or
- * an excluded company (its name containing the one excluded).
+ * Why an offer is not kept, if it is not: closed, an excluded word in its title, an
+ * excluded company (its name containing the one excluded), or a contract or a way of
+ * working the Recherche does not want, when the Plateforme said them.
  */
 export function rejectionOf(
   offer: Offer,
@@ -33,6 +39,20 @@ export function rejectionOf(
     )
   ) {
     return "excluded-company";
+  }
+  if (
+    offer.contract &&
+    criteria.contracts.length > 0 &&
+    !criteria.contracts.some((contract) => contract === offer.contract)
+  ) {
+    return "other-contract";
+  }
+  if (
+    offer.workMode &&
+    criteria.workModes.length > 0 &&
+    !criteria.workModes.includes(offer.workMode)
+  ) {
+    return "other-work-mode";
   }
   return undefined;
 }

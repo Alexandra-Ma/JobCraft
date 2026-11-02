@@ -1,4 +1,4 @@
-import type { Criteria } from "../criteria.ts";
+import type { Contract, Criteria, WorkMode } from "../criteria.ts";
 
 /** An offer as a list of the Plateforme shows it: enough to know whether it was seen. */
 export type Card = {
@@ -21,6 +21,12 @@ export type Offer = {
   deadline?: string;
   /** Applications are closed: not kept, only offers still open are searched. */
   closed: boolean;
+  /**
+   * Its contract and way of working, when the Plateforme says them and does not filter
+   * on them itself: then checked against the Recherche (`other`: none of ours).
+   */
+  contract?: Contract | "other";
+  workMode?: WorkMode;
 };
 
 /**
@@ -45,6 +51,8 @@ export type Connecteur = {
   plateforme: string;
   /** The pages of a list read at most per Recherche. */
   maxPages: number;
+  /** Whether reading an offer is a request of its own (to wait before), or in the list. */
+  detailRequest: boolean;
   /** The next page of the offers matching `criteria`, `offset` offers already read. */
   list(criteria: Criteria, offset: number): Promise<Listed>;
   detail(card: Card): Promise<Detailed>;

@@ -176,6 +176,7 @@ export function linkedinConnecteur(fetchPage: FetchPage): Connecteur {
   return {
     plateforme: "LinkedIn",
     maxPages: 4,
+    detailRequest: true,
 
     async list(criteria, offset): Promise<Listed> {
       try {

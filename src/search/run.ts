@@ -70,7 +70,9 @@ export async function runSearches({
       /** Reads an offer new to this Plateforme; `false` once the Plateforme refuses. */
       const read = async (card: Card): Promise<boolean> => {
         const at = now().toISOString();
-        const detailed = await request(name, () => connecteur.detail(card));
+        const detailed = connecteur.detailRequest
+          ? await request(name, () => connecteur.detail(card))
+          : await connecteur.detail(card);
         if (!detailed.ok) {
           if (detailed.kind === "refused") {
             refused.set(name, detailed.reason);
@@ -81,6 +83,11 @@ export async function runSearches({
         }
         const { offer } = detailed;
         const rejection = rejectionOf(offer, search.criteria);
+        if (rejection === "other-contract" || rejection === "other-work-mode") {
+          // Another Recherche may want it: not seen yet. Read without a request.
+          report.rejected += 1;
+          return true;
+        }
         if (rejection) {
           runs.record({ ...seenOf(card), outcome: rejection }, at);
           report.rejected += 1;

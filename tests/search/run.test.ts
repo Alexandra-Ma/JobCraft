@@ -37,6 +37,7 @@ function fakeLinkedin(
   const connecteur: Connecteur = {
     plateforme: "LinkedIn",
     maxPages: 4,
+    detailRequest: true,
     async list(_criteria, offset) {
       asked.push(`list:${offset}`);
       let read = 0;
@@ -202,6 +203,36 @@ describe("la recherche quotidienne", () => {
     expect(annonces.list()).toEqual([]);
     expect(runs.seen(linkedin.id, "1")?.outcome).toBe("closed");
     expect(runs.seen(linkedin.id, "2")?.outcome).toBe("excluded-word");
+  });
+
+  it("un contrat que la Recherche ne veut pas : écartée pour elle seule, une autre la garde", async () => {
+    const { db, annonces, runs, linkedin } = fresh(
+      {
+        name: "A en CDI",
+        criteria: {
+          keywords: "développeur",
+          location: { kind: "france" },
+          contracts: ["cdi"],
+          workModes: [],
+          maxAge: "day",
+          excludedWords: [],
+          excludedCompanies: [],
+        },
+      },
+      { name: "B en CDD" },
+    );
+    const { connecteur } = fakeLinkedin([[card("1")]], {
+      "1": { contract: "cdd" },
+    });
+
+    const reports = await runSearches({ db, connecteurs: [connecteur], pause });
+
+    expect(reports.map((report) => [report.search, report.rejected])).toEqual([
+      ["A en CDI", 1],
+      ["B en CDD", 0],
+    ]);
+    expect(annonces.list()).toHaveLength(1);
+    expect(runs.seen(linkedin.id, "1")?.outcome).toBe("imported");
   });
 
   it("reprend à l'exécution suivante une offre dont la page n'a pas pu être lue", async () => {

@@ -1,0 +1,25 @@
+{
+  "resultats": [
+    {
+      "id": "201ABCD",
+      "intitule": "Développeur web (H/F)",
+      "description": "Au sein d'une agence de Perpignan, vous développez des applications web en React et Node.js. Deux jours de télétravail par semaine.",
+      "dateCreation": "2026-11-01T09:12:45.000Z",
+      "dateActualisation": "2026-11-01T09:12:46.000Z",
+      "lieuTravail": { "libelle": "66 - PERPIGNAN", "commune": "66136" },
+      "entreprise": { "nom": "AGENCE CATALANE" },
+      "typeContrat": "CDI",
+      "typeContratLibelle": "Contrat à durée indéterminée",
+      "alternance": false
+    },
+    {
+      "id": "201EFGH",
+      "intitule": "Développeur full stack en alternance",
+      "description": "Contrat d'apprentissage de 24 mois, sur site.",
+      "dateCreation": "2026-11-01T10:00:00.000Z",
+      "typeContrat": "CDD",
+      "alternance": true
+    }
+  ],
+  "filtresPossibles": []
+}
