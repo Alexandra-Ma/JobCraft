@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { type FieldErrors, valueAt } from "@/admin/form";
-import type { CategoryChoice } from "@/admin/skill-choices";
+import type { CategoryChoice, UsedByChoice } from "@/admin/skill-choices";
 import { type EntryAction, EntryForm } from "./entry-form";
 import {
   IdField,
@@ -12,18 +12,22 @@ import {
   VisibilityField,
 } from "./fields";
 import { TextList, useSuggestedId } from "./rows";
+import { UsedByPicker } from "./used-by-picker";
 
 export function SkillForm({
   action,
   initial,
   creating,
   categories,
+  usedBy,
 }: {
   action: EntryAction;
   initial: unknown;
   creating: boolean;
   /** The Skill categories of the Corpus, in their order. */
   categories: CategoryChoice[];
+  /** The Experiences and Projects it can be linked to. */
+  usedBy: UsedByChoice[];
 }) {
   return (
     <EntryForm
@@ -36,6 +40,7 @@ export function SkillForm({
           errors={errors}
           creating={creating}
           categories={categories}
+          usedBy={usedBy}
         />
       )}
     />
@@ -47,11 +52,13 @@ function SkillFields({
   errors,
   creating,
   categories,
+  usedBy,
 }: {
   values: unknown;
   errors?: FieldErrors;
   creating: boolean;
   categories: CategoryChoice[];
+  usedBy: UsedByChoice[];
 }) {
   const { id, edit, suggest } = useSuggestedId(valueAt(values, "id"));
   const text = (path: string) => valueAt(values, path);
@@ -109,6 +116,7 @@ function SkillFields({
         errors={errors}
         privateField
       />
+      <UsedByPicker choices={usedBy} values={values} errors={errors} />
     </>
   );
 }
