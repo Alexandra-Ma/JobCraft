@@ -37,7 +37,8 @@ test("create a Recherche, find it in the list, pause it, delete it", async ({
   const path = await saveSearch(page, name);
 
   await page.goto(searches);
-  const row = page.getByRole("row").filter({ hasText: name });
+  const table = page.getByRole("table", { name: "Les Recherches" });
+  const row = table.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("France entière");
   await expect(row).toContainText("LinkedIn");
   await expect(row).toContainText("active");
@@ -53,14 +54,14 @@ test("create a Recherche, find it in the list, pause it, delete it", async ({
     page.getByRole("status").filter({ hasText: "Recherche enregistrée." }),
   ).toBeVisible();
   await page.goto(searches);
-  await expect(page.getByRole("row").filter({ hasText: name })).toContainText(
+  await expect(table.getByRole("row").filter({ hasText: name })).toContainText(
     "en pause",
   );
 
   await page.goto(path);
   await confirmDeletion(page, "cette Recherche");
   await expect(page).toHaveURL(searches);
-  await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(0);
+  await expect(table.getByRole("row").filter({ hasText: name })).toHaveCount(0);
 });
 
 test("a commune not chosen from the list is refused beside its field", async ({

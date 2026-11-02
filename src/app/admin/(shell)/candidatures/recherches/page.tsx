@@ -13,6 +13,7 @@ import {
 import { pagePadding } from "@/components/admin/frame";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { annonceStore } from "@/corpus/annonce-store";
+import { candidatureStore } from "@/corpus/candidature-store";
 import {
   parisDay,
   type SearchRun,
@@ -20,6 +21,7 @@ import {
 } from "@/corpus/search-run-store";
 import { type SearchRow, searchStore } from "@/corpus/search-store";
 import { locationLabel } from "@/search/criteria";
+import { type SearchStats, searchStats } from "@/search/search-stats";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -110,6 +112,43 @@ const columns: Column<Row>[] = [
   },
 ];
 
+/** A Recherche and what it brought, in the statistics. */
+type StatsRow = { id: number; name: string; stats: SearchStats };
+
+/** The columns of the statistics: in the order of the way to an interview. */
+const statsColumns: Column<StatsRow>[] = [
+  {
+    col: "name",
+    label: "Recherche",
+    wrap: true,
+    cell: (row) => row.name,
+  },
+  { col: "seen", label: "Offres vues", cell: (row) => row.stats.seen },
+  { col: "annonces", label: "Annonces", cell: (row) => row.stats.annonces },
+  { col: "retained", label: "Retenues", cell: (row) => row.stats.retained },
+  { col: "sent", label: "Envoyées", cell: (row) => row.stats.sent },
+  {
+    col: "interviews",
+    label: "Entretiens",
+    cell: (row) => row.stats.interviews,
+  },
+];
+
+/** A table of statistics, by name: it does not sort. */
+function StatsTable({ caption, rows }: { caption: string; rows: StatsRow[] }) {
+  return (
+    <DataTable
+      caption={caption}
+      columns={statsColumns}
+      rows={rows}
+      rowKey={(row) => String(row.id)}
+      sort={{ col: "name", order: "asc" }}
+      hrefOf={() => searchesPath}
+      empty="Aucune Recherche."
+    />
+  );
+}
+
 /**
  * The Recherches: each brings the Annonces of its criteria in every morning, from
  * the Plateformes ticked.
@@ -143,6 +182,26 @@ export default async function Recherches({
     ),
   ];
   const lastDay = lastRuns[0] ? parisDay(lastRuns[0].startedAt) : undefined;
+  const annonces = annonceStore().list();
+  const statsData = {
+    seenCounts: searchStore().seenCounts(),
+    foundBy: searchStore().foundBy(),
+    annonceStatuses: new Map(annonces.map((row) => [row.id, row.status])),
+    candidatureOf: new Map(
+      annonces.flatMap((row) =>
+        row.candidatureId === undefined
+          ? []
+          : [[row.id, row.candidatureId] as const],
+      ),
+    ),
+    events: candidatureStore().statsEvents(),
+  };
+  const statsOf = (search: SearchRow): StatsRow => ({
+    id: search.id,
+    name: search.name,
+    stats: searchStats(search.id, statsData),
+  });
+  const archived = searchStore().archived().map(statsOf);
   const sort = sortOf(params, columns, { col: "name", order: "asc" });
 
   return (
@@ -197,6 +256,36 @@ export default async function Recherches({
         }
         empty="Aucune Recherche pour l'instant : ajoutez la première pour recevoir des Annonces chaque matin."
       />
+      {searches.length + archived.length > 0 ? (
+        <section aria-labelledby="statistiques" className="space-y-3">
+          <h2 id="statistiques" className="text-lg font-semibold">
+            Statistiques
+          </h2>
+          <p className="max-w-3xl text-sm text-muted">
+            Depuis la création de chaque Recherche : les offres rencontrées, les
+            Annonces trouvées (une Annonce trouvée par deux Recherches compte
+            pour chacune), celles retenues, leurs Candidatures envoyées et
+            celles qui ont obtenu un entretien.
+          </p>
+          <StatsTable
+            caption="Statistiques par Recherche"
+            rows={searches
+              .toSorted((a, b) => a.name.localeCompare(b.name, "fr"))
+              .map(statsOf)}
+          />
+          {archived.length > 0 ? (
+            <details className="space-y-3">
+              <summary className="min-h-11 cursor-pointer py-2 font-medium">
+                Recherches archivées ({archived.length})
+              </summary>
+              <StatsTable
+                caption="Statistiques des Recherches archivées"
+                rows={archived}
+              />
+            </details>
+          ) : null}
+        </section>
+      ) : null}
     </main>
   );
 }

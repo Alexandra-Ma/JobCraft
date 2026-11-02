@@ -130,6 +130,11 @@ const tables = {
     outcome: z.enum(seenOutcomes),
     annonce_id: z.number().nullable(),
   }),
+  search_seen: z.object({
+    search_id: z.number(),
+    plateforme_id: z.number(),
+    external_id: z.string(),
+  }),
   search_runs: z.object({
     id: z.number(),
     started_at: z.string(),
@@ -157,6 +162,7 @@ const jsonColumns: Record<Table, string[]> = {
   search_plateformes: [],
   annonce_searches: [],
   seen_offers: [],
+  search_seen: [],
   search_runs: [],
 };
 
@@ -172,6 +178,7 @@ const tableNames: Table[] = [
   "search_plateformes",
   "annonce_searches",
   "seen_offers",
+  "search_seen",
   "search_runs",
 ];
 
@@ -194,6 +201,7 @@ export const generatorDumpSchema = z.object({
   search_plateformes: z.array(tables.search_plateformes).default([]),
   annonce_searches: z.array(tables.annonce_searches).default([]),
   seen_offers: z.array(tables.seen_offers).default([]),
+  search_seen: z.array(tables.search_seen).default([]),
   search_runs: z.array(tables.search_runs).default([]),
 });
 
