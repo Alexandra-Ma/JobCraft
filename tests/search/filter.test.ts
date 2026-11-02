@@ -47,4 +47,27 @@ describe("le filtre commun", () => {
       rejectionOf(offer({ company: "Capgemini Engineering" }), criteria),
     ).toBe("excluded-company");
   });
+
+  it("écarte un contrat ou un mode de travail que la Plateforme dit et que la Recherche ne veut pas", () => {
+    const wanting = {
+      ...criteria,
+      contracts: ["cdi" as const],
+      workModes: ["remote" as const, "hybrid" as const],
+    };
+
+    expect(rejectionOf(offer({ contract: "cdd" }), wanting)).toBe(
+      "other-contract",
+    );
+    expect(rejectionOf(offer({ contract: "other" }), wanting)).toBe(
+      "other-contract",
+    );
+    expect(rejectionOf(offer({ workMode: "on-site" }), wanting)).toBe(
+      "other-work-mode",
+    );
+    expect(
+      rejectionOf(offer({ contract: "cdi", workMode: "hybrid" }), wanting),
+    ).toBeUndefined();
+    // Not said by the Plateforme (LinkedIn filters itself): kept.
+    expect(rejectionOf(offer(), wanting)).toBeUndefined();
+  });
 });
