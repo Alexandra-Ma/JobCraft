@@ -281,4 +281,12 @@ export const migrations: Migration[] = [
     PRIMARY KEY (annonce_id, search_id)
   );
   `,
+  // 13. The Date limite of an Annonce (automatic search, ticket 03): the last day to
+  // answer, when the offer gives it.
+  (db) => {
+    const columns = db.prepare("PRAGMA table_info(annonces)").all();
+    if (!columns.some((column) => column.name === "deadline")) {
+      db.exec("ALTER TABLE annonces ADD COLUMN deadline TEXT");
+    }
+  },
 ];

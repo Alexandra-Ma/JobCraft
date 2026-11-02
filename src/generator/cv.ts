@@ -27,6 +27,8 @@ export const annonceSchema = z.object({
   keywords: z.array(z.string().trim().min(1)).default([]),
   /** `AAAA-MM-JJ`; without it, the date it was added stands for it. */
   postedAt: z.iso.date("Une date au format jj/mm/aaaa.").optional(),
+  /** The Date limite, `AAAA-MM-JJ`: the last day to answer, when the offer gives it. */
+  deadline: z.iso.date("Une date au format jj/mm/aaaa.").optional(),
 });
 
 export type Annonce = z.infer<typeof annonceSchema>;

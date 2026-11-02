@@ -22,7 +22,7 @@ const html = (body: string, init: ResponseInit = {}) =>
 const publicDns = async () => ["93.184.216.34"];
 
 describe("Extraction d'une Annonce", () => {
-  it("lit d'abord le JobPosting JSON-LD : texte, poste, entreprise et date", () => {
+  it("lit d'abord le JobPosting JSON-LD : texte, poste, entreprise, dates", () => {
     const page = extractAnnonce(fixture("json-ld.html"));
 
     expect(page).toMatchObject({
@@ -30,6 +30,7 @@ describe("Extraction d'une Annonce", () => {
       title: "Développeuse Frontend React H/F",
       company: "Malt",
       postedAt: "2026-10-12",
+      deadline: "2026-12-31",
     });
     expect(page?.text).toContain("Écrire des tests end-to-end avec Playwright");
     // The HTML of the description becomes text, a block per line.

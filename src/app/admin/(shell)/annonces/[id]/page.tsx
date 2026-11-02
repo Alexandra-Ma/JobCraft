@@ -150,6 +150,7 @@ export default async function Annonce({
           url: annonce.url ?? "",
           plateforme: annonce.plateforme ?? "",
           postedAt: annonce.postedAt ?? "",
+          deadline: annonce.deadline ?? "",
         }}
         plateformes={store
           .plateformes()

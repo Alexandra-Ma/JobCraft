@@ -33,6 +33,8 @@ const tables = {
       title: z.string(),
       keywords: z.array(z.string()),
       posted_at: z.string().nullable(),
+      // An export from before the Date limite has none.
+      deadline: z.string().nullable().default(null),
       // An export from before the Annonce had a status: to be dealt with since it was added.
       status: z.enum(annonceStatuses).default("a-traiter"),
       // An export from before the CSV import: every text was archived.

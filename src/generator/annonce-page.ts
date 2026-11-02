@@ -10,6 +10,8 @@ export type AnnoncePage = {
   title?: string;
   company?: string;
   postedAt?: string;
+  /** The Date limite, from `validThrough`. */
+  deadline?: string;
 };
 
 export type AnnonceFetch =
@@ -34,6 +36,7 @@ const jobPostingSchema = z.object({
   title: z.string().optional(),
   description: z.string().optional(),
   datePosted: z.string().optional(),
+  validThrough: z.string().optional(),
   hiringOrganization: z
     .union([z.string(), z.object({ name: z.string().optional() })])
     .optional(),
@@ -70,13 +73,19 @@ function jobPosting(root: HTMLElement): AnnoncePage | undefined {
       if (!isJobPosting(node)) continue;
       const posting = jobPostingSchema.safeParse(node);
       if (!posting.success || !posting.data.description) continue;
-      const { title, description, datePosted, hiringOrganization } =
-        posting.data;
+      const {
+        title,
+        description,
+        datePosted,
+        validThrough,
+        hiringOrganization,
+      } = posting.data;
       const company =
         typeof hiringOrganization === "string"
           ? hiringOrganization
           : hiringOrganization?.name;
       const day = datePosted?.slice(0, 10);
+      const deadline = validThrough?.slice(0, 10);
       return {
         // Some sites escape the HTML of the description once more.
         text: htmlToText(
@@ -87,6 +96,9 @@ function jobPosting(root: HTMLElement): AnnoncePage | undefined {
         ...(company?.trim() ? { company: company.trim() } : {}),
         ...(day && z.iso.date().safeParse(day).success
           ? { postedAt: day }
+          : {}),
+        ...(deadline && z.iso.date().safeParse(deadline).success
+          ? { deadline }
           : {}),
       };
     }
