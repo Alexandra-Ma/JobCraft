@@ -313,4 +313,14 @@ export const migrations: Migration[] = [
     error TEXT
   );
   `,
+  // 15. The offers each Recherche met (ticket 06): its « offres vues », counted once
+  // however often they come back, and kept when the runs are forgotten.
+  `
+  CREATE TABLE IF NOT EXISTS search_seen (
+    search_id INTEGER NOT NULL REFERENCES searches (id),
+    plateforme_id INTEGER NOT NULL REFERENCES plateformes (id),
+    external_id TEXT NOT NULL,
+    PRIMARY KEY (search_id, plateforme_id, external_id)
+  );
+  `,
 ];

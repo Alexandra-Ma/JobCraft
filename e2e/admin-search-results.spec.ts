@@ -2,18 +2,23 @@ import AxeBuilder from "@axe-core/playwright";
 import { openCorpusStore } from "../src/corpus/store.ts";
 import type { Connecteur } from "../src/search/connectors/types.ts";
 import { runSearches } from "../src/search/run.ts";
-import { logIn } from "./admin-login";
+import { confirmDeletion, logIn } from "./admin-login";
 import { expect, test } from "./fixtures";
 
 /**
  * Runs the daily search on the database of the tests, as `pnpm job-search` would, with
- * a fake LinkedIn: one offer, or a refusal. No network.
+ * a fake LinkedIn: one offer for the Recherche of these `keywords` (the other tests'
+ * Recherches find nothing), or a refusal. No network.
  */
-async function dailySearch(offer: { id: string; title: string } | "refused") {
+async function dailySearch(
+  keywords: string,
+  offer: { id: string; title: string } | "refused",
+) {
   const linkedin: Connecteur = {
     plateforme: "LinkedIn",
     maxPages: 1,
-    async list() {
+    async list(criteria) {
+      if (criteria.keywords !== keywords) return { ok: true, cards: [] };
       if (offer === "refused") {
         return {
           ok: false,
@@ -68,13 +73,13 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
   await page.goto("/admin/candidatures/recherches/nouvelle");
   const form = page.getByRole("form", { name: "Recherche" });
   await form.getByLabel("Nom").fill(name);
-  await form.getByLabel("Mots-clés").fill("développeuse elm");
+  await form.getByLabel("Mots-clés").fill(`elm ${stamp}`);
   await form.getByLabel("France entière").check();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/recherches\/\d+$/);
 
-  await dailySearch({ id: stamp, title: job });
-  await dailySearch("refused");
+  await dailySearch(`elm ${stamp}`, { id: stamp, title: job });
+  await dailySearch(`elm ${stamp}`, "refused");
 
   await page.goto("/admin");
   const card = page.getByRole("region", { name: "Recherches" });
@@ -111,9 +116,12 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
   await expect(
     page.getByRole("complementary", { name: /a échoué$/ }),
   ).toContainText("LinkedIn : LinkedIn refuse les requêtes (429).");
-  await expect(page.getByRole("row").filter({ hasText: name })).toContainText(
-    "1 vue, 1 créée, en échec",
-  );
+  await expect(
+    page
+      .getByRole("table", { name: "Les Recherches" })
+      .getByRole("row")
+      .filter({ hasText: name }),
+  ).toContainText("1 vue, 1 créée, en échec");
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -127,4 +135,47 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
     );
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
+});
+
+test("a Recherche some Annonce came from is archived when deleted, and stays in the statistics", async ({
+  page,
+}) => {
+  const stamp = `${Date.now().toString(36)}b`;
+  const name = `Dev Gleam ${stamp}`;
+  await logIn(page);
+  await page.goto("/admin/candidatures/recherches/nouvelle");
+  const form = page.getByRole("form", { name: "Recherche" });
+  await form.getByLabel("Nom").fill(name);
+  await form.getByLabel("Mots-clés").fill(`gleam ${stamp}`);
+  await form.getByLabel("France entière").check();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/recherches\/\d+$/);
+  const path = new URL(page.url()).pathname;
+  await dailySearch(`gleam ${stamp}`, {
+    id: stamp,
+    title: `Développeuse Gleam ${stamp}`,
+  });
+
+  await page.goto("/admin/candidatures/recherches");
+  const stats = page.getByRole("region", { name: "Statistiques" });
+  await expect(stats.getByRole("row").filter({ hasText: name })).toContainText(
+    /1\s*1\s*0\s*0\s*0/,
+  );
+
+  await page.goto(path);
+  await expect(page.getByRole("main")).toContainText(
+    "Une Annonce en vient : elle disparaît de la liste, mais reste dans les statistiques.",
+  );
+  await confirmDeletion(page, "cette Recherche");
+  await expect(page).toHaveURL("/admin/candidatures/recherches");
+  await expect(
+    page.getByRole("table", { name: "Les Recherches" }).getByText(name),
+  ).toHaveCount(0);
+  await stats.getByText(/^Recherches archivées/).click();
+  await expect(
+    page
+      .getByRole("table", { name: "Statistiques des Recherches archivées" })
+      .getByRole("row")
+      .filter({ hasText: name }),
+  ).toBeVisible();
 });

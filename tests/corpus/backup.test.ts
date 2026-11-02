@@ -319,6 +319,7 @@ describe("the CV generator in the backups", () => {
       },
       "2026-11-02T07:00:00.000Z",
     );
+    searches.met(search, 1, "4483064991");
     runs.addRun({
       startedAt: "2026-11-02T07:00:00.000Z",
       finishedAt: "2026-11-02T07:01:00.000Z",

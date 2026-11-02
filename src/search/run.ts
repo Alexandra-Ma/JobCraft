@@ -129,6 +129,7 @@ export async function runSearches({
         offset += listed.cards.length;
         for (const card of listed.cards) {
           report.seen += 1;
+          searches.met(search.id, plateformeId, card.externalId);
           const seen = runs.seen(plateformeId, card.externalId);
           if (seen && seen.outcome !== "detail-failed") {
             // Found by another Recherche too: the Annonce remembers it.

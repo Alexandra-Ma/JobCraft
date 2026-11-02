@@ -183,6 +183,8 @@ export function openSearchStore(db: DatabaseSync) {
         db.prepare("DELETE FROM search_plateformes WHERE search_id = ?").run(
           id,
         );
+        db.prepare("DELETE FROM search_seen WHERE search_id = ?").run(id);
+        db.prepare("DELETE FROM search_runs WHERE search_id = ?").run(id);
         db.prepare("DELETE FROM searches WHERE id = ?").run(id);
         return "deleted";
       });
@@ -198,6 +200,29 @@ export function openSearchStore(db: DatabaseSync) {
             .all(),
         )
         .map((row) => ({ annonceId: row.annonce_id, searchId: row.search_id }));
+    },
+
+    /** Records that a Recherche met an offer; not for a Recherche deleted in the meantime. */
+    met(searchId: number, plateformeId: number, externalId: string) {
+      db.prepare(
+        "INSERT OR IGNORE INTO search_seen (search_id, plateforme_id, external_id) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM searches WHERE id = ?)",
+      ).run(searchId, plateformeId, externalId, searchId);
+    },
+
+    /** How many offers each Recherche met, by identifier. */
+    seenCounts(): Map<number, number> {
+      return new Map(
+        z
+          .array(z.object({ search_id: z.number(), count: z.number() }))
+          .parse(
+            db
+              .prepare(
+                "SELECT search_id, COUNT(*) AS count FROM search_seen GROUP BY search_id",
+              )
+              .all(),
+          )
+          .map((row) => [row.search_id, row.count]),
+      );
     },
 
     /** Every Recherche, archived ones included, by identifier: to name an origin. */

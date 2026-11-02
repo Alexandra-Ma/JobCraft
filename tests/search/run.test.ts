@@ -285,6 +285,34 @@ describe("la recherche quotidienne", () => {
     expect(searches.get(ids[0] ?? 0)?.annonceCount).toBe(1);
   });
 
+  it("compte une fois chaque offre qu'une Recherche a rencontrée, d'un jour à l'autre", async () => {
+    const { db, searches, ids } = fresh({});
+    for (let day = 0; day < 2; day += 1) {
+      await runSearches({
+        db,
+        connecteurs: [fakeLinkedin([[card("1"), card("2")]]).connecteur],
+        pause,
+      });
+    }
+
+    expect(searches.seenCounts().get(ids[0] ?? 0)).toBe(2);
+  });
+
+  it("une Recherche qui n'a rien trouvé se supprime pour de bon, avec ses exécutions", async () => {
+    const { db, searches, runs, ids } = fresh({});
+    await runSearches({
+      db,
+      connecteurs: [
+        fakeLinkedin([[card("1", "Développeur senior")]]).connecteur,
+      ],
+      pause,
+    });
+
+    expect(searches.remove(ids[0] ?? 0)).toBe("deleted");
+    expect(runs.runs()).toEqual([]);
+    expect(searches.seenCounts().size).toBe(0);
+  });
+
   it("une Recherche supprimée pendant l'exécution ne l'interrompt pas", async () => {
     const { db, annonces, searches, runs, ids } = fresh({});
     const { connecteur } = fakeLinkedin([[card("1")]]);
