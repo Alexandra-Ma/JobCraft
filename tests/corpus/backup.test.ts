@@ -20,6 +20,7 @@ import { openCandidatureStore } from "@/corpus/candidature-store";
 import { readCvFile, writeCvFile } from "@/corpus/cv-files";
 import { openCvStore } from "@/corpus/cv-store";
 import { dumpGenerator } from "@/corpus/generator-backup";
+import { openSearchStore } from "@/corpus/search-store";
 import { openSettingsStore } from "@/corpus/settings-store";
 import { type CorpusStore, openCorpusStore } from "@/corpus/store";
 import { generateCv } from "@/generator/generate";
@@ -290,6 +291,22 @@ describe("the CV generator in the backups", () => {
       sentAt: "2026-10-25",
     });
     openSettingsStore(store.connection()).save({ relanceThreshold: 10 });
+    const searches = openSearchStore(store.connection());
+    const search = searches.create({
+      name: "Développeur React",
+      criteria: {
+        keywords: "développeur react",
+        location: { kind: "france" },
+        contracts: [],
+        workModes: ["remote"],
+        maxAge: "day",
+        excludedWords: [],
+        excludedCompanies: [],
+      },
+      plateformeIds: [1],
+      paused: false,
+    });
+    searches.link(annonceId, search);
     generator.duplicate(sent);
     const spare = await generateCv(
       corpus,

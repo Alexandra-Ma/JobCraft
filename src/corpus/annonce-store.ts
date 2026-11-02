@@ -329,15 +329,23 @@ export function openAnnonceStore(db: DatabaseSync) {
 
     /**
      * Deletes an Annonce no CV and no Candidature refer to; `false` if one does (or
-     * it is gone), and nothing changes.
+     * it is gone), and nothing changes. The Recherches that found it forget it.
      */
     remove(id: number): boolean {
-      const changed = db
-        .prepare(
-          "DELETE FROM annonces WHERE id = ? AND NOT EXISTS (SELECT 1 FROM cvs WHERE cvs.annonce_id = annonces.id) AND NOT EXISTS (SELECT 1 FROM candidatures WHERE candidatures.annonce_id = annonces.id)",
-        )
-        .run(id).changes;
-      return Number(changed) > 0;
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        db.prepare("DELETE FROM annonce_searches WHERE annonce_id = ?").run(id);
+        const changed = db
+          .prepare(
+            "DELETE FROM annonces WHERE id = ? AND NOT EXISTS (SELECT 1 FROM cvs WHERE cvs.annonce_id = annonces.id) AND NOT EXISTS (SELECT 1 FROM candidatures WHERE candidatures.annonce_id = annonces.id)",
+          )
+          .run(id).changes;
+        db.exec(Number(changed) > 0 ? "COMMIT" : "ROLLBACK");
+        return Number(changed) > 0;
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
     },
   };
 }

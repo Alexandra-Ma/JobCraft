@@ -78,6 +78,10 @@ export const newCandidaturePath = "/admin/candidatures/nouvelle";
 /** The Kanban of the Candidatures (ticket 08): where they are reached first. */
 export const kanbanPath = "/admin/candidatures/kanban";
 
+/** The Recherches (automatic search): where they are set; one is at `<list>/<id>`. */
+export const searchesPath = "/admin/candidatures/recherches";
+export const newSearchPath = "/admin/candidatures/recherches/nouvelle";
+
 /** The Candidatures to follow up (ticket 09): the Liste, filtered by their badge. */
 export const toRelancePath = `${candidaturesPath}?${listTagParam}=${encodeURIComponent("à relancer")}`;
 
@@ -101,8 +105,8 @@ export function cvSection(cvCount?: number): Section {
 
 /**
  * The Candidatures group of the navigation: their Liste and their Kanban (where the
- * tab bar and the palette lead), and the Annonces with the number still alive (those
- * their list shows first).
+ * tab bar and the palette lead), the Annonces with the number still alive (those
+ * their list shows first), and the Recherches that bring Annonces in.
  */
 export function candidatureSections(
   annonceCount?: number,
@@ -129,5 +133,6 @@ export function candidatureSections(
       label: "Annonces",
       ...(annonceCount === undefined ? {} : { count: annonceCount }),
     },
+    { href: searchesPath, label: "Recherches" },
   ];
 }

@@ -33,6 +33,7 @@ import {
   cvPath,
   kanbanPath,
   type Section,
+  searchesPath,
   settingsPath,
 } from "@/admin/sections";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -52,6 +53,7 @@ const icons: Record<string, LucideIcon> = {
   [candidaturesPath]: ListChecks,
   [kanbanPath]: Columns3,
   [annoncesPath]: Newspaper,
+  [searchesPath]: Search,
 };
 
 const isWithin = (pathname: string, href: string) =>

@@ -257,4 +257,28 @@ export const migrations: Migration[] = [
       );
     }
   },
+  // 12. The Recherches (automatic search, ticket 02): their criteria as JSON, checked by
+  // Zod in the code, the Plateformes each one queries, and the Annonces each one found.
+  // A Recherche some Annonce came from is archived instead of deleted.
+  `
+  CREATE TABLE IF NOT EXISTS searches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    criteria TEXT NOT NULL,
+    paused INTEGER NOT NULL DEFAULT 0 CHECK (paused IN (0, 1)),
+    archived_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS search_plateformes (
+    search_id INTEGER NOT NULL REFERENCES searches (id),
+    plateforme_id INTEGER NOT NULL REFERENCES plateformes (id),
+    PRIMARY KEY (search_id, plateforme_id)
+  );
+  CREATE TABLE IF NOT EXISTS annonce_searches (
+    annonce_id INTEGER NOT NULL REFERENCES annonces (id),
+    search_id INTEGER NOT NULL REFERENCES searches (id),
+    PRIMARY KEY (annonce_id, search_id)
+  );
+  `,
 ];

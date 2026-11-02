@@ -100,6 +100,24 @@ const tables = {
     value: z.unknown(),
     updated_at: z.string(),
   }),
+  // The Recherches (automatic search): their criteria as saved, checked when read.
+  searches: z.object({
+    id: z.number(),
+    name: z.string(),
+    criteria: z.unknown(),
+    paused: z.number(),
+    archived_at: z.string().nullable(),
+    created_at: z.string(),
+    updated_at: z.string(),
+  }),
+  search_plateformes: z.object({
+    search_id: z.number(),
+    plateforme_id: z.number(),
+  }),
+  annonce_searches: z.object({
+    annonce_id: z.number(),
+    search_id: z.number(),
+  }),
 };
 
 type Table = keyof typeof tables;
@@ -112,6 +130,9 @@ const jsonColumns: Record<Table, string[]> = {
   candidatures: [],
   journal: ["data"],
   reglages: ["value"],
+  searches: ["criteria"],
+  search_plateformes: [],
+  annonce_searches: [],
 };
 
 const tableNames: Table[] = [
@@ -122,11 +143,14 @@ const tableNames: Table[] = [
   "candidatures",
   "journal",
   "reglages",
+  "searches",
+  "search_plateformes",
+  "annonce_searches",
 ];
 
 /**
  * What the generator and the tracking hold: Plateformes, Annonces, Cibles, CV,
- * Candidatures, Journal and Réglages.
+ * Candidatures, Journal, Réglages and Recherches.
  */
 export const generatorDumpSchema = z.object({
   plateformes: z.array(tables.plateformes),
@@ -138,6 +162,10 @@ export const generatorDumpSchema = z.object({
   journal: z.array(tables.journal),
   // An export from before the Réglages: their defaults.
   reglages: z.array(tables.reglages).default([]),
+  // An export from before the Recherches has none.
+  searches: z.array(tables.searches).default([]),
+  search_plateformes: z.array(tables.search_plateformes).default([]),
+  annonce_searches: z.array(tables.annonce_searches).default([]),
 });
 
 /** The generator's part of a JSON export, as written in the file. */
