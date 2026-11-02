@@ -20,6 +20,7 @@ import { openCandidatureStore } from "@/corpus/candidature-store";
 import { readCvFile, writeCvFile } from "@/corpus/cv-files";
 import { openCvStore } from "@/corpus/cv-store";
 import { dumpGenerator } from "@/corpus/generator-backup";
+import { openSearchRunStore } from "@/corpus/search-run-store";
 import { openSearchStore } from "@/corpus/search-store";
 import { openSettingsStore } from "@/corpus/settings-store";
 import { type CorpusStore, openCorpusStore } from "@/corpus/store";
@@ -307,6 +308,26 @@ describe("the CV generator in the backups", () => {
       paused: false,
     });
     searches.link(annonceId, search);
+    const runs = openSearchRunStore(store.connection());
+    runs.record(
+      {
+        plateformeId: 1,
+        externalId: "4483064991",
+        url: "https://www.linkedin.com/jobs/view/4483064991",
+        outcome: "imported",
+        annonceId,
+      },
+      "2026-11-02T07:00:00.000Z",
+    );
+    runs.addRun({
+      startedAt: "2026-11-02T07:00:00.000Z",
+      finishedAt: "2026-11-02T07:01:00.000Z",
+      searchId: search,
+      plateformeId: 1,
+      seen: 1,
+      created: 1,
+      rejected: 0,
+    });
     generator.duplicate(sent);
     const spare = await generateCv(
       corpus,

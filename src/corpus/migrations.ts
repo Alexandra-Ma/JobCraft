@@ -289,4 +289,28 @@ export const migrations: Migration[] = [
       db.exec("ALTER TABLE annonces ADD COLUMN deadline TEXT");
     }
   },
+  // 14. What the daily search remembers (ticket 04): every Offre vue, imported or not
+  // and why, so that none comes back; and each run of a Recherche on a Plateforme.
+  `
+  CREATE TABLE IF NOT EXISTS seen_offers (
+    plateforme_id INTEGER NOT NULL REFERENCES plateformes (id),
+    external_id TEXT NOT NULL,
+    url TEXT NOT NULL,
+    first_seen_at TEXT NOT NULL,
+    outcome TEXT NOT NULL CHECK (outcome IN ('imported', 'closed', 'excluded-word', 'excluded-company', 'detail-failed')),
+    annonce_id INTEGER REFERENCES annonces (id),
+    PRIMARY KEY (plateforme_id, external_id)
+  );
+  CREATE TABLE IF NOT EXISTS search_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at TEXT NOT NULL,
+    finished_at TEXT NOT NULL,
+    search_id INTEGER NOT NULL REFERENCES searches (id),
+    plateforme_id INTEGER NOT NULL REFERENCES plateformes (id),
+    seen INTEGER NOT NULL,
+    created INTEGER NOT NULL,
+    rejected INTEGER NOT NULL,
+    error TEXT
+  );
+  `,
 ];

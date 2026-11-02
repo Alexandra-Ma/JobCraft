@@ -1,0 +1,160 @@
+import type { DatabaseSync } from "node:sqlite";
+import { openAnnonceStore } from "../corpus/annonce-store.ts";
+import { openSearchRunStore } from "../corpus/search-run-store.ts";
+import { openSearchStore } from "../corpus/search-store.ts";
+import type { Card, Connecteur } from "./connectors/types.ts";
+import { rejectionOf } from "./filter.ts";
+
+/** What a run of a Recherche on a Plateforme did. */
+export type RunReport = {
+  search: string;
+  plateforme: string;
+  seen: number;
+  created: number;
+  rejected: number;
+  error?: string;
+};
+
+/**
+ * The daily search: every active Recherche on each of its Plateformes with a
+ * Connecteur. The new offers still open become Annonces à traiter; each offer is
+ * remembered, so that none comes back. `pause` waits between two requests to a
+ * Plateforme; one that refuses a request is not asked again in this run.
+ */
+export async function runSearches({
+  db,
+  connecteurs,
+  now = () => new Date(),
+  pause,
+}: {
+  db: DatabaseSync;
+  connecteurs: readonly Connecteur[];
+  now?: () => Date;
+  pause: () => Promise<void>;
+}): Promise<RunReport[]> {
+  const searches = openSearchStore(db);
+  const annonces = openAnnonceStore(db);
+  const runs = openSearchRunStore(db);
+  runs.purge(now());
+
+  const plateformeIds = new Map(
+    annonces
+      .plateformes()
+      .map((plateforme) => [plateforme.name, plateforme.id]),
+  );
+  /** The Plateformes that refused a request in this run, and why. */
+  const refused = new Map<string, string>();
+  /** Whether a Plateforme was already asked something: then wait before asking again. */
+  const asked = new Set<string>();
+  const request = async <T>(plateforme: string, ask: () => Promise<T>) => {
+    if (asked.has(plateforme)) await pause();
+    asked.add(plateforme);
+    return ask();
+  };
+
+  const reports: RunReport[] = [];
+  for (const search of searches.list().filter((row) => !row.paused)) {
+    for (const { name } of search.plateformes) {
+      const connecteur = connecteurs.find((one) => one.plateforme === name);
+      const plateformeId = plateformeIds.get(name);
+      if (!connecteur || plateformeId === undefined) continue;
+      const startedAt = now().toISOString();
+      const report: RunReport = {
+        search: search.name,
+        plateforme: name,
+        seen: 0,
+        created: 0,
+        rejected: 0,
+      };
+
+      /** Reads an offer new to this Plateforme; `false` once the Plateforme refuses. */
+      const read = async (card: Card): Promise<boolean> => {
+        const at = now().toISOString();
+        const detailed = await request(name, () => connecteur.detail(card));
+        if (!detailed.ok) {
+          if (detailed.kind === "refused") {
+            refused.set(name, detailed.reason);
+            return false;
+          }
+          runs.record({ ...seenOf(card), outcome: "detail-failed" }, at);
+          return true;
+        }
+        const { offer } = detailed;
+        const rejection = rejectionOf(offer, search.criteria);
+        if (rejection) {
+          runs.record({ ...seenOf(card), outcome: rejection }, at);
+          report.rejected += 1;
+          return true;
+        }
+        // Added by hand before: the same link is never saved twice.
+        const known = annonces.withLink(card.url);
+        const annonceId =
+          known?.id ??
+          annonces.insert({
+            text: offer.text,
+            url: card.url,
+            plateforme: name,
+            extraction: "page-text",
+            title: offer.title,
+            ...(offer.company ? { company: offer.company } : {}),
+            // No LLM at the import: the keywords are found when a CV is written.
+            keywords: [],
+            ...(offer.postedAt ? { postedAt: offer.postedAt } : {}),
+            ...(offer.deadline ? { deadline: offer.deadline } : {}),
+          });
+        if (!known) report.created += 1;
+        searches.link(annonceId, search.id);
+        runs.record({ ...seenOf(card), outcome: "imported", annonceId }, at);
+        return true;
+      };
+
+      const seenOf = (card: Card) => ({
+        plateformeId,
+        externalId: card.externalId,
+        url: card.url,
+      });
+
+      let offset = 0;
+      pages: for (let page = 0; page < connecteur.maxPages; page += 1) {
+        if (refused.has(name)) break;
+        const listed = await request(name, () =>
+          connecteur.list(search.criteria, offset),
+        );
+        if (!listed.ok) {
+          if (listed.kind === "refused") refused.set(name, listed.reason);
+          else report.error = listed.reason;
+          break;
+        }
+        if (listed.cards.length === 0) break;
+        offset += listed.cards.length;
+        for (const card of listed.cards) {
+          report.seen += 1;
+          const seen = runs.seen(plateformeId, card.externalId);
+          if (seen && seen.outcome !== "detail-failed") {
+            // Found by another Recherche too: the Annonce remembers it.
+            if (seen.annonceId !== undefined) {
+              searches.link(seen.annonceId, search.id);
+            }
+            continue;
+          }
+          if (!(await read(card))) break pages;
+        }
+      }
+
+      const refusal = refused.get(name);
+      if (refusal) report.error = refusal;
+      runs.addRun({
+        startedAt,
+        finishedAt: now().toISOString(),
+        searchId: search.id,
+        plateformeId,
+        seen: report.seen,
+        created: report.created,
+        rejected: report.rejected,
+        ...(report.error ? { error: report.error } : {}),
+      });
+      reports.push(report);
+    }
+  }
+  return reports;
+}

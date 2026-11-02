@@ -103,7 +103,7 @@ export function SearchForm({
           <TextField
             name="excludedWords"
             label="Mots exclus (facultatif)"
-            hint="Séparés par des virgules. Une offre qui en contient un n'est pas gardée : « senior, stage »."
+            hint="Séparés par des virgules. Une offre dont l'intitulé en contient un n'est pas gardée : « senior, stage »."
             defaultValue={valueAt(values, "excludedWords")}
             errors={errors}
           />

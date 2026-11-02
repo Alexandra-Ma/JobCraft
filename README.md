@@ -86,6 +86,20 @@ Sous `/admin`, après connexion. L'enregistrement est explicite : rien n'est pub
 - **⌘S** (Mac) ou **Ctrl+S** enregistre le formulaire ouvert. Profil et Contact forment un seul formulaire : un enregistrement écrit les deux, ou aucun si l'un est invalide.
 - Quitter une page avec des modifications non enregistrées (lien, bouton retour, fermeture de l'onglet) demande confirmation. Il n'y a pas de brouillon : une saisie abandonnée est perdue.
 
+## Recherche quotidienne
+
+Chaque matin, `pnpm job-search` (`scripts/search.ts`) fait chaque Recherche active sur ses Plateformes. Les offres nouvelles et encore ouvertes deviennent des Annonces à traiter, avec leur texte complet, leur Plateforme et leur date, sans appel au LLM : les mots-clés sont relevés quand un CV est rédigé. Chaque offre rencontrée devient une Offre vue et ne revient jamais, même si son Annonce est supprimée : importée, close, écartée par un mot exclu (dans l'intitulé) ou une entreprise exclue. Une offre dont la page n'a pas pu être lue est reprise le lendemain. Une offre trouvée par deux Recherches donne une seule Annonce, qui garde les deux ; la même offre sur deux Plateformes donne deux Annonces, pour répondre sur chacune. Une offre déjà ajoutée à la main (même lien) n'est pas dédoublée.
+
+**LinkedIn** est interrogé par sa page publique des offres, sans compte connecté (ADR 0010) : la liste de la recherche (4 pages au plus), puis la page de chaque offre nouvelle, avec des en-têtes de navigateur ordinaires et 2 à 5 secondes entre deux requêtes. Au premier refus (429, 999, redirection, page de connexion), la Plateforme n'est plus interrogée jusqu'au lendemain ; l'erreur est consignée et le script sort avec le code 1. LinkedIn ne connaît ni CDI ni CDD : les contrats sont traduits approximativement (CDI → temps plein ; CDD → contrat, temporaire ; intérim → temporaire ; freelance → contrat ; stage, alternance → stage). Le rayon est arrondi aux distances de LinkedIn (5, 10, 25, 50 ou 100 miles). Chaque exécution d'une Recherche sur une Plateforme est consignée (offres vues, Annonces créées, écartées, erreur) et gardée 90 jours. Pour couper un Connecteur, retirer sa Plateforme de `connectedPlateformes` (`src/search/connectors/index.ts`).
+
+Dans le Manager, une seconde tâche planifiée, chaque jour à 8 h (heure de Paris : vérifier le fuseau du planificateur) :
+
+```sh
+cd /srv/customer/sites/<site> && npx pnpm@12.14.0 job-search
+```
+
+Pour vérifier, lancer la même commande une fois par SSH : elle dit, Recherche par Recherche, ce qu'elle a vu et créé.
+
 ## Sauvegardes
 
 Deux filets, en plus du dépôt :
