@@ -72,6 +72,15 @@ export const listTagParam = "badge";
 /** The Annonces to be dealt with: the list, filtered on arrival. */
 export const annoncesToDealWithPath = `${annoncesPath}?${listTagParam}=${encodeURIComponent("à traiter")}`;
 
+/** Where the Skills are listed, as a table (2026-11-02); one is at `<list>/<id>`. */
+export const skillsPath = "/admin/competences";
+
+/** The badge, and filter tag, of a Skill cited nowhere. */
+export const orphanTag = "orpheline";
+
+/** The orphan Skills: the table, filtered on arrival (the home page links there). */
+export const orphanSkillsPath = `${skillsPath}?${listTagParam}=${orphanTag}`;
+
 /** Where the Candidatures are listed; one is at `<list>/<id>`. */
 export const candidaturesPath = "/admin/candidatures";
 export const newCandidaturePath = "/admin/candidatures/nouvelle";

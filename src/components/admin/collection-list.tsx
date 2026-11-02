@@ -43,6 +43,46 @@ const iconButtonClass =
 
 export type ListGroup = { title?: string; items: ListItem[] };
 
+/** Moves an element up or down in its order on the site (in its category, for a Skill). */
+export function ReorderButtons({
+  collection,
+  id,
+  title,
+  first,
+  last,
+}: {
+  collection: "skillCategories" | "skills" | "projects";
+  id: string;
+  title: string;
+  first: boolean;
+  last: boolean;
+}) {
+  return (
+    <>
+      <form action={moveEntry.bind(null, collection, id, -1)}>
+        <button
+          type="submit"
+          disabled={first}
+          aria-label={`Monter « ${title} »`}
+          className={iconButtonClass}
+        >
+          <ArrowUp aria-hidden="true" size={18} />
+        </button>
+      </form>
+      <form action={moveEntry.bind(null, collection, id, 1)}>
+        <button
+          type="submit"
+          disabled={last}
+          aria-label={`Descendre « ${title} »`}
+          className={iconButtonClass}
+        >
+          <ArrowDown aria-hidden="true" size={18} />
+        </button>
+      </form>
+    </>
+  );
+}
+
 /**
  * La liste d'une collection : ses éléments dans l'ordre du site, leurs badges, et de quoi
  * en ajouter. Seuls les Projets et les Compétences (dans leur catégorie) se réordonnent :
@@ -111,28 +151,13 @@ export function CollectionList({
       </EntryLink>
       {item.action}
       {reorderable ? (
-        <>
-          <form action={moveEntry.bind(null, reorderable, item.id, -1)}>
-            <button
-              type="submit"
-              disabled={index === 0}
-              aria-label={`Monter « ${item.title} »`}
-              className={iconButtonClass}
-            >
-              <ArrowUp aria-hidden="true" size={18} />
-            </button>
-          </form>
-          <form action={moveEntry.bind(null, reorderable, item.id, 1)}>
-            <button
-              type="submit"
-              disabled={index === items.length - 1}
-              aria-label={`Descendre « ${item.title} »`}
-              className={iconButtonClass}
-            >
-              <ArrowDown aria-hidden="true" size={18} />
-            </button>
-          </form>
-        </>
+        <ReorderButtons
+          collection={reorderable}
+          id={item.id}
+          title={item.title}
+          first={index === 0}
+          last={index === items.length - 1}
+        />
       ) : null}
     </li>
   );
