@@ -1,4 +1,5 @@
 import { FileText, Newspaper, Send } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   deleteAnnonceAction,
@@ -6,7 +7,12 @@ import {
   updateAnnonceAction,
 } from "@/admin/annonce-actions";
 import { createCandidatureAction } from "@/admin/candidature-actions";
-import { annoncesPath, candidaturesPath, cvPath } from "@/admin/sections";
+import {
+  annoncesPath,
+  candidaturesPath,
+  cvPath,
+  searchesPath,
+} from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import {
   annonceStatusTones,
@@ -34,6 +40,7 @@ import {
   parisToday,
 } from "@/corpus/candidature-store";
 import { type CvRow, cvStore } from "@/corpus/cv-store";
+import { searchStore } from "@/corpus/search-store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -92,6 +99,14 @@ export default async function Annonce({
   const cvs = cvStore().list();
   // The same offer seen on another Plateforme: to answer there too (ADR 0009).
   const { otherPlateforme } = store.similar(annonce, row.id);
+  const searches = searchStore();
+  const foundBy = new Set(
+    searches
+      .foundBy()
+      .filter((link) => link.annonceId === row.id)
+      .map((link) => link.searchId),
+  );
+  const finders = searches.all().filter((search) => foundBy.has(search.id));
 
   // A page of its own, the whole width (2026-11-01): no list beside it.
   return (
@@ -109,6 +124,29 @@ export default async function Annonce({
         Ajoutée le {longDay.format(new Date(row.createdAt))} ·{" "}
         {row.archived ? readFrom[annonce.extraction] : "Importée d'un CSV"}
       </p>
+      {finders.length > 0 ? (
+        <p className="text-muted">
+          {finders.length === 1
+            ? "Trouvée par la Recherche "
+            : "Trouvée par les Recherches "}
+          {finders.map((search, index) => (
+            <span key={search.id}>
+              {index > 0 ? ", " : ""}
+              {search.archivedAt ? (
+                `« ${search.name} » (archivée)`
+              ) : (
+                <Link
+                  href={`${searchesPath}/${search.id}`}
+                  className="font-medium text-accent"
+                >
+                  « {search.name} »
+                </Link>
+              )}
+            </span>
+          ))}
+          .
+        </p>
+      ) : null}
       <AnnonceStatusButtons
         status={row.status}
         action={setAnnonceStatusAction.bind(null, row.id)}

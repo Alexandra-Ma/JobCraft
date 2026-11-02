@@ -1,0 +1,130 @@
+import AxeBuilder from "@axe-core/playwright";
+import { openCorpusStore } from "../src/corpus/store.ts";
+import type { Connecteur } from "../src/search/connectors/types.ts";
+import { runSearches } from "../src/search/run.ts";
+import { logIn } from "./admin-login";
+import { expect, test } from "./fixtures";
+
+/**
+ * Runs the daily search on the database of the tests, as `pnpm job-search` would, with
+ * a fake LinkedIn: one offer, or a refusal. No network.
+ */
+async function dailySearch(offer: { id: string; title: string } | "refused") {
+  const linkedin: Connecteur = {
+    plateforme: "LinkedIn",
+    maxPages: 1,
+    async list() {
+      if (offer === "refused") {
+        return {
+          ok: false,
+          kind: "refused",
+          reason: "LinkedIn refuse les requêtes (429).",
+        };
+      }
+      return {
+        ok: true,
+        cards: [
+          {
+            externalId: offer.id,
+            url: `https://www.linkedin.com/jobs/view/${offer.id}`,
+            title: offer.title,
+            company: "Initech",
+          },
+        ],
+      };
+    },
+    async detail(card) {
+      return {
+        ok: true,
+        offer: {
+          text: `${card.title} chez Initech. Télétravail complet.`,
+          title: card.title,
+          company: "Initech",
+          closed: false,
+        },
+      };
+    },
+  };
+  const store = openCorpusStore(".e2e/cv.db");
+  try {
+    await runSearches({
+      db: store.connection(),
+      connecteurs: [linkedin],
+      pause: async () => {},
+    });
+  } finally {
+    store.close();
+  }
+}
+
+test("what the daily search found: on the home page, in the Annonces, on the Annonce and in the Recherches", async ({
+  page,
+}) => {
+  // New at each run, retries included: the database outlives a retry.
+  const stamp = Date.now().toString(36);
+  const name = `Dev Elm ${stamp}`;
+  const job = `Développeuse Elm ${stamp}`;
+  await logIn(page);
+  await page.goto("/admin/candidatures/recherches/nouvelle");
+  const form = page.getByRole("form", { name: "Recherche" });
+  await form.getByLabel("Nom").fill(name);
+  await form.getByLabel("Mots-clés").fill("développeuse elm");
+  await form.getByLabel("France entière").check();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/recherches\/\d+$/);
+
+  await dailySearch({ id: stamp, title: job });
+  await dailySearch("refused");
+
+  await page.goto("/admin");
+  const card = page.getByRole("region", { name: "Recherches" });
+  await expect(card).toContainText("ce matin");
+  await expect(card).toContainText(
+    "LinkedIn : LinkedIn refuse les requêtes (429).",
+  );
+
+  await card
+    .getByRole("link", { name: /nouvelles? Annonces? ce matin/ })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/annonces\?origin=searches$/);
+  const table = page.getByRole("table", { name: "Les Annonces" });
+  await expect(table.getByRole("link", { name: job })).toBeVisible();
+
+  // Only the Annonces of this Recherche, then only those added by hand.
+  const origins = page.getByRole("navigation", { name: "Filtrer par origine" });
+  await origins
+    .getByRole("link", { name: new RegExp(`^${name} · 1$`) })
+    .click();
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await origins.getByRole("link", { name: /^Ajoutées à la main/ }).click();
+  await expect(table.getByRole("link", { name: job })).toHaveCount(0);
+
+  await page.goto("/admin/annonces?origin=searches");
+  await table.getByRole("link", { name: job }).click();
+  await expect(page.getByRole("main")).toContainText(
+    `Trouvée par la Recherche « ${name} »`,
+  );
+  await page.getByRole("link", { name: `« ${name} »` }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  await page.goto("/admin/candidatures/recherches");
+  await expect(
+    page.getByRole("complementary", { name: /a échoué$/ }),
+  ).toContainText("LinkedIn : LinkedIn refuse les requêtes (429).");
+  await expect(page.getByRole("row").filter({ hasText: name })).toContainText(
+    "1 vue, 1 créée, en échec",
+  );
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ["/admin/candidatures/recherches", "/admin"]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});

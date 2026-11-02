@@ -7,6 +7,7 @@ import { requireSession } from "@/admin/session";
 import { AnnoncesToDealWith } from "@/components/admin/annonces-to-deal-with";
 import { Card } from "@/components/admin/card";
 import { CorpusState } from "@/components/admin/corpus-state";
+import { FoundBySearches } from "@/components/admin/found-by-searches";
 import { pagePadding } from "@/components/admin/frame";
 import { LatestCvs } from "@/components/admin/latest-cvs";
 import { ToRelance } from "@/components/admin/to-relance";
@@ -19,11 +20,39 @@ import {
   toRelance,
 } from "@/corpus/candidature-store";
 import { cvStore } from "@/corpus/cv-store";
+import { parisDay, searchRunStore } from "@/corpus/search-run-store";
 import { settingsStore } from "@/corpus/settings-store";
 import { corpusStore } from "@/corpus/store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
+
+/** The last daily search: its day, the Annonces it found, what failed. */
+function lastRunOf() {
+  const runs = searchRunStore().lastRuns();
+  const first = runs[0];
+  if (!first) return undefined;
+  const plateformes = new Map(
+    annonceStore()
+      .plateformes()
+      .map((plateforme) => [plateforme.id, plateforme.name]),
+  );
+  return {
+    day: parisDay(first.startedAt),
+    created: runs.reduce((total, run) => total + run.created, 0),
+    errors: [
+      ...new Set(
+        runs.flatMap((run) =>
+          run.error
+            ? [
+                `${plateformes.get(run.plateformeId) ?? "Une Plateforme"} : ${run.error}`,
+              ]
+            : [],
+        ),
+      ),
+    ],
+  };
+}
 
 /** « Jeudi 29 octobre », in Alexandra's time zone. */
 function today() {
@@ -79,6 +108,7 @@ export default async function AdminHome() {
               .filter((row) => row.status === "a-traiter").length
           }
         />
+        <FoundBySearches lastRun={lastRunOf()} today={parisToday()} />
         <WeekStats
           stats={statsFor(
             candidatureStore().statsEvents(),
