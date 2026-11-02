@@ -58,7 +58,7 @@ export type AnnonceRow = {
 /** What can be corrected of an Annonce once saved: never its text. */
 export type AnnonceChanges = Pick<
   Annonce,
-  "title" | "company" | "url" | "plateforme" | "postedAt"
+  "title" | "company" | "url" | "plateforme" | "postedAt" | "deadline"
 >;
 
 const rowSchema = z.object({
@@ -72,6 +72,7 @@ const rowSchema = z.object({
   title: z.string(),
   keywords: z.string(),
   posted_at: z.string().nullable(),
+  deadline: z.string().nullable(),
   status: z.enum(annonceStatuses),
   status_at: z.string(),
   created_at: z.string(),
@@ -174,6 +175,7 @@ export function openAnnonceStore(db: DatabaseSync) {
         ...(row.company ? { company: row.company } : {}),
         keywords: JSON.parse(row.keywords),
         ...(row.posted_at ? { postedAt: row.posted_at } : {}),
+        ...(row.deadline ? { deadline: row.deadline } : {}),
       }),
       status: row.status,
       statusAt: row.status_at,
@@ -221,7 +223,7 @@ export function openAnnonceStore(db: DatabaseSync) {
       return Number(
         db
           .prepare(
-            "INSERT INTO annonces (text, url, plateforme_id, extraction, company, title, keywords, posted_at, status, status_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'a-traiter', ?, ?)",
+            "INSERT INTO annonces (text, url, plateforme_id, extraction, company, title, keywords, posted_at, deadline, status, status_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'a-traiter', ?, ?)",
           )
           .run(
             annonce.text,
@@ -234,6 +236,7 @@ export function openAnnonceStore(db: DatabaseSync) {
             annonce.title,
             JSON.stringify(annonce.keywords),
             annonce.postedAt ?? null,
+            annonce.deadline ?? null,
             at,
             at,
           ).lastInsertRowid,
@@ -287,7 +290,7 @@ export function openAnnonceStore(db: DatabaseSync) {
     update(id: number, changes: AnnonceChanges): boolean {
       const changed = db
         .prepare(
-          "UPDATE annonces SET title = ?, company = ?, url = ?, plateforme_id = ?, posted_at = ? WHERE id = ?",
+          "UPDATE annonces SET title = ?, company = ?, url = ?, plateforme_id = ?, posted_at = ?, deadline = ? WHERE id = ?",
         )
         .run(
           changes.title,
@@ -297,6 +300,7 @@ export function openAnnonceStore(db: DatabaseSync) {
             ? plateformeFor(changes.plateforme, changes.url)
             : null,
           changes.postedAt ?? null,
+          changes.deadline ?? null,
           id,
         ).changes;
       return Number(changed) > 0;

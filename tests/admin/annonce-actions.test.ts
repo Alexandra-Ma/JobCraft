@@ -51,6 +51,7 @@ const reviewed: AnnonceFormState = {
     title: "",
     company: "",
     postedAt: "",
+    deadline: "",
     keywords: "",
   },
 };
@@ -185,6 +186,7 @@ describe("corriger une Annonce enregistrée", () => {
         url: "",
         plateforme: "",
         postedAt: "",
+        deadline: "",
         ...changes,
       }),
     );
@@ -206,6 +208,23 @@ describe("corriger une Annonce enregistrée", () => {
     expect(annonce?.title).toBe("Développeuse React");
     expect(annonce?.company).toBeUndefined();
     expect(annonce?.text).toBe("Offre");
+  });
+
+  it("enregistre une Date limite saisie à la main, et l'efface", async () => {
+    const id = annonceStore().insert({
+      text: "Offre",
+      extraction: "pasted",
+      title: "Dev",
+      keywords: [],
+    });
+
+    expect(await correct(id, { deadline: "2026-12-15" })).toMatchObject({
+      saved: true,
+    });
+    expect(annonceStore().get(id)?.annonce.deadline).toBe("2026-12-15");
+
+    await correct(id, {});
+    expect(annonceStore().get(id)?.annonce.deadline).toBeUndefined();
   });
 
   it("refuse le lien d'une autre Annonce", async () => {

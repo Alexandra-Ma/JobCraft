@@ -50,6 +50,7 @@ const emptyAnnonce: AnnonceFormState["values"] = {
   title: "",
   company: "",
   postedAt: "",
+  deadline: "",
   keywords: "",
 };
 
@@ -64,6 +65,7 @@ export type AnnonceFormState = {
     title: string;
     company: string;
     postedAt: string;
+    deadline: string;
     keywords: string;
   };
   errors?: Record<string, string>;
@@ -203,6 +205,7 @@ async function readAnnonce(
       // What the page says, then a date the Annonce gives, then « 3 days ago » (LinkedIn).
       postedAt:
         known?.postedAt ?? detected.postedAt ?? postedAgo(annonceText) ?? "",
+      deadline: known?.deadline ?? "",
       keywords: detected.keywords.join("\n"),
     },
   };
@@ -248,6 +251,7 @@ function checkedAnnonce(previous: AnnonceFormState, formData: FormData) {
     title: text(formData, "title"),
     company: text(formData, "company"),
     postedAt: text(formData, "postedAt"),
+    deadline: text(formData, "deadline"),
     keywords: text(formData, "keywords"),
   };
   const annonce = annonceSchema.safeParse({
@@ -259,6 +263,7 @@ function checkedAnnonce(previous: AnnonceFormState, formData: FormData) {
     ...(values.company.trim() ? { company: values.company } : {}),
     keywords: splitKeywords(values.keywords),
     ...(values.postedAt ? { postedAt: values.postedAt } : {}),
+    ...(values.deadline ? { deadline: values.deadline } : {}),
   });
   return annonce.success
     ? { ok: true as const, values, annonce: annonce.data }
@@ -293,13 +298,14 @@ async function generateFromAnnonce(
   if (existing) {
     if (!known) return { step: "review", values, known: similarOf(existing) };
     if (known === "corrected") {
-      const { title, company, url, plateforme, postedAt } = annonce;
+      const { title, company, url, plateforme, postedAt, deadline } = annonce;
       store.update(existing.id, {
         title,
         ...(company ? { company } : {}),
         ...(url ? { url } : {}),
         ...(plateforme ? { plateforme } : {}),
         ...(postedAt ? { postedAt } : {}),
+        ...(deadline ? { deadline } : {}),
       });
     }
     const saved = store.get(existing.id) ?? existing;

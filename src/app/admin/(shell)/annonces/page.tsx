@@ -112,6 +112,13 @@ const columns: Column<Row>[] = [
     cell: (row) => (row.annonce.postedAt ? dayOf(row.annonce.postedAt) : "–"),
   },
   {
+    col: "deadline",
+    label: "Date limite",
+    // Without one, last whatever the order (`sortRows`).
+    sortValue: (row) => row.annonce.deadline,
+    cell: (row) => (row.annonce.deadline ? dayOf(row.annonce.deadline) : "–"),
+  },
+  {
     col: "cv",
     label: "CV",
     sortValue: (row) => row.cvs.length,

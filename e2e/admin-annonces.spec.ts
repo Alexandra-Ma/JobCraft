@@ -318,3 +318,30 @@ test("« 3 days ago », as LinkedIn says it, fills the date of publication", asy
     expected,
   );
 });
+
+test("a Date limite typed by hand: in the table, which sorts by it, the Annonces without one last", async ({
+  page,
+}) => {
+  const job = `Dev Elixir ${Date.now().toString(36)}`;
+  await logIn(page);
+  await page.goto("/admin/annonces/nouvelle");
+  const form = await analyze(
+    page,
+    "Dev Elixir H/F\nEntreprise : Hooli\nCompétences : Elixir",
+  );
+  await form.getByLabel("Poste", { exact: true }).fill(job);
+  await form.getByLabel("Date limite (facultatif)").fill("2000-01-15");
+  await form.getByRole("button", { name: "Enregistrer l'Annonce" }).click();
+  await expect(page).toHaveURL(/\/admin\/annonces\/\d+$/);
+  await expect(page.getByLabel("Date limite (facultatif)")).toHaveValue(
+    "2000-01-15",
+  );
+
+  const table = page.getByRole("table", { name: "Les Annonces" });
+  for (const order of ["asc", "desc"]) {
+    await page.goto(`/admin/annonces?sort=deadline&order=${order}`);
+    // The only Annonce with a Date limite: first, whatever the order.
+    await expect(table.getByRole("row").nth(1)).toContainText(job);
+    await expect(table.getByRole("row").nth(1)).toContainText("15 janv. 2000");
+  }
+});

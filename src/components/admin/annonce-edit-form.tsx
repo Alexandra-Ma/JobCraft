@@ -13,6 +13,7 @@ export type AnnonceEditValues = {
   url: string;
   plateforme: string;
   postedAt: string;
+  deadline: string;
 };
 
 /** What can be corrected of a saved Annonce: never its text, kept as it was. */
@@ -59,6 +60,14 @@ export function AnnonceEditForm({
             hint="Sans date, celle de l'ajout fait foi."
             type="date"
             defaultValue={valueAt(values, "postedAt")}
+            errors={errors}
+          />
+          <TextField
+            name="deadline"
+            label="Date limite (facultatif)"
+            hint="Le dernier jour pour répondre, quand l'offre le dit."
+            type="date"
+            defaultValue={valueAt(values, "deadline")}
             errors={errors}
           />
         </>

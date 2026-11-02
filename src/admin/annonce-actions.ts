@@ -37,6 +37,7 @@ const changesSchema = z.preprocess(
     url: true,
     plateforme: true,
     postedAt: true,
+    deadline: true,
   }),
 );
 

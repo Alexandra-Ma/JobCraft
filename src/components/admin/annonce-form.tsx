@@ -18,6 +18,7 @@ const initial: AnnonceFormState = {
     title: "",
     company: "",
     postedAt: "",
+    deadline: "",
     keywords: "",
   },
 };
@@ -122,6 +123,14 @@ export function AnnonceForm({
             hint="Sans date, celle d'aujourd'hui fait foi."
             type="date"
             defaultValue={values.postedAt}
+            errors={errors}
+          />
+          <TextField
+            name="deadline"
+            label="Date limite (facultatif)"
+            hint="Le dernier jour pour répondre, quand l'offre le dit."
+            type="date"
+            defaultValue={values.deadline}
             errors={errors}
           />
           <TextField
