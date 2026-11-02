@@ -53,11 +53,34 @@ const runRow = z.object({
   error: z.string().nullable(),
 });
 
+/** The calendar day in Paris of an instant, `YYYY-MM-DD`. */
+export const parisDay = (instant: string) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(
+    new Date(instant),
+  );
+
 /** How long the runs are kept: the Offres vues, never forgotten, keep the counts. */
 const keptDays = 90;
 
 /** The Offres vues and the runs of the Recherches, in the database of the Corpus. */
 export function openSearchRunStore(db: DatabaseSync) {
+  function runs(): SearchRun[] {
+    return z
+      .array(runRow)
+      .parse(db.prepare("SELECT * FROM search_runs ORDER BY id").all())
+      .map((row) => ({
+        id: row.id,
+        startedAt: row.started_at,
+        finishedAt: row.finished_at,
+        searchId: row.search_id,
+        plateformeId: row.plateforme_id,
+        seen: row.seen,
+        created: row.created,
+        rejected: row.rejected,
+        ...(row.error === null ? {} : { error: row.error }),
+      }));
+  }
+
   return {
     seen(plateformeId: number, externalId: string): SeenOffer | undefined {
       const row = db
@@ -92,40 +115,35 @@ export function openSearchRunStore(db: DatabaseSync) {
       );
     },
 
-    addRun(run: Omit<SearchRun, "id">): number {
-      return Number(
-        db
-          .prepare(
-            "INSERT INTO search_runs (started_at, finished_at, search_id, plateforme_id, seen, created, rejected, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-          )
-          .run(
-            run.startedAt,
-            run.finishedAt,
-            run.searchId,
-            run.plateformeId,
-            run.seen,
-            run.created,
-            run.rejected,
-            run.error ?? null,
-          ).lastInsertRowid,
+    /** Records a run; not for a Recherche deleted in the meantime. */
+    addRun(run: Omit<SearchRun, "id">) {
+      db.prepare(
+        "INSERT INTO search_runs (started_at, finished_at, search_id, plateforme_id, seen, created, rejected, error) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM searches WHERE id = ?)",
+      ).run(
+        run.startedAt,
+        run.finishedAt,
+        run.searchId,
+        run.plateformeId,
+        run.seen,
+        run.created,
+        run.rejected,
+        run.error ?? null,
+        run.searchId,
       );
     },
 
-    runs(): SearchRun[] {
-      return z
-        .array(runRow)
-        .parse(db.prepare("SELECT * FROM search_runs ORDER BY id").all())
-        .map((row) => ({
-          id: row.id,
-          startedAt: row.started_at,
-          finishedAt: row.finished_at,
-          searchId: row.search_id,
-          plateformeId: row.plateforme_id,
-          seen: row.seen,
-          created: row.created,
-          rejected: row.rejected,
-          ...(row.error === null ? {} : { error: row.error }),
-        }));
+    runs,
+
+    /**
+     * The runs of the last daily search: those of the day (in Paris) of the latest run;
+     * none before the first.
+     */
+    lastRuns(): SearchRun[] {
+      const all = runs();
+      const latest = all.at(-1);
+      if (!latest) return [];
+      const day = parisDay(latest.startedAt);
+      return all.filter((run) => parisDay(run.startedAt) === day);
     },
 
     /** Forgets the runs older than 90 days before `now`. */

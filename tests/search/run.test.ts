@@ -285,6 +285,23 @@ describe("la recherche quotidienne", () => {
     expect(searches.get(ids[0] ?? 0)?.annonceCount).toBe(1);
   });
 
+  it("une Recherche supprimée pendant l'exécution ne l'interrompt pas", async () => {
+    const { db, annonces, searches, runs, ids } = fresh({});
+    const { connecteur } = fakeLinkedin([[card("1")]]);
+    const listing = connecteur.list;
+    connecteur.list = async (criteria, offset) => {
+      // Alexandra deletes the Recherche while LinkedIn answers.
+      searches.remove(ids[0] ?? 0);
+      return listing(criteria, offset);
+    };
+
+    await runSearches({ db, connecteurs: [connecteur], pause });
+
+    expect(annonces.list()).toHaveLength(1);
+    expect(searches.foundBy()).toEqual([]);
+    expect(runs.runs()).toEqual([]);
+  });
+
   it("oublie les exécutions de plus de 90 jours", async () => {
     const { db, runs, ids, linkedin } = fresh({});
     runs.addRun({
@@ -307,5 +324,43 @@ describe("la recherche quotidienne", () => {
     expect(runs.runs().map((run) => run.startedAt)).toEqual([
       "2026-11-03T07:00:00.000Z",
     ]);
+  });
+});
+
+describe("ce que les Recherches ont trouvé", () => {
+  it("la dernière recherche quotidienne : les exécutions de son jour, à Paris", () => {
+    const { runs, ids, linkedin } = fresh({});
+    const run = (startedAt: string, created: number) =>
+      runs.addRun({
+        startedAt,
+        finishedAt: startedAt,
+        searchId: ids[0] ?? 0,
+        plateformeId: linkedin.id,
+        seen: created,
+        created,
+        rejected: 0,
+      });
+    run("2026-11-01T07:00:00.000Z", 5);
+    // 8 a.m. and 9 a.m. in Paris, the 2nd of November: the same daily search.
+    run("2026-11-02T07:00:00.000Z", 2);
+    run("2026-11-02T08:00:00.000Z", 1);
+
+    expect(runs.lastRuns().map((one) => one.created)).toEqual([2, 1]);
+  });
+
+  it("dit quelle Recherche a trouvé quelle Annonce", async () => {
+    const { db, searches, ids } = fresh({ name: "A" }, { name: "B" });
+    await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([[card("1")]]).connecteur],
+      pause,
+    });
+
+    expect(
+      searches
+        .foundBy()
+        .map((link) => link.searchId)
+        .toSorted(),
+    ).toEqual(ids.toSorted());
   });
 });

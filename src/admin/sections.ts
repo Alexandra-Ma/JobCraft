@@ -69,6 +69,15 @@ export const newAnnoncePath = "/admin/annonces/nouvelle";
 /** The address parameter that chooses a tag of a list on arrival: `?badge=à traiter`. */
 export const listTagParam = "badge";
 
+/**
+ * The address parameter of the origin of the Annonces: added by hand (`manual`), by
+ * any Recherche (`searches`), or by one, by its identifier.
+ */
+export const originParam = "origin";
+
+/** The Annonces the Recherches found, the latest first. */
+export const annoncesFromSearchesPath = `${annoncesPath}?${originParam}=searches`;
+
 /** The Annonces to be dealt with: the list, filtered on arrival. */
 export const annoncesToDealWithPath = `${annoncesPath}?${listTagParam}=${encodeURIComponent("à traiter")}`;
 

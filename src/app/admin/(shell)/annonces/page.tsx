@@ -5,6 +5,7 @@ import {
   candidaturesPath,
   listTagParam,
   newAnnoncePath,
+  originParam,
   periodParam,
 } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
@@ -22,6 +23,10 @@ import {
   sortRows,
 } from "@/components/admin/data-table";
 import { pagePadding } from "@/components/admin/frame";
+import {
+  type OriginChoice,
+  OriginFilter,
+} from "@/components/admin/origin-filter";
 import { StatusBadge } from "@/components/admin/status-badge";
 import {
   filterRows,
@@ -44,6 +49,7 @@ import {
   candidatureStore,
   parisToday,
 } from "@/corpus/candidature-store";
+import { searchStore } from "@/corpus/search-store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -59,7 +65,12 @@ const day = new Intl.DateTimeFormat("fr-FR", {
 const dayOf = (date: string) =>
   day.format(new Date(date.length === 10 ? `${date}T12:00:00` : date));
 
-type Row = AnnonceRow & { candidature?: CandidatureRow; tags: string[] };
+type Row = AnnonceRow & {
+  candidature?: CandidatureRow;
+  tags: string[];
+  /** The Recherches that found it; none for an Annonce added by hand. */
+  searchIds: number[];
+};
 
 const columns: Column<Row>[] = [
   {
@@ -168,6 +179,8 @@ export default async function Annonces({
       .map((candidature) => [candidature.id, candidature]),
   );
   const annonces = annonceStore().list();
+  const searches = searchStore();
+  const foundBy = Map.groupBy(searches.foundBy(), (link) => link.annonceId);
   const all: Row[] = annonces.map((row) => {
     const candidature =
       row.candidatureId === undefined
@@ -177,12 +190,46 @@ export default async function Annonces({
       ...row,
       ...(candidature ? { candidature } : {}),
       tags: [annonceStatusLabels[row.status]],
+      searchIds: (foundBy.get(row.id) ?? []).map((link) => link.searchId),
     };
   });
+  // Where they come from, before the badges: the badges count the Annonces of the origin.
+  const origin = params[originParam];
+  const fromOrigin = (row: Row, value: string | undefined) =>
+    value === undefined ||
+    (value === "manual"
+      ? row.searchIds.length === 0
+      : value === "searches"
+        ? row.searchIds.length > 0
+        : row.searchIds.includes(Number(value)));
+  const originChoices: OriginChoice[] = [
+    { label: "Toutes origines", count: all.length },
+    {
+      value: "manual",
+      label: "Ajoutées à la main",
+      count: all.filter((row) => fromOrigin(row, "manual")).length,
+    },
+    {
+      value: "searches",
+      label: "Par une Recherche",
+      count: all.filter((row) => fromOrigin(row, "searches")).length,
+    },
+    ...searches
+      .all()
+      .map((search) => ({
+        value: String(search.id),
+        label: search.archivedAt ? `${search.name} (archivée)` : search.name,
+        count: all.filter((row) => row.searchIds.includes(search.id)).length,
+      }))
+      .filter((choice) => choice.count > 0),
+  ];
+  const ofOrigin = all.filter((row) =>
+    fromOrigin(row, typeof origin === "string" ? origin : undefined),
+  );
   const tag = params[listTagParam];
   const query = params[queryParam];
   const tagsOf = (row: Row) => row.tags;
-  const shown = filterRows(all, {
+  const shown = filterRows(ofOrigin, {
     ...(typeof tag === "string" ? { tag } : {}),
     ...(typeof query === "string" ? { query } : {}),
     tagsOf,
@@ -242,9 +289,9 @@ export default async function Annonces({
         label="Rechercher une Annonce"
         path={annoncesPath}
         params={params}
-        tags={tagCounts(all, tagsOf)}
+        tags={tagCounts(ofOrigin, tagsOf)}
         shownByDefault={
-          filterRows(all, { tagsOf, textOf: () => "", defaultView }).length
+          filterRows(ofOrigin, { tagsOf, textOf: () => "", defaultView }).length
         }
         defaultView={defaultView}
         toneOf={(tag) =>
@@ -252,6 +299,11 @@ export default async function Annonces({
             .filter((status) => annonceStatusLabels[status] === tag)
             .map((status) => annonceStatusTones[status])[0]
         }
+      />
+      <OriginFilter
+        path={annoncesPath}
+        params={params}
+        choices={originChoices}
       />
       <DataTable
         caption="Les Annonces"

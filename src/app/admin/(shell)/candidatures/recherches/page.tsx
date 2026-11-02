@@ -12,13 +12,44 @@ import {
 } from "@/components/admin/data-table";
 import { pagePadding } from "@/components/admin/frame";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { annonceStore } from "@/corpus/annonce-store";
+import {
+  parisDay,
+  type SearchRun,
+  searchRunStore,
+} from "@/corpus/search-run-store";
 import { type SearchRow, searchStore } from "@/corpus/search-store";
 import { locationLabel } from "@/search/criteria";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
 
-const columns: Column<SearchRow>[] = [
+const shortDay = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Europe/Paris",
+});
+
+/** A Recherche, with its runs in the last daily search (none: not run yet). */
+type Row = SearchRow & { lastRuns: SearchRun[] };
+
+/** What the last daily search did for a Recherche, all its Plateformes together. */
+function lastRunCell(row: Row) {
+  const [first] = row.lastRuns;
+  if (!first) return <span className="text-muted">pas encore faite</span>;
+  const seen = row.lastRuns.reduce((total, run) => total + run.seen, 0);
+  const created = row.lastRuns.reduce((total, run) => total + run.created, 0);
+  const failed = row.lastRuns.some((run) => run.error);
+  return (
+    <span className={failed ? "text-error" : undefined}>
+      {shortDay.format(new Date(first.startedAt))} : {seen} vue
+      {seen > 1 ? "s" : ""}, {created} créée{created > 1 ? "s" : ""}
+      {failed ? ", en échec" : ""}
+    </span>
+  );
+}
+
+const columns: Column<Row>[] = [
   {
     col: "name",
     label: "Recherche",
@@ -71,6 +102,12 @@ const columns: Column<SearchRow>[] = [
     sortValue: (row) => row.annonceCount,
     cell: (row) => row.annonceCount,
   },
+  {
+    col: "last",
+    label: "Dernière exécution",
+    sortValue: (row) => row.lastRuns[0]?.startedAt,
+    cell: lastRunCell,
+  },
 ];
 
 /**
@@ -82,7 +119,30 @@ export default async function Recherches({
 }: PageProps<"/admin/candidatures/recherches">) {
   await requireSession();
   const params = await searchParams;
-  const searches = searchStore().list();
+  const lastRuns = searchRunStore().lastRuns();
+  const searches: Row[] = searchStore()
+    .list()
+    .map((search) => ({
+      ...search,
+      lastRuns: lastRuns.filter((run) => run.searchId === search.id),
+    }));
+  const plateformes = new Map(
+    annonceStore()
+      .plateformes()
+      .map((plateforme) => [plateforme.id, plateforme.name]),
+  );
+  const failures = [
+    ...new Set(
+      lastRuns.flatMap((run) =>
+        run.error
+          ? [
+              `${plateformes.get(run.plateformeId) ?? "Une Plateforme"} : ${run.error}`,
+            ]
+          : [],
+      ),
+    ),
+  ];
+  const lastDay = lastRuns[0] ? parisDay(lastRuns[0].startedAt) : undefined;
   const sort = sortOf(params, columns, { col: "name", order: "asc" });
 
   return (
@@ -106,6 +166,26 @@ export default async function Recherches({
         Plateformes : les offres nouvelles et encore ouvertes deviennent des
         Annonces à traiter.
       </p>
+      {failures.length > 0 && lastDay ? (
+        <aside
+          aria-labelledby="echecs"
+          className="space-y-1 rounded-xl bg-surface p-4 shadow-[0_0_0_1px_var(--error)]"
+        >
+          <h2 id="echecs" className="text-base font-semibold text-error">
+            La recherche du {shortDay.format(new Date(`${lastDay}T12:00:00`))} a
+            échoué
+          </h2>
+          {failures.map((failure) => (
+            <p key={failure} className="m-0 text-sm">
+              {failure}
+            </p>
+          ))}
+          <p className="m-0 text-sm text-muted">
+            Elle sera refaite demain matin. Si cela se répète, la Plateforme
+            bloque peut-être les requêtes : voir le README.
+          </p>
+        </aside>
+      ) : null}
       <DataTable
         caption="Les Recherches"
         columns={columns}

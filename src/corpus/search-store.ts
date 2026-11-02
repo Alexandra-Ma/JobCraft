@@ -188,11 +188,31 @@ export function openSearchStore(db: DatabaseSync) {
       });
     },
 
-    /** Records that a Recherche found an Annonce (once, however often it finds it). */
+    /** Which Recherche found which Annonce, archived Recherches included. */
+    foundBy(): { annonceId: number; searchId: number }[] {
+      return z
+        .array(z.object({ annonce_id: z.number(), search_id: z.number() }))
+        .parse(
+          db
+            .prepare("SELECT annonce_id, search_id FROM annonce_searches")
+            .all(),
+        )
+        .map((row) => ({ annonceId: row.annonce_id, searchId: row.search_id }));
+    },
+
+    /** Every Recherche, archived ones included, by identifier: to name an origin. */
+    all(): SearchRow[] {
+      return rowsOf("");
+    },
+
+    /**
+     * Records that a Recherche found an Annonce (once, however often it finds it); not
+     * for a Recherche deleted in the meantime.
+     */
     link(annonceId: number, searchId: number) {
       db.prepare(
-        "INSERT OR IGNORE INTO annonce_searches (annonce_id, search_id) VALUES (?, ?)",
-      ).run(annonceId, searchId);
+        "INSERT OR IGNORE INTO annonce_searches (annonce_id, search_id) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM searches WHERE id = ?)",
+      ).run(annonceId, searchId, searchId);
     },
   };
 }
