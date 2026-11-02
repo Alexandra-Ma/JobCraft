@@ -1,0 +1,311 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { openAnnonceStore } from "@/corpus/annonce-store";
+import { openSearchRunStore } from "@/corpus/search-run-store";
+import { openSearchStore, type SearchInput } from "@/corpus/search-store";
+import { type CorpusStore, openCorpusStore } from "@/corpus/store";
+import type {
+  Card,
+  Connecteur,
+  Detailed,
+  Listed,
+  Offer,
+} from "@/search/connectors/types";
+import { runSearches } from "@/search/run";
+
+const opened: CorpusStore[] = [];
+afterEach(() => {
+  for (const store of opened.splice(0)) store.close();
+});
+
+const card = (id: string, title = `Développeur ${id}`): Card => ({
+  externalId: id,
+  url: `https://www.linkedin.com/jobs/view/${id}`,
+  title,
+  company: "Acme",
+  postedAt: "2026-11-01",
+});
+
+/**
+ * A fake LinkedIn: its pages of offers, what each offer's page answers (an open offer
+ * by default), and every request it was asked, in order.
+ */
+function fakeLinkedin(
+  pages: (Card[] | Listed)[],
+  details: Record<string, Partial<Offer> | Detailed> = {},
+) {
+  const asked: string[] = [];
+  const connecteur: Connecteur = {
+    plateforme: "LinkedIn",
+    maxPages: 4,
+    async list(_criteria, offset) {
+      asked.push(`list:${offset}`);
+      let read = 0;
+      for (const page of pages) {
+        if (read === offset) {
+          return Array.isArray(page) ? { ok: true, cards: page } : page;
+        }
+        read += Array.isArray(page) ? page.length : 0;
+      }
+      return { ok: true, cards: [] };
+    },
+    async detail(card) {
+      asked.push(`detail:${card.externalId}`);
+      const answer = details[card.externalId];
+      if (answer && "ok" in answer) return answer;
+      return {
+        ok: true,
+        offer: {
+          text: `Le texte de l'offre ${card.externalId}.`,
+          title: card.title,
+          company: "Acme",
+          postedAt: "2026-11-01",
+          closed: false,
+          ...answer,
+        },
+      };
+    },
+  };
+  return { connecteur, asked };
+}
+
+/** A database of its own, with Recherches on LinkedIn. */
+function fresh(...inputs: Partial<SearchInput>[]) {
+  const corpus = openCorpusStore(":memory:");
+  opened.push(corpus);
+  const db = corpus.connection();
+  const annonces = openAnnonceStore(db);
+  const searches = openSearchStore(db);
+  const linkedin = annonces
+    .plateformes()
+    .find((plateforme) => plateforme.name === "LinkedIn");
+  if (!linkedin) throw new Error("LinkedIn est une Plateforme de départ.");
+  const ids = inputs.map((input) =>
+    searches.create({
+      name: "Développeur web",
+      criteria: {
+        keywords: "développeur web",
+        location: { kind: "france" },
+        contracts: [],
+        workModes: [],
+        maxAge: "day",
+        excludedWords: ["senior"],
+        excludedCompanies: [],
+      },
+      plateformeIds: [linkedin.id],
+      paused: false,
+      ...input,
+    }),
+  );
+  return {
+    db,
+    annonces,
+    searches,
+    runs: openSearchRunStore(db),
+    ids,
+    linkedin,
+  };
+}
+
+let pauses = 0;
+const pause = async () => {
+  pauses += 1;
+};
+
+describe("la recherche quotidienne", () => {
+  it("crée une Annonce à traiter par offre nouvelle et ouverte, liée à sa Recherche", async () => {
+    const { db, annonces, searches, ids } = fresh({});
+    const { connecteur } = fakeLinkedin([[card("1"), card("2")]], {
+      "2": { deadline: "2026-12-01" },
+    });
+
+    const [report] = await runSearches({
+      db,
+      connecteurs: [connecteur],
+      pause,
+    });
+
+    expect(report).toEqual({
+      search: "Développeur web",
+      plateforme: "LinkedIn",
+      seen: 2,
+      created: 2,
+      rejected: 0,
+    });
+    const saved = annonces.list();
+    expect(saved).toHaveLength(2);
+    expect(saved.find((row) => row.annonce.url?.endsWith("/2"))).toMatchObject({
+      status: "a-traiter",
+      annonce: {
+        text: "Le texte de l'offre 2.",
+        plateforme: "LinkedIn",
+        extraction: "page-text",
+        company: "Acme",
+        keywords: [],
+        postedAt: "2026-11-01",
+        deadline: "2026-12-01",
+      },
+    });
+    expect(searches.get(ids[0] ?? 0)?.annonceCount).toBe(2);
+  });
+
+  it("ne demande jamais deux fois la page d'une offre vue, même supprimée", async () => {
+    const { db, annonces, connecteurs } = (() => {
+      const base = fresh({});
+      return { ...base, connecteurs: [fakeLinkedin([[card("1")]]).connecteur] };
+    })();
+    await runSearches({ db, connecteurs, pause });
+    const [annonce] = annonces.list();
+    annonces.remove(annonce?.id ?? 0);
+
+    const again = fakeLinkedin([[card("1")]]);
+    const [report] = await runSearches({
+      db,
+      connecteurs: [again.connecteur],
+      pause,
+    });
+
+    expect(again.asked).toEqual(["list:0", "list:1"]);
+    expect(report).toMatchObject({ seen: 1, created: 0 });
+    expect(annonces.list()).toEqual([]);
+  });
+
+  it("une offre trouvée par deux Recherches : une seule Annonce, qui garde les deux", async () => {
+    const { db, annonces, searches, ids } = fresh(
+      { name: "Dev web" },
+      { name: "Dev React" },
+    );
+    const { connecteur, asked } = fakeLinkedin([[card("1")]]);
+
+    await runSearches({ db, connecteurs: [connecteur], pause });
+
+    expect(annonces.list()).toHaveLength(1);
+    expect(asked.filter((request) => request.startsWith("detail"))).toEqual([
+      "detail:1",
+    ]);
+    for (const id of ids) expect(searches.get(id)?.annonceCount).toBe(1);
+  });
+
+  it("écarte les offres closes et les mots exclus, et s'en souvient", async () => {
+    const { db, annonces, runs, linkedin } = fresh({});
+    const { connecteur } = fakeLinkedin(
+      [[card("1"), card("2", "Développeur senior")]],
+      { "1": { closed: true } },
+    );
+
+    const [report] = await runSearches({
+      db,
+      connecteurs: [connecteur],
+      pause,
+    });
+
+    expect(report).toMatchObject({ seen: 2, created: 0, rejected: 2 });
+    expect(annonces.list()).toEqual([]);
+    expect(runs.seen(linkedin.id, "1")?.outcome).toBe("closed");
+    expect(runs.seen(linkedin.id, "2")?.outcome).toBe("excluded-word");
+  });
+
+  it("reprend à l'exécution suivante une offre dont la page n'a pas pu être lue", async () => {
+    const { db, annonces } = fresh({});
+    const failing = fakeLinkedin([[card("1")]], {
+      "1": { ok: false, kind: "failed", reason: "Réponse 500." },
+    });
+    await runSearches({ db, connecteurs: [failing.connecteur], pause });
+    expect(annonces.list()).toEqual([]);
+
+    await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([[card("1")]]).connecteur],
+      pause,
+    });
+
+    expect(annonces.list()).toHaveLength(1);
+  });
+
+  it("au premier refus, s'arrête pour la Plateforme, le dit et le consigne", async () => {
+    const { db, annonces, runs, ids } = fresh({}, { name: "Dev React" });
+    const { connecteur, asked } = fakeLinkedin([[card("1"), card("2")]], {
+      "1": { ok: false, kind: "refused", reason: "LinkedIn refuse (429)." },
+    });
+
+    const reports = await runSearches({
+      db,
+      connecteurs: [connecteur],
+      pause,
+    });
+
+    expect(asked).toEqual(["list:0", "detail:1"]);
+    expect(annonces.list()).toEqual([]);
+    expect(reports.map((report) => report.error)).toEqual([
+      "LinkedIn refuse (429).",
+      "LinkedIn refuse (429).",
+    ]);
+    // The Recherches by name: « Dev React », then « Développeur web ».
+    expect(runs.runs().map((run) => [run.searchId, run.error])).toEqual(
+      ids.toReversed().map((id) => [id, "LinkedIn refuse (429)."]),
+    );
+  });
+
+  it("lit au plus quatre pages, attend entre deux requêtes, ignore une Recherche en pause", async () => {
+    const { db, annonces } = fresh({}, { name: "En pause", paused: true });
+    const pages = [0, 1, 2, 3, 4].map((page) => [card(`p${page}`)]);
+    const { connecteur, asked } = fakeLinkedin(pages);
+    pauses = 0;
+
+    await runSearches({ db, connecteurs: [connecteur], pause });
+
+    expect(asked.filter((request) => request.startsWith("list"))).toEqual([
+      "list:0",
+      "list:1",
+      "list:2",
+      "list:3",
+    ]);
+    expect(annonces.list()).toHaveLength(4);
+    expect(pauses).toBe(asked.length - 1);
+  });
+
+  it("une offre déjà ajoutée à la main par son lien n'est pas dédoublée", async () => {
+    const { db, annonces, searches, ids } = fresh({});
+    annonces.insert({
+      text: "Collée à la main.",
+      url: "https://www.linkedin.com/jobs/view/1",
+      plateforme: "LinkedIn",
+      extraction: "pasted",
+      title: "Développeur 1",
+      keywords: [],
+    });
+
+    const [report] = await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([[card("1")]]).connecteur],
+      pause,
+    });
+
+    expect(report?.created).toBe(0);
+    expect(annonces.list()).toHaveLength(1);
+    expect(searches.get(ids[0] ?? 0)?.annonceCount).toBe(1);
+  });
+
+  it("oublie les exécutions de plus de 90 jours", async () => {
+    const { db, runs, ids, linkedin } = fresh({});
+    runs.addRun({
+      startedAt: "2026-01-01T07:00:00.000Z",
+      finishedAt: "2026-01-01T07:01:00.000Z",
+      searchId: ids[0] ?? 0,
+      plateformeId: linkedin.id,
+      seen: 0,
+      created: 0,
+      rejected: 0,
+    });
+
+    await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([]).connecteur],
+      now: () => new Date("2026-11-03T07:00:00.000Z"),
+      pause,
+    });
+
+    expect(runs.runs().map((run) => run.startedAt)).toEqual([
+      "2026-11-03T07:00:00.000Z",
+    ]);
+  });
+});

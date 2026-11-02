@@ -333,12 +333,16 @@ export function openAnnonceStore(db: DatabaseSync) {
 
     /**
      * Deletes an Annonce no CV and no Candidature refer to; `false` if one does (or
-     * it is gone), and nothing changes. The Recherches that found it forget it.
+     * it is gone), and nothing changes. The Recherches that found it forget it; its
+     * offer stays seen, so that it does not come back.
      */
     remove(id: number): boolean {
       db.exec("BEGIN IMMEDIATE");
       try {
         db.prepare("DELETE FROM annonce_searches WHERE annonce_id = ?").run(id);
+        db.prepare(
+          "UPDATE seen_offers SET annonce_id = NULL WHERE annonce_id = ?",
+        ).run(id);
         const changed = db
           .prepare(
             "DELETE FROM annonces WHERE id = ? AND NOT EXISTS (SELECT 1 FROM cvs WHERE cvs.annonce_id = annonces.id) AND NOT EXISTS (SELECT 1 FROM candidatures WHERE candidatures.annonce_id = annonces.id)",

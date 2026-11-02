@@ -8,6 +8,7 @@ import {
 } from "../generator/cv.ts";
 import { annonceStatuses } from "./annonce-store.ts";
 import { candidatureStatuses, candidatureTypes } from "./candidature-store.ts";
+import { seenOutcomes } from "./search-run-store.ts";
 
 /**
  * The tables of the CV generator, in the order they are loaded back (a row only refers
@@ -120,6 +121,26 @@ const tables = {
     annonce_id: z.number(),
     search_id: z.number(),
   }),
+  // What the daily search remembers: the Offres vues, and its runs.
+  seen_offers: z.object({
+    plateforme_id: z.number(),
+    external_id: z.string(),
+    url: z.string(),
+    first_seen_at: z.string(),
+    outcome: z.enum(seenOutcomes),
+    annonce_id: z.number().nullable(),
+  }),
+  search_runs: z.object({
+    id: z.number(),
+    started_at: z.string(),
+    finished_at: z.string(),
+    search_id: z.number(),
+    plateforme_id: z.number(),
+    seen: z.number(),
+    created: z.number(),
+    rejected: z.number(),
+    error: z.string().nullable(),
+  }),
 };
 
 type Table = keyof typeof tables;
@@ -135,6 +156,8 @@ const jsonColumns: Record<Table, string[]> = {
   searches: ["criteria"],
   search_plateformes: [],
   annonce_searches: [],
+  seen_offers: [],
+  search_runs: [],
 };
 
 const tableNames: Table[] = [
@@ -148,6 +171,8 @@ const tableNames: Table[] = [
   "searches",
   "search_plateformes",
   "annonce_searches",
+  "seen_offers",
+  "search_runs",
 ];
 
 /**
@@ -168,6 +193,8 @@ export const generatorDumpSchema = z.object({
   searches: z.array(tables.searches).default([]),
   search_plateformes: z.array(tables.search_plateformes).default([]),
   annonce_searches: z.array(tables.annonce_searches).default([]),
+  seen_offers: z.array(tables.seen_offers).default([]),
+  search_runs: z.array(tables.search_runs).default([]),
 });
 
 /** The generator's part of a JSON export, as written in the file. */
