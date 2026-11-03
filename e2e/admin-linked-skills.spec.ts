@@ -74,15 +74,68 @@ test("link and remove a Skill with the keyboard", async ({ page }) => {
   await expect(remove).toBeVisible();
   await expect(search(page)).toHaveValue("");
   await expect(search(page)).toBeFocused();
-  // Closed after the choice, so the list does not cover the form.
-  await expect(search(page)).toHaveAttribute("aria-expanded", "false");
+  // Still open, for the next Skill.
+  await expect(search(page)).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(search(page)).toHaveAttribute("aria-expanded", "false");
 
   await remove.click();
   await expect(remove).toBeHidden();
   await expect(
     page.getByText(/\d+ modifications? non enregistrées?/),
   ).toBeHidden();
+});
+
+test("several Skills in a row, without opening the list again", async ({
+  page,
+}) => {
+  await openElloha(page);
+  await search(page).click();
+  const list = skills(page).getByRole("listbox");
+  for (const name of ["Docker", "React Native", "jQuery"]) {
+    await list.getByRole("option", { name, exact: true }).click();
+    await expect(
+      skills(page).getByRole("button", { name: `Retirer ${name}` }),
+    ).toBeVisible();
+    await expect(list).toBeVisible();
+  }
+  await expect(
+    page.getByText("3 modifications non enregistrées"),
+  ).toBeVisible();
+
+  // Tab leaves the field and closes the list.
+  await page.keyboard.press("Tab");
+  await expect(list).toBeHidden();
+});
+
+test("at the bottom of the screen, the list opens above the field, clear of the save bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await openElloha(page);
+  // The field near the bottom of the screen.
+  await search(page).evaluate((field) => {
+    const top = field.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, top - window.innerHeight + 90);
+  });
+  await search(page).click();
+  const list = skills(page).getByRole("listbox");
+  await expect(list).toBeVisible();
+  const field = await search(page).boundingBox();
+  const box = await list.boundingBox();
+  expect(box && field && box.y + box.height).toBeLessThanOrEqual(field?.y ?? 0);
+
+  // After a first link, the save bar shows at the bottom: the list stays clear of it.
+  await list.getByRole("option").first().click();
+  await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
+  const bar = await page
+    .getByText("1 modification non enregistrée")
+    .boundingBox();
+  const after = await list.boundingBox();
+  expect(after && bar && after.y + after.height).toBeLessThanOrEqual(
+    bar?.y ?? 0,
+  );
 });
 
 test("an unknown name creates the Skill on save, with its category", async ({
@@ -107,6 +160,9 @@ test("an unknown name creates the Skill on save, with its category", async ({
     .getByRole("listitem")
     .filter({ hasText: "Zustand e2e" });
   await expect(tag).toContainText("à créer");
+  // Back to the search, open for the next Skill.
+  await expect(search(page)).toBeFocused();
+  await expect(search(page)).toHaveAttribute("aria-expanded", "true");
   // Not created before the save.
   expect((await page.request.get("/api/v1/skills/zustand-e2e")).status()).toBe(
     404,

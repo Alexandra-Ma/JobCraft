@@ -39,6 +39,7 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import { openPalette, useOpenShortcut } from "./command-palette";
 import { useUnseenGenerations } from "./generations";
+import { bottomBar } from "./save-bar";
 
 const homePath = "/admin";
 const collapsedKey = "cv-admin-sidebar-collapsed";
@@ -371,6 +372,7 @@ export function AdminTabBar({ sections }: { sections: Section[] }) {
   return (
     <nav
       aria-label="Navigation du Backoffice"
+      {...{ [bottomBar]: "" }}
       className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <Link
