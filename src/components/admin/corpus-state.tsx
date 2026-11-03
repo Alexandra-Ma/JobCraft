@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Attention } from "@/admin/corpus-state";
+import { orphanSkillsPath } from "@/admin/sections";
 import { Card } from "./card";
 
 function PrivateMark({ item }: { item: Attention }) {
@@ -112,7 +113,7 @@ export function CorpusState({
                   ))}
                 </ul>
                 <Link
-                  href="/admin/competences"
+                  href={orphanSkillsPath}
                   className="inline-flex min-h-11 items-center text-sm font-semibold text-accent"
                 >
                   Les rattacher ou les retirer →

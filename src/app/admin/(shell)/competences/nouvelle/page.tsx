@@ -2,6 +2,7 @@ import { saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
 import { categoryChoices } from "@/admin/skill-choices";
 import { EntryHeader } from "@/components/admin/collection-list";
+import { pagePadding } from "@/components/admin/frame";
 import { SkillForm } from "@/components/admin/skill-form";
 import { corpusStore } from "@/corpus/store";
 
@@ -12,11 +13,12 @@ export default async function NouvelleCompetence() {
   await requireSession();
 
   return (
-    <div className="space-y-8">
+    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
       <EntryHeader
         title="Nouvelle Compétence"
         listPath="/admin/competences"
         listTitle="Compétences"
+        alwaysBack
       />
       <SkillForm
         action={saveEntry.bind(null, "skills", null)}
@@ -24,6 +26,6 @@ export default async function NouvelleCompetence() {
         creating
         categories={categoryChoices(corpusStore().readComplete())}
       />
-    </div>
+    </main>
   );
 }

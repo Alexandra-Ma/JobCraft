@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { corpusState } from "@/admin/corpus-state";
+import { corpusState, skillRows } from "@/admin/corpus-state";
 import { corpusStore } from "@/corpus/store";
 
 const corpus = () => corpusStore().readComplete();
@@ -66,5 +66,45 @@ describe("État du Corpus", () => {
     expect(exempt.length).toBeGreaterThan(0);
     for (const skill of exempt) expect(orphans).not.toContain(skill.id);
     expect(orphans.length).toBe(base.skills.length - exempt.length);
+  });
+});
+
+describe("Table des Compétences", () => {
+  it("suit l'ordre du site : les catégories dans le leur, puis l'ordre dans chacune", () => {
+    const base = corpus();
+    const expected = base.skillCategories.flatMap((category) =>
+      base.skills
+        .filter((skill) => skill.category === category.id)
+        .map((skill) => skill.id),
+    );
+
+    expect(skillRows(base).map((row) => row.id)).toEqual(expected);
+  });
+
+  it("compte les Expériences et les Projets qui citent chaque Compétence", () => {
+    const base = corpus();
+    const cited = (id: string) =>
+      [...base.experiences, ...base.projects].filter((entry) =>
+        entry.skills.includes(id),
+      ).length;
+
+    for (const row of skillRows(base)) expect(row.usages).toBe(cited(row.id));
+  });
+
+  it("une orpheline a 0 utilisation ; une langue sans utilisation n'en est pas une", () => {
+    const base = corpus();
+    const uncited = {
+      ...base,
+      experiences: base.experiences.map((entry) => ({ ...entry, skills: [] })),
+      projects: base.projects.map((entry) => ({ ...entry, skills: [] })),
+    };
+    const rows = skillRows(uncited);
+    const language = rows.find((row) => row.category === "Langues");
+
+    expect(rows.every((row) => row.usages === 0)).toBe(true);
+    expect(language?.orphan).toBe(false);
+    expect(rows.filter((row) => row.orphan).map((row) => row.id)).toEqual(
+      corpusState(uncited).orphanSkills.map((item) => item.id),
+    );
   });
 });

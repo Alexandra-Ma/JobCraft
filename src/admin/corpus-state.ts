@@ -8,22 +8,55 @@ export type Attention = {
   private: boolean;
 };
 
-/** What needs attention in the Corpus: provisional Projects and orphan Skills. */
-export function corpusState(corpus: Corpus): {
-  provisional: Attention[];
-  orphanSkills: Attention[];
-} {
-  // Only know-how must be justified (ADR 0007): languages and business never are orphans.
+/** A Skill in the table of the Backoffice (2026-11-02), in the order of the site. */
+export type SkillRow = {
+  id: string;
+  label: string;
+  labelEn?: string;
+  category: string;
+  /** How many Experiences and Projects cite it. */
+  usages: number;
+  /** Know-how cited nowhere (ADR 0007): languages and business never are orphans. */
+  orphan: boolean;
+  private: boolean;
+};
+
+/** Every Skill with its usages, by category then in its order on the site. */
+export function skillRows(corpus: Corpus): SkillRow[] {
   const knowHow = new Set(
     corpus.skillCategories
       .filter((category) => category.nature === "skills")
       .map((category) => category.id),
   );
-  const cited = new Set(
-    [...corpus.experiences, ...corpus.projects].flatMap(
-      (entry) => entry.skills,
-    ),
+  const usages = new Map<string, number>();
+  for (const entry of [...corpus.experiences, ...corpus.projects]) {
+    for (const id of new Set(entry.skills)) {
+      usages.set(id, (usages.get(id) ?? 0) + 1);
+    }
+  }
+  return corpus.skillCategories.flatMap((category) =>
+    corpus.skills
+      .filter((skill) => skill.category === category.id)
+      .map((skill) => {
+        const count = usages.get(skill.id) ?? 0;
+        return {
+          id: skill.id,
+          label: skill.label.fr,
+          ...(skill.label.en ? { labelEn: skill.label.en } : {}),
+          category: category.label.fr,
+          usages: count,
+          orphan: count === 0 && knowHow.has(skill.category),
+          private: skill.visibility === "prive",
+        };
+      }),
   );
+}
+
+/** What needs attention in the Corpus: provisional Projects and orphan Skills. */
+export function corpusState(corpus: Corpus): {
+  provisional: Attention[];
+  orphanSkills: Attention[];
+} {
   return {
     provisional: corpus.projects
       .filter((project) => project.draft)
@@ -33,13 +66,13 @@ export function corpusState(corpus: Corpus): {
         href: `/admin/projets/${project.id}`,
         private: project.visibility === "prive",
       })),
-    orphanSkills: corpus.skills
-      .filter((skill) => knowHow.has(skill.category) && !cited.has(skill.id))
+    orphanSkills: skillRows(corpus)
+      .filter((skill) => skill.orphan)
       .map((skill) => ({
         id: skill.id,
-        label: skill.label.fr,
+        label: skill.label,
         href: `/admin/competences/${skill.id}`,
-        private: skill.visibility === "prive",
+        private: skill.private,
       })),
   };
 }

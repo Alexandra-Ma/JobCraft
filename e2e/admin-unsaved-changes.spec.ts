@@ -18,10 +18,8 @@ const leaveDialog = (page: Page) =>
 async function openSkill(page: Page, id: string) {
   await logIn(page);
   await page.goto("/admin/competences");
-  await page
-    .getByRole("region", { name: "Compétences" })
-    .locator(`a[href="/admin/competences/${id}"]`)
-    .click();
+  // The table, or its blocks on a phone: the link that shows.
+  await page.locator(`main a[href="/admin/competences/${id}"]:visible`).click();
   await expect(skillForm(page)).toBeVisible();
   // The English fields show only beside the French (French alone by default).
   await page
@@ -192,10 +190,7 @@ test("changes given up do not follow to the next pages, nor come back", async ({
 
   // Back on the Skill, its saved values.
   await nav.getByRole("link", { name: /^Compétences/ }).click();
-  await page
-    .getByRole("region", { name: "Compétences" })
-    .locator('a[href="/admin/competences/react"]')
-    .click();
+  await page.locator('main a[href="/admin/competences/react"]:visible').click();
   await expect(englishLabel(page)).toHaveValue(original);
   await expect(
     page.getByText(/\d+ modifications? non enregistrées?/),

@@ -5,6 +5,7 @@ import { categoryChoices } from "@/admin/skill-choices";
 import { usagesOf } from "@/admin/usages";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { pagePadding } from "@/components/admin/frame";
 import { SkillForm } from "@/components/admin/skill-form";
 import { corpusStore } from "@/corpus/store";
 
@@ -21,11 +22,12 @@ export default async function ModifierCompetence({
   if (!skill) notFound();
 
   return (
-    <div className="space-y-8">
+    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
       <EntryHeader
         title={skill.label.fr}
         listPath="/admin/competences"
         listTitle="Compétences"
+        alwaysBack
       />
       <SkillForm
         action={saveEntry.bind(null, "skills", id)}
@@ -38,6 +40,6 @@ export default async function ModifierCompetence({
         usages={usagesOf(corpusStore().readComplete(), "skills", id)}
         name="cette Compétence"
       />
-    </div>
+    </main>
   );
 }
