@@ -140,6 +140,14 @@ _Avoid_: abandonnée, rejetée
 Une Annonce dont l'offre n'est plus ouverte ; c'est définitif.
 _Avoid_: périmée, fermée, close
 
+**Intermédiaire**:
+Celui qui publie une Annonce pour une autre entreprise sans en être l'employeur : cabinet,
+chasseur de têtes, agence de recrutement ou d'intérim (« nous recherchons pour notre
+client… »). L'entreprise de l'Annonce est alors celle où Alexandra travaillerait, souvent
+tenue secrète. Une ESN ou une société de portage qui embauche elle-même n'en est pas
+un : c'est l'employeur. Une Annonce sans Intermédiaire est un recrutement direct.
+_Avoid_: recruteur, cabinet, agence
+
 **Plateforme**:
 Le site où une Annonce est publiée ou trouvée : LinkedIn, Welcome to the Jungle, Indeed,
 France Travail, le site carrière d'une entreprise… La liste s'allonge à mesure
