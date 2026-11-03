@@ -55,3 +55,49 @@ export function skillChoices(corpus: Corpus): SkillChoices {
     ),
   };
 }
+
+/** An Experience or a Project a Skill can be linked to, from the Skill's page. */
+export type UsedByChoice = {
+  collection: "experiences" | "projects";
+  id: string;
+  label: string;
+};
+
+/** The Experiences (with their employer) then the Projects, in their order. */
+export function usedByChoices(corpus: Corpus): UsedByChoice[] {
+  return [
+    ...corpus.experiences.map((entry) => ({
+      collection: "experiences" as const,
+      id: entry.id,
+      label: `${entry.title.fr} · ${entry.employer.name}`,
+    })),
+    ...corpus.projects.map((entry) => ({
+      collection: "projects" as const,
+      id: entry.id,
+      label: entry.title.fr,
+    })),
+  ];
+}
+
+/**
+ * The Experiences and Projects that cite a Skill, as its form sends them
+ * (`usedBy.experiences.<id>`): one field each, so a link or an unlink counts once.
+ */
+export function usedByOf(
+  corpus: Corpus,
+  skillId: string,
+): {
+  experiences: Record<string, "1">;
+  projects: Record<string, "1">;
+} {
+  const citing = (entries: { id: string; skills: string[] }[]) =>
+    Object.fromEntries(
+      entries
+        .filter((entry) => entry.skills.includes(skillId))
+        .map((entry) => [entry.id, "1" as const]),
+    );
+  return {
+    experiences: citing(corpus.experiences),
+    projects: citing(corpus.projects),
+  };
+}

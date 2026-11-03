@@ -1,7 +1,11 @@
 import { notFound } from "next/navigation";
 import { deleteEntry, saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
-import { categoryChoices } from "@/admin/skill-choices";
+import {
+  categoryChoices,
+  usedByChoices,
+  usedByOf,
+} from "@/admin/skill-choices";
 import { usagesOf } from "@/admin/usages";
 import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
@@ -31,13 +35,14 @@ export default async function ModifierCompetence({
       />
       <SkillForm
         action={saveEntry.bind(null, "skills", id)}
-        initial={skill}
+        initial={{ ...skill, usedBy: usedByOf(corpus, id) }}
         creating={false}
         categories={categoryChoices(corpus)}
+        usedBy={usedByChoices(corpus)}
       />
       <DeleteForm
         action={deleteEntry.bind(null, "skills", id)}
-        usages={usagesOf(corpusStore().readComplete(), "skills", id)}
+        usages={usagesOf(corpus, "skills", id)}
         name="cette Compétence"
       />
     </main>

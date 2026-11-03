@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteEntry, moveEntry, saveEntry } from "@/admin/collection-actions";
 import { initialFormState } from "@/admin/form";
 import { createSessionToken, sessionCookie } from "@/admin/session-token";
+import { usedByOf } from "@/admin/skill-choices";
 import { corpusStore } from "@/corpus/store";
 
 // Hors d'une requête Next : les cookies de la requête, la redirection et le cache sont simulés.
@@ -382,5 +383,112 @@ describe("Server Actions des collections", () => {
 
     expect(state.errors?.["period.start"]).toBeDefined();
     expect(complete().skills).toEqual(before);
+  });
+
+  describe("rattacher une Compétence depuis sa page", () => {
+    const docker = () => {
+      const skill = complete().skills.find((entry) => entry.id === "docker");
+      if (!skill) throw new Error("Compétence docker absente des fixtures");
+      return skill;
+    };
+    /** The Skill's form, with the links given (`experiences.elloha`…). */
+    const skillForm = (links: string[]) =>
+      form({
+        "label.fr": docker().label.fr,
+        visibility: docker().visibility,
+        category: docker().category,
+        "usedBy.sent": "1",
+        ...Object.fromEntries(links.map((key) => [`usedBy.${key}`, "1"])),
+      });
+    const currentLinks = () => {
+      const { experiences, projects } = usedByOf(complete(), "docker");
+      return [
+        ...Object.keys(experiences).map((id) => `experiences.${id}`),
+        ...Object.keys(projects).map((id) => `projects.${id}`),
+      ];
+    };
+
+    it("l'ajoutent à la fin des Compétences de l'élément, puis l'en retirent, l'ordre gardé", async () => {
+      const before = elloha().skills.filter((skill) => skill !== "docker");
+      const others = currentLinks().filter(
+        (key) => key !== "experiences.elloha",
+      );
+
+      const linked = await saveEntry(
+        "skills",
+        "docker",
+        initialFormState,
+        skillForm([...others, "experiences.elloha"]),
+      );
+      expect(linked.saved).toBe(true);
+      expect(elloha().skills).toEqual([...before, "docker"]);
+      // The form gets its links back with the saved values.
+      expect(linked.values).toMatchObject({
+        usedBy: { experiences: { elloha: "1" } },
+      });
+
+      await saveEntry("skills", "docker", initialFormState, skillForm(others));
+      expect(elloha().skills).toEqual(before);
+      expect(currentLinks()).toEqual(others);
+    });
+
+    it("refusent un élément disparu, sans rien écrire", async () => {
+      const before = complete();
+
+      const state = await saveEntry(
+        "skills",
+        "docker",
+        initialFormState,
+        skillForm([...currentLinks(), "experiences.disparue"]),
+      );
+
+      expect(state.errors?.usedBy).toContain("disparue");
+      expect(complete()).toEqual(before);
+    });
+
+    it("ne touchent pas aux rattachements d'un envoi qui ne les porte pas", async () => {
+      const links = currentLinks();
+      const { "usedBy.sent": _, ...withoutLinks } = Object.fromEntries(
+        skillForm([]).entries(),
+      );
+
+      await saveEntry(
+        "skills",
+        "docker",
+        initialFormState,
+        form(
+          Object.fromEntries(
+            Object.entries(withoutLinks).flatMap(([name, value]) =>
+              typeof value === "string" ? [[name, value]] : [],
+            ),
+          ),
+        ),
+      );
+
+      expect(currentLinks()).toEqual(links);
+    });
+
+    it("rattachent une Compétence dès sa création", async () => {
+      await expect(
+        saveEntry(
+          "skills",
+          null,
+          initialFormState,
+          form({
+            id: "svelte",
+            "label.fr": "Svelte",
+            visibility: "public",
+            category: "frontend",
+            "usedBy.sent": "1",
+            "usedBy.projects.ce-site": "1",
+          }),
+        ),
+      ).rejects.toThrow("redirect:/admin/competences?cree=Svelte");
+
+      const project = complete().projects.find(
+        (entry) => entry.id === "ce-site",
+      );
+      expect(project?.skills.at(-1)).toBe("svelte");
+    });
   });
 });

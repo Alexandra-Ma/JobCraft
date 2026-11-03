@@ -8,6 +8,7 @@ import type { Corpus } from "@/corpus/schema";
 import { corpusStore } from "@/corpus/store";
 import { type FormState, fieldErrors, formToObject, slugify } from "./form";
 import { requireSession } from "./session";
+import { usedByOf } from "./skill-choices";
 import {
   doneParams,
   elementLabel,
@@ -90,6 +91,57 @@ function withNewSkills(
   return { skills: next, ids };
 }
 
+const usedBySchema = z.object({
+  experiences: z.record(z.string(), z.literal("1")).default({}),
+  projects: z.record(z.string(), z.literal("1")).default({}),
+});
+
+/**
+ * The Experiences and Projects a Skill's form links it to (`usedBy.experiences.<id>`,
+ * 2026-11-02): the Skill goes at the end of the Skills of each one newly linked, and
+ * leaves each one unlinked, the order of the others kept. Refused if an element is gone.
+ */
+function withUsedBy(
+  corpus: Corpus,
+  skillId: string,
+  input: unknown,
+): Pick<Corpus, "experiences" | "projects"> | { error: string } {
+  const parsed = usedBySchema.safeParse(input ?? {});
+  if (!parsed.success) return { error: "Rattachements invalides." };
+  const relink = <Entry extends { id: string; skills: string[] }>(
+    entries: Entry[],
+    wanted: Record<string, "1">,
+  ): Entry[] =>
+    entries.map((entry) => {
+      const want = Object.hasOwn(wanted, entry.id);
+      const has = entry.skills.includes(skillId);
+      if (want === has) return entry;
+      return {
+        ...entry,
+        skills: want
+          ? [...entry.skills, skillId]
+          : entry.skills.filter((skill) => skill !== skillId),
+      };
+    });
+  const gone = [
+    ...Object.keys(parsed.data.experiences).filter(
+      (id) => !corpus.experiences.some((entry) => entry.id === id),
+    ),
+    ...Object.keys(parsed.data.projects).filter(
+      (id) => !corpus.projects.some((entry) => entry.id === id),
+    ),
+  ];
+  if (gone.length > 0) {
+    return {
+      error: `« ${gone.join(", ")} » n'existe plus : rechargez la page.`,
+    };
+  }
+  return {
+    experiences: relink(corpus.experiences, parsed.data.experiences),
+    projects: relink(corpus.projects, parsed.data.projects),
+  };
+}
+
 function settingsOf(collection: EditableCollection) {
   if (!Object.hasOwn(editable, collection)) {
     throw new Error(`Collection non éditable : ${collection}`);
@@ -114,7 +166,7 @@ export async function saveEntry(
     ...defaults,
     ...formToObject(formData),
   });
-  const { newSkills, ...values } = prepared;
+  const { newSkills, usedBy, ...values } = prepared;
   const corpus = corpusStore().readComplete();
   const entries: unknown[] = corpus[collection];
   const index =
@@ -129,10 +181,24 @@ export async function saveEntry(
     collection === "experiences" || collection === "projects"
       ? withNewSkills(corpus.skills, newSkills)
       : { skills: corpus.skills, ids: [] };
-  // On refusal, the form gets back what was typed, Skills to create included.
-  const submitted = { ...values, newSkills };
+  // On refusal, the form gets back what was typed, Skills to create and links included.
+  const submitted = { ...values, newSkills, usedBy };
   if ("error" in created) {
     return { submission, values: submitted, errors: { skills: created.error } };
+  }
+  // A Skill's links to Experiences and Projects, written with it (its form only sends
+  // them; without an identifier, the Skill itself is refused below).
+  const skillId = id ?? (typeof values.id === "string" ? values.id : "");
+  const relinked =
+    collection === "skills" && usedBy !== undefined && skillId !== ""
+      ? withUsedBy(corpus, skillId, usedBy)
+      : null;
+  if (relinked && "error" in relinked) {
+    return {
+      submission,
+      values: submitted,
+      errors: { usedBy: relinked.error },
+    };
   }
   const linked = {
     ...values,
@@ -148,11 +214,11 @@ export async function saveEntry(
   const next =
     id === null ? [...entries, linked] : entries.with(index, { ...linked, id });
   try {
-    corpusStore().saveCollections(
-      created.ids.length > 0
-        ? { skills: created.skills, [collection]: next }
-        : { [collection]: next },
-    );
+    corpusStore().saveCollections({
+      ...(relinked ?? {}),
+      ...(created.ids.length > 0 ? { skills: created.skills } : {}),
+      [collection]: next,
+    });
   } catch (error) {
     if (!(error instanceof z.ZodError)) throw error;
     return {
@@ -171,9 +237,13 @@ export async function saveEntry(
       `${listPaths[collection]}?${doneParams.created}=${encodeURIComponent(label)}`,
     );
   }
+  const saved = corpusStore().readComplete();
   return {
     submission,
-    values: corpusStore().readComplete()[collection][index],
+    values:
+      collection === "skills"
+        ? { ...saved.skills[index], usedBy: usedByOf(saved, skillId) }
+        : saved[collection][index],
     saved: true,
   };
 }
