@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  categoryRows,
   corpusState,
   educationRows,
   experienceRows,
@@ -184,6 +185,33 @@ describe("Lignes de la table des Projets", () => {
     const draft = base.projects.find((project) => project.draft);
     expect(rows.find((row) => row.id === draft?.id)?.tags).toContain(
       "provisoire",
+    );
+  });
+});
+
+describe("Lignes de la table des Catégories", () => {
+  it("donne chaque Catégorie à son rang, avec sa Nature et son nombre de Compétences", () => {
+    const base = corpus();
+    const rows = categoryRows(base);
+    expect(rows.map((row) => row.id)).toEqual(
+      base.skillCategories.map((category) => category.id),
+    );
+    const frontend = rows.find((row) => row.id === "frontend");
+    expect(frontend).toMatchObject({
+      nature: "Savoir-faire",
+      tags: ["Savoir-faire"],
+      skills: base.skills.filter((skill) => skill.category === "frontend")
+        .length,
+    });
+  });
+
+  it("montre « • » pour une Catégorie sans symbole", () => {
+    const base = corpus();
+    const [first] = base.skillCategories;
+    if (!first) throw new Error("Aucune Catégorie dans les fixtures");
+    const { symbol: _, ...bare } = first;
+    expect(categoryRows({ ...base, skillCategories: [bare] })[0]?.symbol).toBe(
+      "•",
     );
   });
 });

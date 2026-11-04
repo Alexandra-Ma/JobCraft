@@ -71,6 +71,57 @@ test("on a 320 px phone, the Corpus page leads to the categories", async ({
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("the table of the categories: in the order of the site, filtered by nature, a row to its page", async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto("/admin/competences/categories");
+  const table = page.getByRole("table", { name: "Les Catégories" });
+  await expect(
+    table.getByRole("columnheader", { name: /Ordre/ }),
+  ).toHaveAttribute("aria-sort", "ascending");
+  const frontend = table.getByRole("row").nth(1);
+  await expect(frontend).toContainText("Frontend");
+  await expect(frontend).toContainText("Savoir-faire");
+  await expect(
+    table.getByRole("button", { name: "Monter « Frontend »" }),
+  ).toBeDisabled();
+
+  await page
+    .getByRole("navigation", { name: "Filtrer par badge" })
+    .getByRole("link", { name: /^Langues/ })
+    .click();
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(table.getByRole("button")).toHaveCount(0);
+  await table.getByRole("link", { name: "Langues" }).click();
+  await expect(page).toHaveURL(/\/admin\/competences\/categories\/[a-z-]+$/);
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Catégories", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/competences\/categories$/);
+});
+
+test("on a 320 px phone, the table of the categories shows a block a row, and fits", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await logIn(page);
+  await page.goto("/admin/competences/categories");
+  await expect(page.getByRole("table")).toBeHidden();
+  await expect(
+    page
+      .getByRole("list", { name: "Les Catégories" })
+      .getByRole("listitem")
+      .first(),
+  ).toContainText("Nature");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("create a category, put a Skill in it, reorder it, and delete it once empty", async ({
   page,
 }) => {
@@ -158,11 +209,22 @@ test("the level shows for a language category only", async ({ page }) => {
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`axe, a category next to its list (${colorScheme})`, async ({
+  test(`axe, the table of the categories, then one (${colorScheme})`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
     await logIn(page);
+    await page.goto("/admin/competences/categories");
+    await expect(
+      page.getByRole("table", { name: "Les Catégories" }),
+    ).toBeVisible();
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
     await page.goto("/admin/competences/categories/frontend");
     await expect(
       page.getByRole("form", { name: "Catégorie de Compétences" }),

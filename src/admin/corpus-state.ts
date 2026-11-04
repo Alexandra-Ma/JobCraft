@@ -1,5 +1,5 @@
 import type { Corpus, Visibility } from "@/corpus/schema";
-import { domainLabels, statusLabels } from "./labels";
+import { domainLabels, natureLabels, statusLabels } from "./labels";
 
 /** An element the home page points to, with a link to fix it. */
 export type Attention = {
@@ -109,6 +109,40 @@ export function projectRows(corpus: Corpus): ProjectRow[] {
     skills: entry.skills.length,
     tags: badgesOf(entry),
   }));
+}
+
+/** A Skill category in the table of the Backoffice (2026-11-04). */
+export type CategoryRow = {
+  id: string;
+  /** Its place on the site, from 0. */
+  rank: number;
+  title: string;
+  titleEn: string;
+  /** Its sign on the site; « • » without one. */
+  symbol: string;
+  nature: string;
+  /** How many Skills it holds. */
+  skills: number;
+  /** Its nature: the filter of the table. */
+  tags: string[];
+};
+
+/** Every Skill category, in its order on the site. */
+export function categoryRows(corpus: Corpus): CategoryRow[] {
+  return corpus.skillCategories.map((category, rank) => {
+    const nature = natureLabels[category.nature];
+    return {
+      id: category.id,
+      rank,
+      title: category.label.fr,
+      titleEn: category.label.en ?? "",
+      symbol: category.symbol ?? "•",
+      nature,
+      skills: corpus.skills.filter((skill) => skill.category === category.id)
+        .length,
+      tags: [nature],
+    };
+  });
 }
 
 /** A Skill in the table of the Backoffice (2026-11-02), in the order of the site. */

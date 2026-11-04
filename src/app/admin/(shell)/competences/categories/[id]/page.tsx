@@ -5,8 +5,8 @@ import { skillsPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { usagesOf } from "@/admin/usages";
 import { CategoryForm } from "@/components/admin/category-form";
-import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { EntryPage } from "@/components/admin/entry-page";
 import { ReorderButtons } from "@/components/admin/order-column";
 import { corpusStore } from "@/corpus/store";
 
@@ -24,12 +24,11 @@ export default async function ModifierCategorie({
   const skills = corpus.skills.filter((skill) => skill.category === id);
 
   return (
-    <div className="space-y-8">
-      <EntryHeader
-        title={category.label.fr}
-        listPath="/admin/competences/categories"
-        listTitle="Catégories"
-      />
+    <EntryPage
+      title={category.label.fr}
+      listPath="/admin/competences/categories"
+      listTitle="Catégories"
+    >
       <CategoryForm
         action={saveEntry.bind(null, "skillCategories", id)}
         initial={category}
@@ -78,6 +77,6 @@ export default async function ModifierCategorie({
         usages={usagesOf(corpus, "skillCategories", id)}
         name="cette Catégorie"
       />
-    </div>
+    </EntryPage>
   );
 }
