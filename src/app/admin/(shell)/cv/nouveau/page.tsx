@@ -1,6 +1,5 @@
 import { requireSession } from "@/admin/session";
-import { EntryHeader } from "@/components/admin/collection-list";
-import { pagePadding } from "@/components/admin/frame";
+import { EntryPage } from "@/components/admin/entry-page";
 import { NewCvForm } from "@/components/admin/new-cv-form";
 import {
   annonceStatusLabels,
@@ -33,15 +32,8 @@ export default async function NouveauCv() {
         .join(" · "),
     }));
 
-  // A page of its own (2026-11-01): no list beside it.
   return (
-    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
-      <EntryHeader
-        title="Nouveau CV"
-        listPath="/admin/cv"
-        listTitle="CV"
-        alwaysBack
-      />
+    <EntryPage title="Nouveau CV" listPath="/admin/cv" listTitle="CV">
       <p className="text-muted">
         Choisissez une Annonce, collez-en une nouvelle, ou décrivez le poste
         visé : le CV est rédigé à partir de votre Corpus, sans rien y ajouter.
@@ -55,6 +47,6 @@ export default async function NouveauCv() {
         annonces={annonces}
         unavailable={"unavailable" in choice ? choice.unavailable : undefined}
       />
-    </main>
+    </EntryPage>
   );
 }

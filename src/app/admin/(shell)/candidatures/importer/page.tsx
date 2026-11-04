@@ -2,8 +2,7 @@ import { Download } from "lucide-react";
 import { importCandidaturesAction } from "@/admin/candidature-import-actions";
 import { importCandidaturesPath, newCandidaturePath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
-import { EntryHeader } from "@/components/admin/collection-list";
-import { pagePadding } from "@/components/admin/frame";
+import { EntryPage } from "@/components/admin/entry-page";
 import { ImportCandidaturesForm } from "@/components/admin/import-candidatures-form";
 import { csvColumns } from "@/corpus/candidature-import";
 import {
@@ -33,14 +32,12 @@ const columnHints: Record<(typeof csvColumns)[number]["key"], string> = {
 export default async function ImporterCandidatures() {
   await requireSession();
 
-  // Outside the Liste's master-detail (ticket 08): a page of its own, clear of the tab bar.
   return (
-    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
-      <EntryHeader
-        title="Importer des Candidatures"
-        listPath={newCandidaturePath}
-        listTitle="Nouvelle Candidature"
-      />
+    <EntryPage
+      title="Importer des Candidatures"
+      listPath={newCandidaturePath}
+      listTitle="Nouvelle Candidature"
+    >
       <p className="text-muted">
         Vos candidatures d'avant le Backoffice, depuis un tableur : remplissez
         le modèle, enregistrez-le en CSV (séparateur « ; » ou « , »), puis
@@ -79,6 +76,6 @@ export default async function ImporterCandidatures() {
           statuses: candidatureStatusLabels,
         }}
       />
-    </main>
+    </EntryPage>
   );
 }

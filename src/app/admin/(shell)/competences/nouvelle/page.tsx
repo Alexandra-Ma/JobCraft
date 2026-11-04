@@ -1,8 +1,7 @@
 import { saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
 import { categoryChoices, usedByChoices } from "@/admin/skill-choices";
-import { EntryHeader } from "@/components/admin/collection-list";
-import { pagePadding } from "@/components/admin/frame";
+import { EntryPage } from "@/components/admin/entry-page";
 import { SkillForm } from "@/components/admin/skill-form";
 import { corpusStore } from "@/corpus/store";
 
@@ -14,13 +13,11 @@ export default async function NouvelleCompetence() {
   const corpus = corpusStore().readComplete();
 
   return (
-    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
-      <EntryHeader
-        title="Nouvelle Compétence"
-        listPath="/admin/competences"
-        listTitle="Compétences"
-        alwaysBack
-      />
+    <EntryPage
+      title="Nouvelle Compétence"
+      listPath="/admin/competences"
+      listTitle="Compétences"
+    >
       <SkillForm
         action={saveEntry.bind(null, "skills", null)}
         initial={{ visibility: "public" }}
@@ -28,6 +25,6 @@ export default async function NouvelleCompetence() {
         categories={categoryChoices(corpus)}
         usedBy={usedByChoices(corpus)}
       />
-    </main>
+    </EntryPage>
   );
 }

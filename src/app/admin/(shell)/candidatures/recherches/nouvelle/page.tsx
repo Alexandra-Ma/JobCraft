@@ -1,7 +1,7 @@
 import { createSearchAction, findCommunesAction } from "@/admin/search-actions";
 import { searchesPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
-import { EntryHeader } from "@/components/admin/collection-list";
+import { EntryHeader } from "@/components/admin/entry-page";
 import { pagePadding } from "@/components/admin/frame";
 import { SearchForm } from "@/components/admin/search-form";
 import { annonceStore } from "@/corpus/annonce-store";
@@ -22,7 +22,6 @@ export default async function NouvelleRecherche() {
         title="Nouvelle Recherche"
         listPath={searchesPath}
         listTitle="Recherches"
-        alwaysBack
       />
       <SearchForm
         action={createSearchAction}

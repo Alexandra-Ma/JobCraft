@@ -2,8 +2,7 @@ import { FileUp } from "lucide-react";
 import Link from "next/link";
 import { candidaturesPath, importCandidaturesPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
-import { EntryHeader } from "@/components/admin/collection-list";
-import { pagePadding } from "@/components/admin/frame";
+import { EntryPage } from "@/components/admin/entry-page";
 import {
   type CandidatureKind,
   NewCandidatureForm,
@@ -53,15 +52,12 @@ export default async function NouvelleCandidature({
       badge: annonceStatusLabels[row.status],
     }));
 
-  // A page of its own, the whole width (2026-11-01): no list beside it.
   return (
-    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
-      <EntryHeader
-        title="Nouvelle Candidature"
-        listPath={candidaturesPath}
-        listTitle="Candidatures"
-        alwaysBack
-      />
+    <EntryPage
+      title="Nouvelle Candidature"
+      listPath={candidaturesPath}
+      listTitle="Candidatures"
+    >
       <p className="text-muted">
         Une réponse à une Annonce, une Candidature spontanée envoyée sans offre,
         ou la Transmission d'un CV qu'on vous a demandé (France Travail, un
@@ -96,6 +92,6 @@ export default async function NouvelleCandidature({
           ...(cible ? { title: cible.title } : {}),
         }}
       />
-    </main>
+    </EntryPage>
   );
 }
