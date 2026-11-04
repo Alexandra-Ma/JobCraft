@@ -2,7 +2,6 @@ import { ArrowDown, ArrowLeft, ArrowUp, Plus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { moveEntry } from "@/admin/collection-actions";
-import type { Visibility } from "@/corpus/schema";
 import { EntryLink } from "./entry-link";
 import { ItemGroups } from "./item-groups";
 import { type DefaultView, ListFilter } from "./list-filter";
@@ -20,23 +19,6 @@ export type ListItem = {
   /** A control of its own, under the card: the status menu of a Candidature. */
   action?: ReactNode;
 };
-
-/** The badges of an element in its list: private, provisional, featured. */
-export function badgesOf({
-  visibility,
-  draft,
-  featured,
-}: {
-  visibility: Visibility;
-  draft?: true;
-  featured?: true;
-}): string[] {
-  return [
-    visibility === "prive" ? "privé" : "",
-    draft ? "provisoire" : "",
-    featured ? "phare" : "",
-  ].filter(Boolean);
-}
 
 const iconButtonClass =
   "inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-neutral disabled:opacity-40";

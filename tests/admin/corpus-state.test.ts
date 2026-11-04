@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { corpusState, skillRows } from "@/admin/corpus-state";
+import {
+  corpusState,
+  educationRows,
+  skillRows,
+} from "@/admin/corpus-state";
 import { corpusStore } from "@/corpus/store";
 
 const corpus = () => corpusStore().readComplete();
@@ -106,5 +110,31 @@ describe("Table des Compétences", () => {
     expect(rows.filter((row) => row.orphan).map((row) => row.id)).toEqual(
       corpusState(uncited).orphanSkills.map((item) => item.id),
     );
+  });
+});
+
+describe("Lignes de la table de la Formation", () => {
+  it("donne chaque Formation avec son école, son année et ses pastilles", () => {
+    const base = corpus();
+    const [first] = base.education;
+    if (!first) throw new Error("Aucune Formation dans les fixtures");
+    const withBadges = {
+      ...base,
+      education: [
+        { ...first, visibility: "prive" as const, draft: true as const },
+        ...base.education.slice(1),
+      ],
+    };
+
+    const rows = educationRows(withBadges);
+    expect(rows).toHaveLength(base.education.length);
+    expect(rows[0]).toEqual({
+      id: first.id,
+      title: first.title.fr,
+      titleEn: first.title.en ?? "",
+      school: first.school.name,
+      year: first.year,
+      tags: ["privé", "provisoire"],
+    });
   });
 });

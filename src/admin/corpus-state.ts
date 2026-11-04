@@ -1,4 +1,4 @@
-import type { Corpus } from "@/corpus/schema";
+import type { Corpus, Visibility } from "@/corpus/schema";
 
 /** An element the home page points to, with a link to fix it. */
 export type Attention = {
@@ -7,6 +7,45 @@ export type Attention = {
   href: string;
   private: boolean;
 };
+
+/** The badges of an element in its table: private, provisional, featured. */
+export function badgesOf({
+  visibility,
+  draft,
+  featured,
+}: {
+  visibility: Visibility;
+  draft?: true;
+  featured?: true;
+}): string[] {
+  return [
+    visibility === "prive" ? "privé" : "",
+    draft ? "provisoire" : "",
+    featured ? "phare" : "",
+  ].filter(Boolean);
+}
+
+/** An Education in the table of the Backoffice (2026-11-04). */
+export type EducationRow = {
+  id: string;
+  title: string;
+  titleEn: string;
+  school: string;
+  year: number;
+  tags: string[];
+};
+
+/** Every Education, in the order of the Corpus: the table sorts it by year. */
+export function educationRows(corpus: Corpus): EducationRow[] {
+  return corpus.education.map((entry) => ({
+    id: entry.id,
+    title: entry.title.fr,
+    titleEn: entry.title.en ?? "",
+    school: entry.school.name,
+    year: entry.year,
+    tags: badgesOf(entry),
+  }));
+}
 
 /** A Skill in the table of the Backoffice (2026-11-02), in the order of the site. */
 export type SkillRow = {

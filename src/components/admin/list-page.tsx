@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { toneClasses } from "@/admin/status-tones";
 import { pagePadding } from "@/components/admin/frame";
 
 /** A link next to « Ajouter », at the head of a list: the Kanban of the Candidatures. */
@@ -52,5 +53,35 @@ export function ListPage({
       </div>
       {children}
     </main>
+  );
+}
+
+/** The name cell of an element of the Corpus: its link, then its badges (privé, phare…). */
+export function EntryName({
+  href,
+  label,
+  badges,
+}: {
+  href: string;
+  label: string;
+  badges: readonly string[];
+}) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Link
+        href={href}
+        className="font-semibold text-accent underline-offset-2 hover:underline"
+      >
+        {label}
+      </Link>
+      {badges.map((badge) => (
+        <span
+          key={badge}
+          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${toneClasses.neutral}`}
+        >
+          {badge}
+        </span>
+      ))}
+    </span>
   );
 }

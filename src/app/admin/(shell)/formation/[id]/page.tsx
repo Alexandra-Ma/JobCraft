@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { deleteEntry, saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
 import { usagesOf } from "@/admin/usages";
-import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { EducationForm } from "@/components/admin/education-form";
+import { EntryPage } from "@/components/admin/entry-page";
 import { corpusStore } from "@/corpus/store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -21,12 +21,11 @@ export default async function ModifierFormation({
   if (!entry) notFound();
 
   return (
-    <div className="space-y-8">
-      <EntryHeader
-        title={entry.title.fr}
-        listPath="/admin/formation"
-        listTitle="Formation"
-      />
+    <EntryPage
+      title={entry.title.fr}
+      listPath="/admin/formation"
+      listTitle="Formation"
+    >
       <EducationForm
         action={saveEntry.bind(null, "education", id)}
         initial={entry}
@@ -37,6 +36,6 @@ export default async function ModifierFormation({
         usages={usagesOf(corpusStore().readComplete(), "education", id)}
         name="cette Formation"
       />
-    </div>
+    </EntryPage>
   );
 }

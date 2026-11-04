@@ -1,6 +1,7 @@
+import { badgesOf } from "@/admin/corpus-state";
 import { statusLabels } from "@/admin/labels";
 import { requireSession } from "@/admin/session";
-import { badgesOf, CollectionList } from "@/components/admin/collection-list";
+import { CollectionList } from "@/components/admin/collection-list";
 import { MasterDetail } from "@/components/admin/master-detail";
 import { corpusStore } from "@/corpus/store";
 

@@ -132,10 +132,9 @@ test("the deletion asks in a dialog; Annuler and Échap keep the element", async
   await logIn(page);
   await page.goto("/admin/formation");
   await page
-    .getByRole("region", { name: "Formation" })
-    .getByRole("listitem")
+    .getByRole("table", { name: "La Formation" })
     .getByRole("link")
-    .first()
+    .filter({ hasText: "Titre professionnel" })
     .click();
   await expect(page).toHaveURL(/\/admin\/formation\/[a-z0-9-]+$/);
   const url = page.url();
