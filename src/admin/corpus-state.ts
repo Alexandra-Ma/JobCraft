@@ -1,4 +1,5 @@
 import type { Corpus, Visibility } from "@/corpus/schema";
+import { domainLabels } from "./labels";
 
 /** An element the home page points to, with a link to fix it. */
 export type Attention = {
@@ -45,6 +46,43 @@ export function educationRows(corpus: Corpus): EducationRow[] {
     year: entry.year,
     tags: badgesOf(entry),
   }));
+}
+
+/** An Experience in the table of the Backoffice (2026-11-04). */
+export type ExperienceRow = {
+  id: string;
+  employer: string;
+  title: string;
+  titleEn: string;
+  start: string;
+  end?: string;
+  domain: string;
+  /** How many Skills it cites. */
+  skills: number;
+  /** Private, provisional, featured: shown next to the employer. */
+  badges: string[];
+  /** The badges and the domain: the filters of the table. */
+  tags: string[];
+};
+
+/** Every Experience, in the order of the Corpus: the table sorts it by start. */
+export function experienceRows(corpus: Corpus): ExperienceRow[] {
+  return corpus.experiences.map((entry) => {
+    const badges = badgesOf(entry);
+    const domain = domainLabels[entry.domain];
+    return {
+      id: entry.id,
+      employer: entry.employer.name,
+      title: entry.title.fr,
+      titleEn: entry.title.en ?? "",
+      start: entry.period.start,
+      ...(entry.period.end ? { end: entry.period.end } : {}),
+      domain,
+      skills: entry.skills.length,
+      badges,
+      tags: [domain, ...badges],
+    };
+  });
 }
 
 /** A Skill in the table of the Backoffice (2026-11-02), in the order of the site. */

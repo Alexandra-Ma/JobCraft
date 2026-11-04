@@ -181,9 +181,8 @@ test("changes given up do not follow to the next pages, nor come back", async ({
 
   // Next keeps the page left behind, hidden: its form no longer counts.
   await page
-    .getByRole("region", { name: "Expériences" })
-    .getByRole("link")
-    .filter({ hasText: "elloha" })
+    .getByRole("table", { name: "Les Expériences" })
+    .getByRole("link", { name: "elloha" })
     .click();
   await expect(page).toHaveURL(/\/admin\/experiences\/elloha$/);
   await expect(leaveDialog(page)).toBeHidden();

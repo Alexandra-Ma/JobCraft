@@ -66,13 +66,15 @@ test("créer une Expérience la publie sur l'API, la supprimer la retire", async
     ),
   ).toBeLessThanOrEqual(1);
   await created.getByRole("button", { name: "Fermer le message" }).click();
-  await expect(
-    page.getByRole("link", { name: "Formatrice React (test e2e)" }),
-  ).toBeVisible();
+  const row = page
+    .getByRole("table", { name: "Les Expériences" })
+    .getByRole("row")
+    .filter({ hasText: "Formatrice React (test e2e)" });
+  await expect(row).toContainText("Organisme de formation");
   expect(await experienceIds(page)).toContain("formatrice-react-test-e2e");
   await expect(sidebarLink).toHaveAccessibleName(`Expériences ${before + 1}`);
 
-  await page.getByRole("link", { name: "Formatrice React (test e2e)" }).click();
+  await row.getByRole("link", { name: "Organisme de formation" }).click();
   await confirmDeletion(page, "cette Expérience");
 
   await expect(page).toHaveURL(/\/admin\/experiences$/);

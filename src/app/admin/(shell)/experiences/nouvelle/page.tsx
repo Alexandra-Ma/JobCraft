@@ -1,7 +1,7 @@
 import { saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
 import { skillChoices } from "@/admin/skill-choices";
-import { EntryHeader } from "@/components/admin/collection-list";
+import { EntryPage } from "@/components/admin/entry-page";
 import { ExperienceForm } from "@/components/admin/experience-form";
 import { corpusStore } from "@/corpus/store";
 
@@ -13,12 +13,11 @@ export default async function NouvelleExperience() {
   const corpus = corpusStore().readComplete();
 
   return (
-    <div className="space-y-8">
-      <EntryHeader
-        title="Nouvelle Expérience"
-        listPath="/admin/experiences"
-        listTitle="Expériences"
-      />
+    <EntryPage
+      title="Nouvelle Expérience"
+      listPath="/admin/experiences"
+      listTitle="Expériences"
+    >
       <ExperienceForm
         action={saveEntry.bind(null, "experiences", null)}
         initial={{
@@ -30,6 +29,6 @@ export default async function NouvelleExperience() {
         creating
         skills={skillChoices(corpus)}
       />
-    </div>
+    </EntryPage>
   );
 }

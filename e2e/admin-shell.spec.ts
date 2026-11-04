@@ -22,8 +22,12 @@ test("the sidebar lists the Corpus sections and marks the current one", async ({
   await expect(page).toHaveURL(/\/admin\/experiences$/);
   const experiences = nav(page).getByRole("link", { name: /^Expériences/ });
   await expect(experiences).toHaveAttribute("aria-current", "page");
-  // The count shown is the number of Experiences in the list.
-  const listed = await page.getByRole("main").getByRole("listitem").count();
+  // The count shown is the number of Experiences in the table, its heading row aside.
+  const listed =
+    (await page
+      .getByRole("table", { name: "Les Expériences" })
+      .getByRole("row")
+      .count()) - 1;
   await expect(experiences).toHaveAccessibleName(`Expériences ${listed}`);
 });
 

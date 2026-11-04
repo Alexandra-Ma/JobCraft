@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   corpusState,
   educationRows,
+  experienceRows,
   skillRows,
 } from "@/admin/corpus-state";
 import { corpusStore } from "@/corpus/store";
@@ -136,5 +137,37 @@ describe("Lignes de la table de la Formation", () => {
       year: first.year,
       tags: ["privé", "provisoire"],
     });
+  });
+});
+
+describe("Lignes de la table des Expériences", () => {
+  it("donne l'employeur, le poste, la période, le domaine et le nombre de Compétences", () => {
+    const base = corpus();
+    const [first] = base.experiences;
+    if (!first) throw new Error("Aucune Expérience dans les fixtures");
+    const withBadges = {
+      ...base,
+      experiences: [
+        { ...first, featured: true as const },
+        ...base.experiences.slice(1),
+      ],
+    };
+
+    const [row] = experienceRows(withBadges);
+    expect(row).toMatchObject({
+      id: first.id,
+      employer: first.employer.name,
+      title: first.title.fr,
+      start: first.period.start,
+      skills: first.skills.length,
+      badges: ["phare"],
+    });
+    expect(row?.tags[0]).toBe(row?.domain);
+    expect(row?.tags).toContain("phare");
+  });
+
+  it("n'a pas de fin pour une Expérience en cours", () => {
+    const current = experienceRows(corpus()).find((row) => row.id === "elloha");
+    expect(current?.end).toBeUndefined();
   });
 });
