@@ -5,11 +5,9 @@ import { skillsPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { usagesOf } from "@/admin/usages";
 import { CategoryForm } from "@/components/admin/category-form";
-import {
-  EntryHeader,
-  ReorderButtons,
-} from "@/components/admin/collection-list";
+import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { ReorderButtons } from "@/components/admin/order-column";
 import { corpusStore } from "@/corpus/store";
 
 // Reads the session: navigating here waits for the server (no instant navigation).

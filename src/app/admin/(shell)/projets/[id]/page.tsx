@@ -4,8 +4,8 @@ import { requireSession } from "@/admin/session";
 import { settingChoices } from "@/admin/setting-choices";
 import { skillChoices } from "@/admin/skill-choices";
 import { usagesOf } from "@/admin/usages";
-import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { EntryPage } from "@/components/admin/entry-page";
 import { ProjectForm } from "@/components/admin/project-form";
 import { corpusStore } from "@/corpus/store";
 
@@ -23,12 +23,11 @@ export default async function ModifierProjet({
   if (!project) notFound();
 
   return (
-    <div className="space-y-8">
-      <EntryHeader
-        title={project.title.fr}
-        listPath="/admin/projets"
-        listTitle="Projets"
-      />
+    <EntryPage
+      title={project.title.fr}
+      listPath="/admin/projets"
+      listTitle="Projets"
+    >
       <ProjectForm
         action={saveEntry.bind(null, "projects", id)}
         initial={project}
@@ -41,6 +40,6 @@ export default async function ModifierProjet({
         usages={usagesOf(corpusStore().readComplete(), "projects", id)}
         name="ce Projet"
       />
-    </div>
+    </EntryPage>
   );
 }

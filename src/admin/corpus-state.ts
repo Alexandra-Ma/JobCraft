@@ -1,5 +1,5 @@
 import type { Corpus, Visibility } from "@/corpus/schema";
-import { domainLabels } from "./labels";
+import { domainLabels, statusLabels } from "./labels";
 
 /** An element the home page points to, with a link to fix it. */
 export type Attention = {
@@ -83,6 +83,32 @@ export function experienceRows(corpus: Corpus): ExperienceRow[] {
       tags: [domain, ...badges],
     };
   });
+}
+
+/** A Project in the table of the Backoffice (2026-11-04). */
+export type ProjectRow = {
+  id: string;
+  /** Its place on the site, from 0. */
+  rank: number;
+  title: string;
+  titleEn: string;
+  status: string;
+  /** How many Skills it cites. */
+  skills: number;
+  tags: string[];
+};
+
+/** Every Project, in its order on the site. */
+export function projectRows(corpus: Corpus): ProjectRow[] {
+  return corpus.projects.map((entry, rank) => ({
+    id: entry.id,
+    rank,
+    title: entry.title.fr,
+    titleEn: entry.title.en ?? "",
+    status: statusLabels[entry.status],
+    skills: entry.skills.length,
+    tags: badgesOf(entry),
+  }));
 }
 
 /** A Skill in the table of the Backoffice (2026-11-02), in the order of the site. */

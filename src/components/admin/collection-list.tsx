@@ -1,11 +1,11 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { moveEntry } from "@/admin/collection-actions";
 import { EntryLink } from "./entry-link";
 import { ItemGroups } from "./item-groups";
 import { type DefaultView, ListFilter } from "./list-filter";
 import { ListHeading } from "./master-detail";
+import { ReorderButtons } from "./order-column";
 
 export type ListItem = {
   id: string;
@@ -20,50 +20,7 @@ export type ListItem = {
   action?: ReactNode;
 };
 
-const iconButtonClass =
-  "inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-neutral disabled:opacity-40";
-
 export type ListGroup = { title?: string; items: ListItem[] };
-
-/** Moves an element up or down in its order on the site (in its category, for a Skill). */
-export function ReorderButtons({
-  collection,
-  id,
-  title,
-  first,
-  last,
-}: {
-  collection: "skillCategories" | "skills" | "projects";
-  id: string;
-  title: string;
-  first: boolean;
-  last: boolean;
-}) {
-  return (
-    <>
-      <form action={moveEntry.bind(null, collection, id, -1)}>
-        <button
-          type="submit"
-          disabled={first}
-          aria-label={`Monter « ${title} »`}
-          className={iconButtonClass}
-        >
-          <ArrowUp aria-hidden="true" size={18} />
-        </button>
-      </form>
-      <form action={moveEntry.bind(null, collection, id, 1)}>
-        <button
-          type="submit"
-          disabled={last}
-          aria-label={`Descendre « ${title} »`}
-          className={iconButtonClass}
-        >
-          <ArrowDown aria-hidden="true" size={18} />
-        </button>
-      </form>
-    </>
-  );
-}
 
 /**
  * La liste d'une collection : ses éléments dans l'ordre du site, leurs badges, et de quoi

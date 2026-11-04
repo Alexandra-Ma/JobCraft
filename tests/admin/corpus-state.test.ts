@@ -3,6 +3,7 @@ import {
   corpusState,
   educationRows,
   experienceRows,
+  projectRows,
   skillRows,
 } from "@/admin/corpus-state";
 import { corpusStore } from "@/corpus/store";
@@ -169,5 +170,20 @@ describe("Lignes de la table des Expériences", () => {
   it("n'a pas de fin pour une Expérience en cours", () => {
     const current = experienceRows(corpus()).find((row) => row.id === "elloha");
     expect(current?.end).toBeUndefined();
+  });
+});
+
+describe("Lignes de la table des Projets", () => {
+  it("donne chaque Projet à son rang sur le site, avec son statut et ses pastilles", () => {
+    const base = corpus();
+    const rows = projectRows(base);
+    expect(rows.map((row) => row.id)).toEqual(
+      base.projects.map((project) => project.id),
+    );
+    expect(rows.map((row) => row.rank)).toEqual(base.projects.map((_, i) => i));
+    const draft = base.projects.find((project) => project.draft);
+    expect(rows.find((row) => row.id === draft?.id)?.tags).toContain(
+      "provisoire",
+    );
   });
 });

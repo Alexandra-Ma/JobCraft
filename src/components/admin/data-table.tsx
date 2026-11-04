@@ -19,6 +19,8 @@ export type Column<Row> = {
   sortValue?: (row: Row) => string | number | undefined;
   /** A long text (a title, a name), going to the next line; the others never do. */
   wrap?: boolean;
+  /** Buttons rather than text: in a stacked row, its heading is centred on them. */
+  control?: boolean;
 };
 
 /** The sort asked for in the address, if a column sorts that way; the default otherwise. */
@@ -200,7 +202,11 @@ export function DataTable<Row>({
             <dl className="m-0 grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-sm">
               {cells(row).map(({ column, content }) => (
                 <div key={column.col} className="contents">
-                  <dt className="text-xs text-muted">{column.label}</dt>
+                  <dt
+                    className={`text-xs text-muted ${column.control ? "self-center" : ""}`}
+                  >
+                    {column.label}
+                  </dt>
                   <dd className="m-0 [overflow-wrap:anywhere]">{content}</dd>
                 </div>
               ))}

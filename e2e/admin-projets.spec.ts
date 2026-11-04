@@ -6,9 +6,9 @@ test("une capture téléversée sur un Projet s'affiche dans le Rendu Humain", a
 }) => {
   await logIn(page);
   await openSection(page, "Projets");
-  // In the list, once shown: the home page links the same Project (provisional).
+  // In the table: the home page links the same Project (provisional).
   await page
-    .getByRole("region", { name: /^Projets/ })
+    .getByRole("table", { name: "Les Projets" })
     .getByRole("link", { name: /Suivi des maraudes/i })
     .click();
   await expect(page).toHaveURL(/\/admin\/projets\/suivi-maraudes$/);
