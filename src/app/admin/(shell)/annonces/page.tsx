@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import {
   annoncesPath,
@@ -17,12 +16,12 @@ import { AnnonceStatsBand } from "@/components/admin/annonce-stats-band";
 import {
   type Column,
   DataTable,
-  orderParam,
+  hrefWith,
+  sortHrefOf,
   sortOf,
-  sortParam,
   sortRows,
 } from "@/components/admin/data-table";
-import { pagePadding } from "@/components/admin/frame";
+import { ListPage } from "@/components/admin/list-page";
 import {
   type OriginChoice,
   OriginFilter,
@@ -243,15 +242,6 @@ export default async function Annonces({
     defaultView,
   });
   const sort = sortOf(params, columns, { col: "created", order: "desc" });
-  const kept = Object.entries(params).flatMap(
-    ([name, value]): [string, string][] =>
-      typeof value === "string" ? [[name, value]] : [],
-  );
-  const hrefWith = (changes: Record<string, string>) => {
-    const next = new URLSearchParams(kept);
-    for (const [name, value] of Object.entries(changes)) next.set(name, value);
-    return `${annoncesPath}?${next}`;
-  };
   const period =
     statsPeriods.find((choice) => choice === params[periodParam]) ?? "week";
   const today = parisToday();
@@ -266,24 +256,17 @@ export default async function Annonces({
   );
 
   return (
-    <main className={`space-y-6 ${pagePadding}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">
-          Annonces <span className="font-medium text-muted">{all.length}</span>
-        </h1>
-        <Link
-          href={newAnnoncePath}
-          aria-label="Ajouter une Annonce"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-surface px-3 font-semibold text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
-        >
-          <Plus aria-hidden="true" size={16} strokeWidth={2} />
-          Ajouter
-        </Link>
-      </div>
+    <ListPage
+      title="Annonces"
+      count={all.length}
+      add={{ href: newAnnoncePath, label: "Ajouter une Annonce" }}
+    >
       <AnnonceStatsBand
         stats={stats}
         period={period}
-        hrefOf={(choice) => hrefWith({ [periodParam]: choice })}
+        hrefOf={(choice) =>
+          hrefWith(annoncesPath, params, { [periodParam]: choice })
+        }
       />
       <TableFilters
         label="Rechercher une Annonce"
@@ -311,15 +294,13 @@ export default async function Annonces({
         rows={sortRows(shown, columns, sort)}
         rowKey={(row) => String(row.id)}
         sort={sort}
-        hrefOf={(next) =>
-          hrefWith({ [sortParam]: next.col, [orderParam]: next.order })
-        }
+        hrefOf={sortHrefOf(annoncesPath, params)}
         empty={
           all.length === 0
             ? "Aucune Annonce pour l'instant : ajoutez celle que vous venez de repérer."
             : "Aucune Annonce ne correspond."
         }
       />
-    </main>
+    </ListPage>
   );
 }

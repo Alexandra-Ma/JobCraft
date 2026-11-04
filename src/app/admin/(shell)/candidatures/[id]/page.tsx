@@ -23,9 +23,8 @@ import {
   RelanceForm,
   StatusForm,
 } from "@/components/admin/candidature-tracking";
-import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
-import { pagePadding } from "@/components/admin/frame";
+import { EntryPage } from "@/components/admin/entry-page";
 import { LinkCard } from "@/components/admin/link-card";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { annonceStore } from "@/corpus/annonce-store";
@@ -131,15 +130,12 @@ export default async function Candidature({
   const relances = store.relances(candidature.id);
   const today = parisToday();
 
-  // A page of its own, the whole width (2026-11-01): no list beside it.
   return (
-    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
-      <EntryHeader
-        title={candidatureLabel(candidature)}
-        listPath={candidaturesPath}
-        listTitle="Candidatures"
-        alwaysBack
-      />
+    <EntryPage
+      title={candidatureLabel(candidature)}
+      listPath={candidaturesPath}
+      listTitle="Candidatures"
+    >
       <p className="flex flex-wrap items-center gap-2 text-muted">
         <StatusBadge tone={candidatureStatusTones[candidature.status]}>
           {candidatureStatusLabels[candidature.status]}
@@ -354,6 +350,6 @@ export default async function Candidature({
             : "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste, et son Annonce redevient à traiter."
         }
       />
-    </main>
+    </EntryPage>
   );
 }

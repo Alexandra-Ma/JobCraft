@@ -23,9 +23,8 @@ import { AnnonceEditForm } from "@/components/admin/annonce-edit-form";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
 import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
 import { CandidatureForm } from "@/components/admin/candidature-form";
-import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
-import { pagePadding } from "@/components/admin/frame";
+import { EntryPage } from "@/components/admin/entry-page";
 import { LinkCard } from "@/components/admin/link-card";
 import { StatusBadge } from "@/components/admin/status-badge";
 import {
@@ -108,15 +107,12 @@ export default async function Annonce({
   );
   const finders = searches.all().filter((search) => foundBy.has(search.id));
 
-  // A page of its own, the whole width (2026-11-01): no list beside it.
   return (
-    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
-      <EntryHeader
-        title={annonce.title}
-        listPath={annoncesPath}
-        listTitle="Annonces"
-        alwaysBack
-      />
+    <EntryPage
+      title={annonce.title}
+      listPath={annoncesPath}
+      listTitle="Annonces"
+    >
       <p className="flex flex-wrap items-center gap-2 text-muted">
         <StatusBadge tone={annonceStatusTones[row.status]}>
           {annonceStatusLabels[row.status]}
@@ -302,6 +298,6 @@ export default async function Annonce({
         usages={annonceUsagesOf(row)}
         consequence="C'est définitif : l'Annonce et son texte disparaissent du Backoffice. Pour une offre que vous ne retenez pas, préférez « Non retenue » : elle reste archivée."
       />
-    </main>
+    </EntryPage>
   );
 }

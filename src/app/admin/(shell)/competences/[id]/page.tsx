@@ -7,9 +7,8 @@ import {
   usedByOf,
 } from "@/admin/skill-choices";
 import { usagesOf } from "@/admin/usages";
-import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
-import { pagePadding } from "@/components/admin/frame";
+import { EntryPage } from "@/components/admin/entry-page";
 import { SkillForm } from "@/components/admin/skill-form";
 import { corpusStore } from "@/corpus/store";
 
@@ -26,13 +25,11 @@ export default async function ModifierCompetence({
   if (!skill) notFound();
 
   return (
-    <main className={`max-w-4xl space-y-8 ${pagePadding}`}>
-      <EntryHeader
-        title={skill.label.fr}
-        listPath="/admin/competences"
-        listTitle="Compétences"
-        alwaysBack
-      />
+    <EntryPage
+      title={skill.label.fr}
+      listPath="/admin/competences"
+      listTitle="Compétences"
+    >
       <SkillForm
         action={saveEntry.bind(null, "skills", id)}
         initial={{ ...skill, usedBy: usedByOf(corpus, id) }}
@@ -45,6 +42,6 @@ export default async function ModifierCompetence({
         usages={usagesOf(corpus, "skills", id)}
         name="cette Compétence"
       />
-    </main>
+    </EntryPage>
   );
 }

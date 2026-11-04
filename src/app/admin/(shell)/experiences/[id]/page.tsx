@@ -3,8 +3,8 @@ import { deleteEntry, saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
 import { skillChoices } from "@/admin/skill-choices";
 import { usagesOf } from "@/admin/usages";
-import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { EntryPage } from "@/components/admin/entry-page";
 import { ExperienceForm } from "@/components/admin/experience-form";
 import { corpusStore } from "@/corpus/store";
 
@@ -22,12 +22,11 @@ export default async function ModifierExperience({
   if (!experience) notFound();
 
   return (
-    <div className="space-y-8">
-      <EntryHeader
-        title={experience.title.fr}
-        listPath="/admin/experiences"
-        listTitle="Expériences"
-      />
+    <EntryPage
+      title={experience.title.fr}
+      listPath="/admin/experiences"
+      listTitle="Expériences"
+    >
       <ExperienceForm
         action={saveEntry.bind(null, "experiences", id)}
         initial={experience}
@@ -39,6 +38,6 @@ export default async function ModifierExperience({
         usages={usagesOf(corpusStore().readComplete(), "experiences", id)}
         name="cette Expérience"
       />
-    </div>
+    </EntryPage>
   );
 }

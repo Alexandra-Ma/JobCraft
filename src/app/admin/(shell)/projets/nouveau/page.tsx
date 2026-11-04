@@ -2,7 +2,7 @@ import { saveEntry } from "@/admin/collection-actions";
 import { requireSession } from "@/admin/session";
 import { settingChoices } from "@/admin/setting-choices";
 import { skillChoices } from "@/admin/skill-choices";
-import { EntryHeader } from "@/components/admin/collection-list";
+import { EntryPage } from "@/components/admin/entry-page";
 import { ProjectForm } from "@/components/admin/project-form";
 import { corpusStore } from "@/corpus/store";
 
@@ -15,12 +15,11 @@ export default async function NouveauProjet() {
   const { experiences } = corpus;
 
   return (
-    <div className="space-y-8">
-      <EntryHeader
-        title="Nouveau Projet"
-        listPath="/admin/projets"
-        listTitle="Projets"
-      />
+    <EntryPage
+      title="Nouveau Projet"
+      listPath="/admin/projets"
+      listTitle="Projets"
+    >
       <ProjectForm
         action={saveEntry.bind(null, "projects", null)}
         initial={{ visibility: "public", status: "in-progress" }}
@@ -28,6 +27,6 @@ export default async function NouveauProjet() {
         skills={skillChoices(corpus)}
         experiences={settingChoices(experiences)}
       />
-    </div>
+    </EntryPage>
   );
 }

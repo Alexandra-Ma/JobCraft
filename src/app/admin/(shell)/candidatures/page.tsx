@@ -1,4 +1,4 @@
-import { KanbanSquare, Plus } from "lucide-react";
+import { KanbanSquare } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { typeBadges } from "@/admin/candidature-badges";
@@ -15,12 +15,11 @@ import { ListStatusMenu } from "@/components/admin/candidature-tracking";
 import {
   type Column,
   DataTable,
-  orderParam,
+  sortHrefOf,
   sortOf,
-  sortParam,
   sortRows,
 } from "@/components/admin/data-table";
-import { pagePadding } from "@/components/admin/frame";
+import { ListPage, listActionClass } from "@/components/admin/list-page";
 import { StatsBand } from "@/components/admin/stats-band";
 import {
   filterRows,
@@ -223,42 +222,18 @@ export default async function Candidatures({
       [row.label, row.cv?.name, ...row.tags, row.notes].join(" "),
   });
   const sort = sortOf(params, columns, { col: "last", order: "desc" });
-  const hrefOf = (next: { col: string; order: string }) => {
-    const query = new URLSearchParams(
-      Object.entries(params).flatMap(([name, value]): [string, string][] =>
-        typeof value === "string" ? [[name, value]] : [],
-      ),
-    );
-    query.set(sortParam, next.col);
-    query.set(orderParam, next.order);
-    return `${candidaturesPath}?${query}`;
-  };
-
   return (
-    <main className={`space-y-6 ${pagePadding}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">
-          Candidatures{" "}
-          <span className="font-medium text-muted">{all.length}</span>
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={kanbanPath}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-surface px-3 font-semibold text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
-          >
-            <KanbanSquare aria-hidden="true" size={16} strokeWidth={2} />
-            Voir le Kanban
-          </Link>
-          <Link
-            href={newCandidaturePath}
-            aria-label="Ajouter une Candidature"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-surface px-3 font-semibold text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
-          >
-            <Plus aria-hidden="true" size={16} strokeWidth={2} />
-            Ajouter
-          </Link>
-        </div>
-      </div>
+    <ListPage
+      title="Candidatures"
+      count={all.length}
+      add={{ href: newCandidaturePath, label: "Ajouter une Candidature" }}
+      actions={
+        <Link href={kanbanPath} className={listActionClass}>
+          <KanbanSquare aria-hidden="true" size={16} strokeWidth={2} />
+          Voir le Kanban
+        </Link>
+      }
+    >
       {/* It reads the period in the address: rendered on the client only. */}
       <Suspense fallback={null}>
         <StatsBand stats={statsByPeriod(store.statsEvents(), parisToday())} />
@@ -283,13 +258,13 @@ export default async function Candidatures({
         rows={sortRows(shown, columns, sort)}
         rowKey={(row) => String(row.id)}
         sort={sort}
-        hrefOf={hrefOf}
+        hrefOf={sortHrefOf(candidaturesPath, params)}
         empty={
           all.length === 0
             ? "Aucune Candidature pour l'instant. Elles naissent des Annonces, ou d'« Ajouter »."
             : "Aucune Candidature ne correspond."
         }
       />
-    </main>
+    </ListPage>
   );
 }

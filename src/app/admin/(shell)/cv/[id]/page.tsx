@@ -11,7 +11,6 @@ import {
 } from "@/admin/cv-actions";
 import { factOrigins } from "@/admin/fact-origins";
 import { requireSession } from "@/admin/session";
-import { EntryHeader } from "@/components/admin/collection-list";
 import { CvCandidatures } from "@/components/admin/cv-candidatures";
 import { CvDocument } from "@/components/admin/cv-document";
 import { CvEditor } from "@/components/admin/cv-editor";
@@ -22,7 +21,7 @@ import {
 } from "@/components/admin/cv-steps";
 import { CvView } from "@/components/admin/cv-view";
 import { DeleteForm } from "@/components/admin/delete-form";
-import { pagePadding } from "@/components/admin/frame";
+import { EntryPage } from "@/components/admin/entry-page";
 import { cvPageAttribute, PreviewSlot } from "@/components/admin/preview-slot";
 import { type CvRow, cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
@@ -139,15 +138,13 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
   // the rest a reading width.
   const wide = editable || (frozen && cv.content !== undefined);
   return (
-    <main className={`space-y-8 ${pagePadding} ${wide ? "" : "max-w-4xl"}`}>
-      <div>
-        <EntryHeader
-          title={cv.name}
-          listPath="/admin/cv"
-          listTitle="CV"
-          alwaysBack
-        />
-        {cv.copiedFrom ? (
+    <EntryPage
+      title={cv.name}
+      listPath="/admin/cv"
+      listTitle="CV"
+      wide={wide}
+      subtitle={
+        cv.copiedFrom ? (
           <p className="mt-1 text-muted">
             Copie de{" "}
             <Link
@@ -157,14 +154,14 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
               {cv.copiedFrom.name}
             </Link>
           </p>
-        ) : null}
-      </div>
+        ) : undefined
+      }
+    >
       {editable ? (
         // The review: everything on the left, the preview alone on the right, as
         // wide as an A4 page at most; the page takes the whole width.
         <div
           {...{ [cvPageAttribute]: "" }}
-          data-full-width
           className="grid gap-8 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]"
         >
           <div className="min-w-0 space-y-8">
@@ -178,10 +175,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
       ) : frozen && cv.content ? (
         // Frozen: the CV stays on the right, as in the review, without the choice of
         // view (ticket 08). On a phone, it comes right after the files.
-        <div
-          data-full-width
-          className="grid gap-8 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]"
-        >
+        <div className="grid gap-8 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]">
           <div className="contents xl:block xl:min-w-0 xl:space-y-8">
             <div className="order-1 space-y-8">
               <CvNameForm
@@ -209,7 +203,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
           {deletion}
         </>
       )}
-    </main>
+    </EntryPage>
   );
 }
 
@@ -220,17 +214,8 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
 function ImportedCv({ cv }: { cv: CvRow }) {
   const pdf = `/admin/cv-fichiers/${cv.id}/pdf`;
   return (
-    <main className={`space-y-8 ${pagePadding}`}>
-      <EntryHeader
-        title={cv.name}
-        listPath="/admin/cv"
-        listTitle="CV"
-        alwaysBack
-      />
-      <div
-        data-full-width
-        className="grid gap-8 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]"
-      >
+    <EntryPage title={cv.name} listPath="/admin/cv" listTitle="CV" wide>
+      <div className="grid gap-8 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]">
         <div className="contents xl:block xl:min-w-0 xl:space-y-8">
           <div className="order-1 space-y-8">
             <CvNameForm
@@ -287,6 +272,6 @@ function ImportedCv({ cv }: { cv: CvRow }) {
           />
         </aside>
       </div>
-    </main>
+    </EntryPage>
   );
 }

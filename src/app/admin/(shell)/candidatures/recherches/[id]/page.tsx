@@ -7,8 +7,8 @@ import {
 import { inputOf, searchFormValues } from "@/admin/search-form-values";
 import { searchesPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
-import { EntryHeader } from "@/components/admin/collection-list";
 import { DeleteForm } from "@/components/admin/delete-form";
+import { EntryHeader } from "@/components/admin/entry-page";
 import { pagePadding } from "@/components/admin/frame";
 import { SearchForm } from "@/components/admin/search-form";
 import { annonceStore } from "@/corpus/annonce-store";
@@ -37,7 +37,6 @@ export default async function Recherche({
         title={search.name}
         listPath={searchesPath}
         listTitle="Recherches"
-        alwaysBack
       />
       <SearchForm
         action={updateSearchAction.bind(null, search.id)}
