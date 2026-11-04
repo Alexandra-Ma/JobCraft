@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import {
   annoncesPath,
@@ -10,12 +9,11 @@ import { requireSession } from "@/admin/session";
 import {
   type Column,
   DataTable,
-  orderParam,
+  sortHrefOf,
   sortOf,
-  sortParam,
   sortRows,
 } from "@/components/admin/data-table";
-import { pagePadding } from "@/components/admin/frame";
+import { ListPage } from "@/components/admin/list-page";
 import {
   filterRows,
   queryParam,
@@ -180,32 +178,12 @@ export default async function Cvs({ searchParams }: PageProps<"/admin/cv">) {
       ].join(" "),
   });
   const sort = sortOf(params, columns, { col: "created", order: "desc" });
-  const hrefOf = (next: { col: string; order: string }) => {
-    const query = new URLSearchParams(
-      Object.entries(params).flatMap(([name, value]): [string, string][] =>
-        typeof value === "string" ? [[name, value]] : [],
-      ),
-    );
-    query.set(sortParam, next.col);
-    query.set(orderParam, next.order);
-    return `${cvPath}?${query}`;
-  };
-
   return (
-    <main className={`space-y-6 ${pagePadding}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">
-          CV <span className="font-medium text-muted">{all.length}</span>
-        </h1>
-        <Link
-          href={newCvPath}
-          aria-label="Ajouter un CV"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-surface px-3 font-semibold text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
-        >
-          <Plus aria-hidden="true" size={16} strokeWidth={2} />
-          Ajouter
-        </Link>
-      </div>
+    <ListPage
+      title="CV"
+      count={all.length}
+      add={{ href: newCvPath, label: "Ajouter un CV" }}
+    >
       <TableFilters
         label="Rechercher un CV"
         path={cvPath}
@@ -219,13 +197,13 @@ export default async function Cvs({ searchParams }: PageProps<"/admin/cv">) {
         rows={sortRows(shown, columns, sort)}
         rowKey={(row) => String(row.id)}
         sort={sort}
-        hrefOf={hrefOf}
+        hrefOf={sortHrefOf(cvPath, params)}
         empty={
           all.length === 0
             ? "Aucun CV pour l'instant : « Ajouter » en génère un, ou en dépose un."
             : "Aucun CV ne correspond."
         }
       />
-    </main>
+    </ListPage>
   );
 }

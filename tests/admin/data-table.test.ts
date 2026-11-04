@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   type Column,
+  hrefWith,
   type Sort,
+  sortHrefOf,
   sortOf,
   sortRows,
 } from "@/components/admin/data-table";
@@ -80,6 +82,25 @@ describe("le tri d'une table", () => {
     ]);
     expect(ids(sortRows(rows, columns, { col: "days", order: "asc" }))).toEqual(
       [3, 1, 2],
+    );
+  });
+});
+
+describe("l'adresse d'une table", () => {
+  it("garde les autres paramètres et change ceux qu'on lui donne", () => {
+    expect(
+      hrefWith(
+        "/admin/annonces",
+        { q: "lyon", period: "week", badge: ["a", "b"] },
+        { period: "month" },
+      ),
+    ).toBe("/admin/annonces?q=lyon&period=month");
+  });
+
+  it("trie autrement, filtres compris", () => {
+    const hrefOf = sortHrefOf("/admin/cv", { q: "dev", sort: "created" });
+    expect(hrefOf({ col: "name", order: "asc" })).toBe(
+      "/admin/cv?q=dev&sort=name&order=asc",
     );
   });
 });

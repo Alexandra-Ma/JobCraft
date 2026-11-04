@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { type SkillRow, skillRows } from "@/admin/corpus-state";
 import { listTagParam, orphanTag, skillsPath } from "@/admin/sections";
@@ -7,12 +6,11 @@ import { toneClasses } from "@/admin/status-tones";
 import {
   type Column,
   DataTable,
-  orderParam,
+  sortHrefOf,
   sortOf,
-  sortParam,
   sortRows,
 } from "@/components/admin/data-table";
-import { pagePadding } from "@/components/admin/frame";
+import { ListPage } from "@/components/admin/list-page";
 import {
   filterRows,
   queryParam,
@@ -92,35 +90,13 @@ export default async function Competences({
     textOf: (row) => [row.label, row.labelEn ?? ""].join(" "),
   });
   const sort = sortOf(params, columns, { col: "category", order: "asc" });
-  const hrefOf = (next: { col: string; order: string }) => {
-    const query = new URLSearchParams(
-      Object.entries(params).flatMap(([name, value]): [string, string][] =>
-        typeof value === "string" ? [[name, value]] : [],
-      ),
-    );
-    query.set(sortParam, next.col);
-    query.set(orderParam, next.order);
-    return `${skillsPath}?${query}`;
-  };
-
   return (
-    <main className={`space-y-6 ${pagePadding}`}>
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold">
-            Compétences{" "}
-            <span className="font-medium text-muted">{all.length}</span>
-          </h1>
-          <Link
-            href={`${skillsPath}/nouvelle`}
-            aria-label="Ajouter une Compétence"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-surface px-3 font-semibold text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
-          >
-            <Plus aria-hidden="true" size={16} strokeWidth={2} />
-            Ajouter
-          </Link>
-        </div>
-        <p className="m-0 text-muted">
+    <ListPage
+      title="Compétences"
+      count={all.length}
+      add={{ href: `${skillsPath}/nouvelle`, label: "Ajouter une Compétence" }}
+      intro={
+        <>
           Leur ordre sur le site se règle sur la page de leur{" "}
           <Link
             href={`${skillsPath}/categories`}
@@ -129,8 +105,9 @@ export default async function Competences({
             Catégorie
           </Link>
           .
-        </p>
-      </div>
+        </>
+      }
+    >
       <TableFilters
         label="Rechercher une Compétence"
         path={skillsPath}
@@ -145,13 +122,13 @@ export default async function Competences({
         rows={sortRows(shown, columns, sort)}
         rowKey={(row) => row.id}
         sort={sort}
-        hrefOf={hrefOf}
+        hrefOf={sortHrefOf(skillsPath, params)}
         empty={
           all.length === 0
             ? "Aucune Compétence pour l'instant : « Ajouter » en crée une."
             : "Aucune Compétence ne correspond."
         }
       />
-    </main>
+    </ListPage>
   );
 }

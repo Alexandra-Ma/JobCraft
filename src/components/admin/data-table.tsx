@@ -37,6 +37,30 @@ export function sortOf<Row>(
     : fallback;
 }
 
+/** The address of the same page with these parameters changed, the others kept. */
+export function hrefWith(
+  path: string,
+  params: Record<string, string | string[] | undefined>,
+  changes: Record<string, string>,
+): string {
+  const query = new URLSearchParams(
+    Object.entries(params).flatMap(([name, value]): [string, string][] =>
+      typeof value === "string" ? [[name, value]] : [],
+    ),
+  );
+  for (const [name, value] of Object.entries(changes)) query.set(name, value);
+  return `${path}?${query}`;
+}
+
+/** The address of the same page, sorted another way: the `hrefOf` of a table. */
+export function sortHrefOf(
+  path: string,
+  params: Record<string, string | string[] | undefined>,
+): (sort: Sort) => string {
+  return (sort) =>
+    hrefWith(path, params, { [sortParam]: sort.col, [orderParam]: sort.order });
+}
+
 /** The rows in the order asked for; an empty value always last. */
 export function sortRows<Row>(
   rows: readonly Row[],
