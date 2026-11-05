@@ -320,7 +320,13 @@ describe("the CV generator in the backups", () => {
       "2026-11-02T07:00:00.000Z",
     );
     searches.met(search, 1, "4483064991");
+    const launch = runs.startLaunch(
+      "job",
+      new Date("2026-11-02T07:00:00.000Z"),
+    );
+    if (!launch.started) throw new Error("Aucune Recherche ne tourne.");
     runs.addRun({
+      launchId: launch.launchId,
       startedAt: "2026-11-02T07:00:00.000Z",
       finishedAt: "2026-11-02T07:01:00.000Z",
       searchId: search,

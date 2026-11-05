@@ -11,6 +11,7 @@ import {
   sortRows,
 } from "@/components/admin/data-table";
 import { pagePadding } from "@/components/admin/frame";
+import { SearchJournal } from "@/components/admin/search-journal";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { annonceStore } from "@/corpus/annonce-store";
 import { candidatureStore } from "@/corpus/candidature-store";
@@ -256,6 +257,7 @@ export default async function Recherches({
         }
         empty="Aucun Profil de recherche pour l'instant : ajoutez le premier pour recevoir des Annonces chaque matin."
       />
+      <SearchJournal entries={searchRunStore().journal(new Date())} />
       {searches.length + archived.length > 0 ? (
         <section aria-labelledby="statistiques" className="space-y-3">
           <h2 id="statistiques" className="text-lg font-semibold">

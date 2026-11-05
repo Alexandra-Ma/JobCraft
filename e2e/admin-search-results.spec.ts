@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { openCorpusStore } from "../src/corpus/store.ts";
 import type { Connecteur } from "../src/search/connectors/types.ts";
-import { runSearches } from "../src/search/run.ts";
+import { launchSearch } from "../src/search/run.ts";
 import { confirmDeletion, logIn } from "./admin-login";
 import { expect, test } from "./fixtures";
 
@@ -53,10 +53,11 @@ async function dailySearch(
   };
   const store = openCorpusStore(".e2e/cv.db");
   try {
-    await runSearches({
+    await launchSearch({
       db: store.connection(),
       connecteurs: [linkedin],
       pause: async () => {},
+      trigger: "job",
     });
   } finally {
     store.close();
@@ -123,6 +124,18 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
       .getByRole("row")
       .filter({ hasText: name }),
   ).toContainText("1 vue, 1 créée, en échec");
+  // Both passes in the Journal des recherches: done with its Annonce, then failed.
+  const journal = page.getByRole("table", { name: "Journal des recherches" });
+  await expect(
+    journal
+      .getByRole("row")
+      .filter({ hasText: "en échec" })
+      .filter({ hasText: "LinkedIn : LinkedIn refuse les requêtes (429)." })
+      .first(),
+  ).toContainText("job");
+  await expect(
+    journal.getByRole("row").filter({ hasText: "terminée" }).first(),
+  ).toContainText("LinkedIn");
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

@@ -1,6 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
 import { openAnnonceStore } from "../corpus/annonce-store.ts";
-import { openSearchRunStore } from "../corpus/search-run-store.ts";
+import {
+  type LaunchTrigger,
+  openSearchRunStore,
+} from "../corpus/search-run-store.ts";
 import { openSearchStore } from "../corpus/search-store.ts";
 import type { Card, Connecteur } from "./connectors/types.ts";
 import { rejectionOf } from "./filter.ts";
@@ -15,27 +18,73 @@ export type RunReport = {
   error?: string;
 };
 
-/**
- * The daily search: every active Recherche on each of its Plateformes with a
- * Connecteur. The new offers still open become Annonces à traiter; each offer is
- * remembered, so that none comes back. `pause` waits between two requests to a
- * Plateforme; one that refuses a request is not asked again in this run.
- */
-export async function runSearches({
-  db,
-  connecteurs,
-  now = () => new Date(),
-  pause,
-}: {
+/** What a Recherche needs: the database, the Connecteurs, the clock, the pause. */
+export type RunOptions = {
   db: DatabaseSync;
   connecteurs: readonly Connecteur[];
   now?: () => Date;
+  pause: () => Promise<void>;
+};
+
+/** A Recherche asked for: done, with its reports, or not started because one runs. */
+export type LaunchOutcome =
+  | { started: true; reports: RunReport[] }
+  | { started: false; since: string };
+
+/** Takes a Recherche, then runs it to its end; or says since when another one runs. */
+export async function launchSearch({
+  trigger,
+  ...options
+}: RunOptions & { trigger: LaunchTrigger }): Promise<LaunchOutcome> {
+  const now = options.now ?? (() => new Date());
+  const start = openSearchRunStore(options.db).startLaunch(trigger, now());
+  if (!start.started) return start;
+  return {
+    started: true,
+    reports: await runSearches({ ...options, launchId: start.launchId }),
+  };
+}
+
+/**
+ * A Recherche (ADR 0011), already taken with `startLaunch`: every active Profil de
+ * recherche on each of its Plateformes with a Connecteur. The new offers still open
+ * become Annonces à traiter; each offer is remembered, so that none comes back.
+ * `pause` waits between two requests to a Plateforme; one that refuses a request is
+ * not asked again in this Recherche. Whatever happens, the Recherche ends, and frees
+ * the lock.
+ */
+export async function runSearches({
+  db,
+  launchId,
+  connecteurs,
+  now = () => new Date(),
+  pause,
+}: RunOptions & { launchId: number }): Promise<RunReport[]> {
+  const runs = openSearchRunStore(db);
+  try {
+    runs.purge(now());
+    return await searchAll({ db, launchId, connecteurs, now, pause });
+  } finally {
+    runs.finishLaunch(launchId, now());
+  }
+}
+
+async function searchAll({
+  db,
+  launchId,
+  connecteurs,
+  now,
+  pause,
+}: {
+  db: DatabaseSync;
+  launchId: number;
+  connecteurs: readonly Connecteur[];
+  now: () => Date;
   pause: () => Promise<void>;
 }): Promise<RunReport[]> {
   const searches = openSearchStore(db);
   const annonces = openAnnonceStore(db);
   const runs = openSearchRunStore(db);
-  runs.purge(now());
 
   const plateformeIds = new Map(
     annonces
@@ -152,6 +201,7 @@ export async function runSearches({
       const refusal = refused.get(name);
       if (refusal) report.error = refusal;
       runs.addRun({
+        launchId,
         startedAt,
         finishedAt: now().toISOString(),
         searchId: search.id,

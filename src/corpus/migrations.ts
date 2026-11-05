@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { firstPlateformes, plateformeOf } from "../generator/plateforme.ts";
+import { launchesByDay } from "./search-launch-days.ts";
 
 /**
  * Les migrations du schéma de la base, dans l'ordre : la migration n°1 est la première
@@ -323,4 +324,67 @@ export const migrations: Migration[] = [
     PRIMARY KEY (search_id, plateforme_id, external_id)
   );
   `,
+  // 16. The Recherches themselves (manual search, ADR 0011): each pass, manual or job,
+  // is a row, and each run belongs to one. The runs from before become one Recherche
+  // « job » per day in Paris.
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS search_launches (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        started_at TEXT NOT NULL,
+        finished_at TEXT,
+        trigger TEXT NOT NULL CHECK (trigger IN ('manual', 'job'))
+      );
+    `);
+    const columns = db.prepare("PRAGMA table_info(search_runs)").all();
+    if (columns.some((column) => column.name === "launch_id")) return;
+    db.exec("ALTER TABLE search_runs ADD COLUMN launch_id INTEGER");
+    const runs = z
+      .array(
+        z.object({
+          id: z.number(),
+          started_at: z.string(),
+          finished_at: z.string(),
+        }),
+      )
+      .parse(
+        db
+          .prepare(
+            "SELECT id, started_at, finished_at FROM search_runs ORDER BY id",
+          )
+          .all(),
+      );
+    for (const launch of launchesByDay(runs)) {
+      const { lastInsertRowid } = db
+        .prepare(
+          "INSERT INTO search_launches (started_at, finished_at, trigger) VALUES (?, ?, 'job')",
+        )
+        .run(launch.started_at, launch.finished_at);
+      for (const runId of launch.runIds) {
+        db.prepare("UPDATE search_runs SET launch_id = ? WHERE id = ?").run(
+          lastInsertRowid,
+          runId,
+        );
+      }
+    }
+    // SQLite cannot make a column NOT NULL in place: the table is rebuilt.
+    db.exec(`
+      CREATE TABLE search_runs_next (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        launch_id INTEGER NOT NULL REFERENCES search_launches (id),
+        started_at TEXT NOT NULL,
+        finished_at TEXT NOT NULL,
+        search_id INTEGER NOT NULL REFERENCES searches (id),
+        plateforme_id INTEGER NOT NULL REFERENCES plateformes (id),
+        seen INTEGER NOT NULL,
+        created INTEGER NOT NULL,
+        rejected INTEGER NOT NULL,
+        error TEXT
+      );
+      INSERT INTO search_runs_next (id, launch_id, started_at, finished_at, search_id, plateforme_id, seen, created, rejected, error)
+        SELECT id, launch_id, started_at, finished_at, search_id, plateforme_id, seen, created, rejected, error FROM search_runs;
+      DROP TABLE search_runs;
+      ALTER TABLE search_runs_next RENAME TO search_runs;
+    `);
+  },
 ];

@@ -8,7 +8,8 @@ import {
 } from "../generator/cv.ts";
 import { annonceStatuses } from "./annonce-store.ts";
 import { candidatureStatuses, candidatureTypes } from "./candidature-store.ts";
-import { seenOutcomes } from "./search-run-store.ts";
+import { launchesByDay } from "./search-launch-days.ts";
+import { launchTriggers, seenOutcomes } from "./search-run-store.ts";
 
 /**
  * The tables of the CV generator, in the order they are loaded back (a row only refers
@@ -135,8 +136,16 @@ const tables = {
     plateforme_id: z.number(),
     external_id: z.string(),
   }),
+  // The Recherches (ADR 0011), then the runs each one did.
+  search_launches: z.object({
+    id: z.number(),
+    started_at: z.string(),
+    finished_at: z.string().nullable(),
+    trigger: z.enum(launchTriggers),
+  }),
   search_runs: z.object({
     id: z.number(),
+    launch_id: z.number(),
     started_at: z.string(),
     finished_at: z.string(),
     search_id: z.number(),
@@ -163,6 +172,7 @@ const jsonColumns: Record<Table, string[]> = {
   annonce_searches: [],
   seen_offers: [],
   search_seen: [],
+  search_launches: [],
   search_runs: [],
 };
 
@@ -179,6 +189,7 @@ const tableNames: Table[] = [
   "annonce_searches",
   "seen_offers",
   "search_seen",
+  "search_launches",
   "search_runs",
 ];
 
@@ -186,24 +197,73 @@ const tableNames: Table[] = [
  * What the generator and the tracking hold: Plateformes, Annonces, Cibles, CV,
  * Candidatures, Journal, Réglages and Recherches.
  */
-export const generatorDumpSchema = z.object({
-  plateformes: z.array(tables.plateformes),
-  annonces: z.array(tables.annonces),
-  cibles: z.array(tables.cibles),
-  cvs: z.array(tables.cvs),
-  // An export from before the Candidatures has none.
-  candidatures: z.array(tables.candidatures).default([]),
-  journal: z.array(tables.journal),
-  // An export from before the Réglages: their defaults.
-  reglages: z.array(tables.reglages).default([]),
-  // An export from before the Recherches has none.
-  searches: z.array(tables.searches).default([]),
-  search_plateformes: z.array(tables.search_plateformes).default([]),
-  annonce_searches: z.array(tables.annonce_searches).default([]),
-  seen_offers: z.array(tables.seen_offers).default([]),
-  search_seen: z.array(tables.search_seen).default([]),
-  search_runs: z.array(tables.search_runs).default([]),
-});
+export const generatorDumpSchema = z
+  .object({
+    plateformes: z.array(tables.plateformes),
+    annonces: z.array(tables.annonces),
+    cibles: z.array(tables.cibles),
+    cvs: z.array(tables.cvs),
+    // An export from before the Candidatures has none.
+    candidatures: z.array(tables.candidatures).default([]),
+    journal: z.array(tables.journal),
+    // An export from before the Réglages: their defaults.
+    reglages: z.array(tables.reglages).default([]),
+    // An export from before the Recherches has none.
+    searches: z.array(tables.searches).default([]),
+    search_plateformes: z.array(tables.search_plateformes).default([]),
+    annonce_searches: z.array(tables.annonce_searches).default([]),
+    seen_offers: z.array(tables.seen_offers).default([]),
+    search_seen: z.array(tables.search_seen).default([]),
+    // An export from before the Recherches were recorded: one Recherche « job » per day.
+    search_launches: z.array(tables.search_launches).optional(),
+    search_runs: z
+      .array(tables.search_runs.extend({ launch_id: z.number().optional() }))
+      .default([]),
+  })
+  .transform(withLaunches);
+
+/**
+ * The runs of an export from before the Recherches were recorded, gathered into one
+ * Recherche « job » per day in Paris, as the migration did.
+ */
+function withLaunches<
+  Dump extends {
+    search_launches?: z.infer<typeof tables.search_launches>[];
+    search_runs: (Omit<z.infer<typeof tables.search_runs>, "launch_id"> & {
+      launch_id?: number;
+    })[];
+  },
+>(dump: Dump) {
+  const { search_launches, search_runs, ...rest } = dump;
+  if (search_launches) {
+    return {
+      ...rest,
+      search_launches,
+      search_runs: search_runs.flatMap((run) =>
+        run.launch_id === undefined
+          ? []
+          : [{ ...run, launch_id: run.launch_id }],
+      ),
+    };
+  }
+  const days = launchesByDay(search_runs);
+  const launchOf = new Map(
+    days.flatMap((day, index) => day.runIds.map((id) => [id, index + 1])),
+  );
+  return {
+    ...rest,
+    search_launches: days.map((day, index) => ({
+      id: index + 1,
+      started_at: day.started_at,
+      finished_at: day.finished_at,
+      trigger: "job" as const,
+    })),
+    search_runs: search_runs.flatMap((run) => {
+      const launch_id = launchOf.get(run.id);
+      return launch_id === undefined ? [] : [{ ...run, launch_id }];
+    }),
+  };
+}
 
 /** The generator's part of a JSON export, as written in the file. */
 export type GeneratorDump = z.infer<typeof generatorDumpSchema>;
