@@ -54,6 +54,11 @@ export type Connecteur = {
   maxPages: number;
   /** Whether reading an offer is a request of its own (to wait before), or in the list. */
   detailRequest: boolean;
+  /**
+   * Whether its offers are only an excerpt (Jooble, ADR 0014): too short to say their
+   * Mode de travail, an offer silent on it is kept even for remote work only.
+   */
+  excerptOnly?: boolean;
   /** The next page of the offers matching `criteria`, `offset` offers already read. */
   list(criteria: Criteria, offset: number): Promise<Listed>;
   detail(card: Card): Promise<Detailed>;

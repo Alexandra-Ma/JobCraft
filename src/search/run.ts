@@ -116,6 +116,8 @@ async function searchAll({
       const connecteur = connecteurs.find((one) => one.plateforme === name);
       const plateformeId = plateformeIds.get(name);
       if (!connecteur || plateformeId === undefined) continue;
+      /** An excerpt silent on its Mode de travail is kept (ADR 0014). */
+      const excerpt = { excerptOnly: connecteur.excerptOnly === true };
       const startedAt = now().toISOString();
       /** What the readings of this run cost, once it read an offer. */
       let cost: RunCost | undefined;
@@ -184,7 +186,7 @@ async function searchAll({
             };
             runs.saveReading(plateformeId, card.externalId, terms, at);
           }
-          if (mismatchOf(terms, search.criteria)) {
+          if (mismatchOf(terms, search.criteria, excerpt)) {
             // Another Profil may want it, as above.
             report.rejected += 1;
             return true;
@@ -244,7 +246,7 @@ async function searchAll({
           }
           // Already read, and not for this Profil: no request, no reading (ADR 0013).
           const known = runs.reading(plateformeId, card.externalId);
-          if (known && mismatchOf(known, search.criteria)) {
+          if (known && mismatchOf(known, search.criteria, excerpt)) {
             report.rejected += 1;
             continue;
           }
