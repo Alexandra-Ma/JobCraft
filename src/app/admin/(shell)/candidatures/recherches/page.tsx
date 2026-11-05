@@ -11,6 +11,7 @@ import {
   sortRows,
 } from "@/components/admin/data-table";
 import { pagePadding } from "@/components/admin/frame";
+import { LaunchSearchButton } from "@/components/admin/launch-search-button";
 import { SearchJournal } from "@/components/admin/search-journal";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { annonceStore } from "@/corpus/annonce-store";
@@ -212,19 +213,24 @@ export default async function Recherches({
           Profils de recherche{" "}
           <span className="font-medium text-muted">{searches.length}</span>
         </h1>
-        <Link
-          href={newSearchPath}
-          aria-label="Ajouter un Profil de recherche"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-surface px-3 font-semibold text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
-        >
-          <Plus aria-hidden="true" size={16} strokeWidth={2} />
-          Ajouter
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <LaunchSearchButton
+            running={searchRunStore().runningSince(new Date()) !== undefined}
+          />
+          <Link
+            href={newSearchPath}
+            aria-label="Ajouter un Profil de recherche"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-surface px-3 font-semibold text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
+          >
+            <Plus aria-hidden="true" size={16} strokeWidth={2} />
+            Ajouter
+          </Link>
+        </div>
       </div>
       <p className="max-w-3xl text-muted">
         Chaque matin à 8 h, une Recherche passe sur chaque Profil actif et ses
         Plateformes : les offres nouvelles et encore ouvertes deviennent des
-        Annonces à traiter.
+        Annonces à traiter. « Lancer une recherche » en fait une tout de suite.
       </p>
       {failures.length > 0 && lastDay ? (
         <aside
@@ -241,8 +247,9 @@ export default async function Recherches({
             </p>
           ))}
           <p className="m-0 text-sm text-muted">
-            Elle sera refaite demain matin. Si cela se répète, la Plateforme
-            bloque peut-être les requêtes : voir le README.
+            Elle sera refaite demain matin, ou tout de suite par « Lancer une
+            recherche ». Si cela se répète, la Plateforme bloque peut-être les
+            requêtes : voir le README.
           </p>
         </aside>
       ) : null}

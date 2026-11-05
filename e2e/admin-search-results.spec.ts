@@ -195,3 +195,48 @@ test("a Recherche some Annonce came from is archived when deleted, and stays in 
       .filter({ hasText: name }),
   ).toBeVisible();
 });
+
+// In this file: the Recherches of its other tests never run at the same time as it.
+test("« Lancer une recherche »: running, then told by a toast and in the Journal", async ({
+  page,
+}) => {
+  const stamp = `${Date.now().toString(36)}c`;
+  await logIn(page);
+  await page.goto("/admin/candidatures/recherches/nouvelle");
+  const form = page.getByRole("form", { name: "Profil de recherche" });
+  await form.getByLabel("Nom").fill(`Démo ${stamp}`);
+  // The fake LinkedIn of the tests has one offer for keywords saying « démo ».
+  await form.getByLabel("Mots-clés").fill(`démo ${stamp}`);
+  await form.getByLabel("France entière").check();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/recherches\/\d+$/);
+
+  await page.goto("/admin/candidatures/recherches");
+  await page.getByRole("button", { name: "Lancer une recherche" }).click();
+  const running = page.getByRole("button", { name: "Recherche en cours…" });
+  await expect(running).toBeDisabled();
+
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Recherche terminée : 1 Annonce créée." }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("button", { name: "Lancer une recherche" }),
+  ).toBeEnabled();
+  const [latest] = await page
+    .getByRole("table", { name: "Journal des recherches" })
+    .getByRole("row")
+    .all()
+    .then((rows) => rows.slice(1));
+  await expect(latest).toContainText("manuelle");
+  await expect(latest).toContainText("terminée");
+  await expect(latest).toContainText("LinkedIn");
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.reload();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

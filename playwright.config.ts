@@ -41,6 +41,8 @@ export default defineConfig({
       CV_PROVIDER: "demo",
       // As long as a LLM would take, give or take: to see the steps and to cancel.
       CV_DEMO_DELAY_MS: "1500",
+      // A Recherche without network: a fake LinkedIn, for the Profils saying « démo ».
+      SEARCH_CONNECTORS: "demo",
     },
     url: `http://localhost:${port}/api/v1/profile`,
     reuseExistingServer: !process.env.CI,
