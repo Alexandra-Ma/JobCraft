@@ -12,6 +12,11 @@ export const contracts = [
 
 export type Contract = (typeof contracts)[number];
 
+/** The contracts an offer can say: ours, or another one (VIE, portage…). */
+export const offerContracts = [...contracts, "other"] as const;
+
+export type OfferContract = (typeof offerContracts)[number];
+
 export const contractLabels: Record<Contract, string> = {
   cdi: "CDI",
   cdd: "CDD",

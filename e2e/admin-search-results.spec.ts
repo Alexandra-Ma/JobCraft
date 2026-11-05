@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { openCorpusStore } from "../src/corpus/store.ts";
 import type { Connecteur } from "../src/search/connectors/types.ts";
+import { demoReader } from "../src/search/reading.ts";
 import { launchSearch } from "../src/search/run.ts";
 import { confirmDeletion, logIn } from "./admin-login";
 import { expect, test } from "./fixtures";
@@ -56,6 +57,7 @@ async function dailySearch(
     await launchSearch({
       db: store.connection(),
       connecteurs: [linkedin],
+      reader: demoReader,
       pause: async () => {},
       trigger: "job",
     });
@@ -205,9 +207,11 @@ test("« Lancer une recherche »: running, then told by a toast and in the Journ
   await page.goto("/admin/candidatures/recherches/nouvelle");
   const form = page.getByRole("form", { name: "Profil de recherche" });
   await form.getByLabel("Nom").fill(`Démo ${stamp}`);
-  // The fake LinkedIn of the tests has one offer for keywords saying « démo ».
+  // The fake LinkedIn of the tests has two offers for keywords saying « démo »: one
+  // in remote work, one on site, set aside by the demo reading (ADR 0013).
   await form.getByLabel("Mots-clés").fill(`démo ${stamp}`);
   await form.getByLabel("France entière").check();
+  await form.getByLabel("Télétravail").check();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/recherches\/\d+$/);
 
@@ -232,6 +236,15 @@ test("« Lancer une recherche »: running, then told by a toast and in the Journ
   await expect(latest).toContainText("manuelle");
   await expect(latest).toContainText("terminée");
   await expect(latest).toContainText("LinkedIn");
+
+  await page.goto("/admin/candidatures/recherches");
+  // The offer on site was set aside: seen, not created.
+  await expect(
+    page
+      .getByRole("row")
+      .filter({ hasText: `Démo ${stamp}` })
+      .getByRole("cell", { name: /2 vues, 1 créée$/ }),
+  ).toBeVisible();
 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.reload();

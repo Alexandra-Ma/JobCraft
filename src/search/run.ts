@@ -6,7 +6,8 @@ import {
 } from "../corpus/search-run-store.ts";
 import { openSearchStore } from "../corpus/search-store.ts";
 import type { Card, Connecteur } from "./connectors/types.ts";
-import { rejectionOf } from "./filter.ts";
+import { mismatchOf, needsReading, rejectionOf } from "./filter.ts";
+import type { OfferReader, ReadResult } from "./reading.ts";
 
 /** What a run of a Recherche on a Plateforme did. */
 export type RunReport = {
@@ -18,10 +19,14 @@ export type RunReport = {
   error?: string;
 };
 
-/** What a Recherche needs: the database, the Connecteurs, the clock, the pause. */
+/**
+ * What a Recherche needs: the database, the Connecteurs, what reads the text of the
+ * offers (ADR 0013), the clock, the pause.
+ */
 export type RunOptions = {
   db: DatabaseSync;
   connecteurs: readonly Connecteur[];
+  reader: OfferReader;
   now?: () => Date;
   pause: () => Promise<void>;
 };
@@ -57,13 +62,14 @@ export async function runSearches({
   db,
   launchId,
   connecteurs,
+  reader,
   now = () => new Date(),
   pause,
 }: RunOptions & { launchId: number }): Promise<RunReport[]> {
   const runs = openSearchRunStore(db);
   try {
     runs.purge(now());
-    return await searchAll({ db, launchId, connecteurs, now, pause });
+    return await searchAll({ db, launchId, connecteurs, reader, now, pause });
   } finally {
     runs.finishLaunch(launchId, now());
   }
@@ -73,12 +79,14 @@ async function searchAll({
   db,
   launchId,
   connecteurs,
+  reader,
   now,
   pause,
 }: {
   db: DatabaseSync;
   launchId: number;
   connecteurs: readonly Connecteur[];
+  reader: OfferReader;
   now: () => Date;
   pause: () => Promise<void>;
 }): Promise<RunReport[]> {
@@ -116,7 +124,10 @@ async function searchAll({
         rejected: 0,
       };
 
-      /** Reads an offer new to this Plateforme; `false` once the Plateforme refuses. */
+      /**
+       * Reads an offer new to this Plateforme; `false` to read no more of it for this
+       * Profil: the Plateforme refuses, or no LLM can read the offers.
+       */
       const read = async (card: Card): Promise<boolean> => {
         const at = now().toISOString();
         const detailed = connecteur.detailRequest
@@ -133,7 +144,7 @@ async function searchAll({
         const { offer } = detailed;
         const rejection = rejectionOf(offer, search.criteria);
         if (rejection === "other-contract" || rejection === "other-work-mode") {
-          // Another Recherche may want it: not seen yet. Read without a request.
+          // Another Profil may want it: not seen yet. Read without a request.
           report.rejected += 1;
           return true;
         }
@@ -141,6 +152,33 @@ async function searchAll({
           runs.record({ ...seenOf(card), outcome: rejection }, at);
           report.rejected += 1;
           return true;
+        }
+        if (needsReading(offer, search.criteria)) {
+          if ("unavailable" in reader) {
+            // Every offer would fail the same way: the next Recherche reads them.
+            report.error = reader.unavailable;
+            return false;
+          }
+          let reading: ReadResult;
+          try {
+            reading = await reader.read(offer);
+          } catch (error) {
+            runs.record({ ...seenOf(card), outcome: "detail-failed" }, at);
+            report.error = `Lecture de l'offre par le LLM : ${messageOf(error)}`;
+            return true;
+          }
+          const mismatch = mismatchOf(
+            {
+              contracts: offer.contracts ?? reading.reading.contracts,
+              workModes: offer.workModes ?? reading.reading.workModes,
+            },
+            search.criteria,
+          );
+          if (mismatch) {
+            // Another Profil may want it, as above.
+            report.rejected += 1;
+            return true;
+          }
         }
         // Added by hand before: the same link is never saved twice.
         const known = annonces.withLink(card.url);
@@ -216,3 +254,6 @@ async function searchAll({
   }
   return reports;
 }
+
+const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);

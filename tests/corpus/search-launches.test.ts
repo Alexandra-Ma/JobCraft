@@ -105,6 +105,7 @@ describe("une seule Recherche à la fois (ADR 0011)", () => {
     const outcome = await launchSearch({
       db,
       connecteurs: [linkedinThat()],
+      reader: { unavailable: "Pas de LLM dans ce test." },
       now: () => at("2026-11-05T09:05:00.000Z"),
       pause,
       trigger: "job",
@@ -125,6 +126,7 @@ describe("le Journal des recherches", () => {
     await launchSearch({
       db,
       connecteurs: [linkedinThat()],
+      reader: { unavailable: "Pas de LLM dans ce test." },
       now: () => at("2026-11-05T07:00:00.000Z"),
       pause,
       trigger: "job",
@@ -177,6 +179,7 @@ describe("le Journal des recherches", () => {
         db,
         launchId: start.launchId,
         connecteurs: [linkedinThat("réseau coupé")],
+        reader: { unavailable: "Pas de LLM dans ce test." },
         now: () => at("2026-11-05T09:01:00.000Z"),
         pause,
       }),
