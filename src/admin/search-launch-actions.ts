@@ -3,7 +3,7 @@
 import { after } from "next/server";
 import { type JournalEntry, searchRunStore } from "@/corpus/search-run-store";
 import { corpusStore } from "@/corpus/store";
-import { liveConnecteurs, livePause } from "@/search/live";
+import { liveConnecteurs, livePause, liveReader } from "@/search/live";
 import { runSearches } from "@/search/run";
 import { requireSession } from "./session";
 
@@ -37,6 +37,7 @@ export async function launchSearchAction(): Promise<LaunchAnswer> {
         db: corpusStore().connection(),
         launchId: start.launchId,
         connecteurs: liveConnecteurs(),
+        reader: liveReader(),
         pause: livePause,
       });
     } catch (error) {

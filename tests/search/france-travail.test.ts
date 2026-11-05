@@ -5,7 +5,6 @@ import {
   canonicalUrl,
   franceTravailConnecteur,
   listUrl,
-  workModeOf,
 } from "@/search/connectors/france-travail";
 import type { Criteria } from "@/search/criteria";
 
@@ -109,7 +108,7 @@ describe("le Connecteur France Travail", () => {
       }),
     ).toMatchObject({
       ok: true,
-      offer: { contract: "cdi", workMode: "hybrid", closed: false },
+      offer: { contracts: ["cdi"], closed: false },
     });
     expect(
       await connecteur.detail({
@@ -119,7 +118,7 @@ describe("le Connecteur France Travail", () => {
       }),
     ).toMatchObject({
       ok: true,
-      offer: { contract: "alternance", workMode: "on-site" },
+      offer: { contracts: ["alternance"] },
     });
     expect(asked).toHaveLength(before);
   });
@@ -143,12 +142,5 @@ describe("le Connecteur France Travail", () => {
         () => new Response("{}", { status: 401 }),
       ).connecteur.list(criteria, 0),
     ).toMatchObject({ ok: false, kind: "refused" });
-  });
-
-  it("lit le mode de travail dans le texte de l'offre", () => {
-    expect(workModeOf("Poste en télétravail complet.")).toBe("remote");
-    expect(workModeOf("Full remote possible")).toBe("remote");
-    expect(workModeOf("2 jours de teletravail par semaine")).toBe("hybrid");
-    expect(workModeOf("Poste basé à Perpignan.")).toBe("on-site");
   });
 });

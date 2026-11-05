@@ -13,6 +13,8 @@ import type {
   Listed,
   Offer,
 } from "@/search/connectors/types";
+import type { Criteria } from "@/search/criteria";
+import type { OfferReader, Reading } from "@/search/reading";
 import { launchSearch, type RunOptions } from "@/search/run";
 
 const opened: CorpusStore[] = [];
@@ -25,9 +27,15 @@ function pastLaunch(runs: SearchRunStore, at: string) {
   return start.launchId;
 }
 
-/** A Recherche « job » taken and run to its end: its reports. */
-async function runSearches(options: RunOptions) {
-  const outcome = await launchSearch({ ...options, trigger: "job" });
+/**
+ * A Recherche « job » taken and run to its end: its reports. Without a reader given,
+ * no LLM: a Profil that needs one stops.
+ */
+async function runSearches({
+  reader = { unavailable: "Pas de LLM dans ce test." },
+  ...options
+}: Omit<RunOptions, "reader"> & { reader?: OfferReader }) {
+  const outcome = await launchSearch({ ...options, reader, trigger: "job" });
   if (!outcome.started) throw new Error("Une Recherche est déjà en cours.");
   return outcome.reports;
 }
@@ -240,7 +248,7 @@ describe("la recherche quotidienne", () => {
       { name: "B en CDD" },
     );
     const { connecteur } = fakeLinkedin([[card("1")]], {
-      "1": { contract: "cdd" },
+      "1": { contracts: ["cdd"] },
     });
 
     const reports = await runSearches({ db, connecteurs: [connecteur], pause });
@@ -445,5 +453,284 @@ describe("ce que les Recherches ont trouvé", () => {
         .map((link) => link.searchId)
         .toSorted(),
     ).toEqual(ids.toSorted());
+  });
+});
+
+/** Criteria wanting remote work only, and nothing else excluded. */
+const remoteOnly: Criteria = {
+  keywords: "développeur",
+  location: { kind: "france" },
+  contracts: [],
+  workModes: ["remote"],
+  maxAge: "day",
+  excludedWords: [],
+  excludedCompanies: [],
+};
+
+/**
+ * A fake LLM: what it reads in each offer (by the id that ends its title), or the
+ * error it throws; and the titles it was asked to read.
+ */
+function fakeReader(readings: Record<string, Partial<Reading> | Error>) {
+  const asked: string[] = [];
+  const reader: OfferReader = {
+    async read(offer) {
+      asked.push(offer.title);
+      const answer = readings[offer.title.split(" ").at(-1) ?? ""];
+      if (answer instanceof Error) throw answer;
+      return {
+        reading: { workModes: [], contracts: [], ...answer },
+        model: "fake",
+        inputTokens: 10,
+        outputTokens: 2,
+      };
+    },
+  };
+  return { reader, asked };
+}
+
+describe("le Mode de travail et le contrat lus dans le texte (ADR 0013)", () => {
+  it("écarte une offre sur site ou muette pour un Profil en télétravail, garde les offres au choix", async () => {
+    const { db, annonces } = fresh({ criteria: remoteOnly });
+    const { reader } = fakeReader({
+      "1": { workModes: ["on-site"] },
+      "2": { workModes: ["remote"] },
+      "3": { workModes: ["hybrid", "remote"] },
+      "4": {},
+    });
+
+    const [report] = await runSearches({
+      db,
+      connecteurs: [
+        fakeLinkedin([[card("1"), card("2"), card("3"), card("4")]]).connecteur,
+      ],
+      reader,
+      pause,
+    });
+
+    expect(report).toMatchObject({ seen: 4, created: 2, rejected: 2 });
+    expect(
+      annonces
+        .list()
+        .map((row) => row.annonce.url?.split("/").at(-1))
+        .toSorted(),
+    ).toEqual(["2", "3"]);
+  });
+
+  it("une offre écartée pour un Profil reste due à un autre", async () => {
+    const { db, annonces, runs, linkedin } = fresh(
+      { name: "A en télétravail", criteria: remoteOnly },
+      { name: "B partout" },
+    );
+    const { reader } = fakeReader({ "1": { workModes: ["on-site"] } });
+
+    const reports = await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([[card("1")]]).connecteur],
+      reader,
+      pause,
+    });
+
+    expect(reports.map((report) => [report.search, report.created])).toEqual([
+      ["A en télétravail", 0],
+      ["B partout", 1],
+    ]);
+    expect(annonces.list()).toHaveLength(1);
+    expect(runs.seen(linkedin.id, "1")?.outcome).toBe("imported");
+  });
+
+  it("ne lit rien pour un Profil qui ne coche ni contrat ni Mode de travail", async () => {
+    const { db, annonces } = fresh({});
+    const { reader, asked } = fakeReader({});
+
+    await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([[card("1")]]).connecteur],
+      reader,
+      pause,
+    });
+
+    expect(asked).toEqual([]);
+    expect(annonces.list()).toHaveLength(1);
+  });
+
+  it("ne lit que ce que la Plateforme ne dit pas : son contrat l'emporte", async () => {
+    const { db, annonces } = fresh({
+      criteria: { ...remoteOnly, contracts: ["cdi"] },
+    });
+    // The text says CDI; the Plateforme says CDD, and is believed.
+    const { reader, asked } = fakeReader({
+      "1": { workModes: ["remote"], contracts: ["cdi"] },
+      "2": { workModes: ["remote"], contracts: ["cdd"] },
+    });
+
+    await runSearches({
+      db,
+      connecteurs: [
+        fakeLinkedin([[card("1"), card("2")]], {
+          "1": { contracts: ["cdd"] },
+          "2": { contracts: ["cdi"] },
+        }).connecteur,
+      ],
+      reader,
+      pause,
+    });
+
+    // Offer 1 is set aside by its Plateforme before any reading.
+    expect(asked).toEqual(["Développeur 2"]);
+    expect(annonces.list().map((row) => row.annonce.url)).toEqual([
+      card("2").url,
+    ]);
+  });
+
+  it("une lecture qui échoue : l'offre est reprise à l'exécution suivante, l'erreur est dite", async () => {
+    const { db, annonces, runs, linkedin } = fresh({ criteria: remoteOnly });
+
+    const [first] = await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([[card("1")]]).connecteur],
+      reader: fakeReader({ "1": new Error("Réponse 529.") }).reader,
+      pause,
+    });
+
+    expect(first?.error).toBe("Lecture de l'offre par le LLM : Réponse 529.");
+    expect(runs.seen(linkedin.id, "1")?.outcome).toBe("detail-failed");
+    expect(annonces.list()).toHaveLength(0);
+
+    await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([[card("1")]]).connecteur],
+      reader: fakeReader({ "1": { workModes: ["remote"] } }).reader,
+      pause,
+    });
+
+    expect(annonces.list()).toHaveLength(1);
+  });
+
+  it("sans LLM : le Profil s'arrête à la première offre à lire, sans rien importer", async () => {
+    const { db, annonces, runs, linkedin } = fresh({ criteria: remoteOnly });
+    const { connecteur, asked } = fakeLinkedin([[card("1"), card("2")]]);
+
+    const [report] = await runSearches({
+      db,
+      connecteurs: [connecteur],
+      reader: { unavailable: "Aucun LLM." },
+      pause,
+    });
+
+    expect(report?.error).toBe("Aucun LLM.");
+    expect(asked).toEqual(["list:0", "detail:1"]);
+    expect(annonces.list()).toHaveLength(0);
+    // Not seen: the next Recherche reads it.
+    expect(runs.seen(linkedin.id, "1")).toBeUndefined();
+  });
+});
+
+describe("une offre n'est lue qu'une fois (ADR 0013)", () => {
+  it("un autre Profil qui l'écarte ne la redemande pas à la Plateforme ni au LLM", async () => {
+    const { db } = fresh({ name: "A en télétravail", criteria: remoteOnly });
+    const { reader, asked: read } = fakeReader({
+      "1": { workModes: ["on-site"] },
+    });
+    const linkedin = fakeLinkedin([[card("1")]]);
+    await runSearches({
+      db,
+      connecteurs: [linkedin.connecteur],
+      reader,
+      pause,
+    });
+    openSearchStore(db).create({
+      name: "B en télétravail",
+      criteria: remoteOnly,
+      plateformeIds: [
+        openAnnonceStore(db)
+          .plateformes()
+          .find((plateforme) => plateforme.name === "LinkedIn")?.id ?? 0,
+      ],
+      paused: false,
+    });
+
+    const reports = await runSearches({
+      db,
+      connecteurs: [linkedin.connecteur],
+      reader,
+      pause,
+    });
+
+    expect(read).toEqual(["Développeur 1"]);
+    expect(linkedin.asked.filter((ask) => ask.startsWith("detail"))).toEqual([
+      "detail:1",
+    ]);
+    expect(reports.map((report) => report.rejected)).toEqual([1, 1]);
+  });
+
+  it("un autre Profil qui la garde redemande sa page, sans la relire", async () => {
+    const { db, annonces } = fresh(
+      { name: "A en télétravail", criteria: remoteOnly },
+      {
+        name: "B en CDI",
+        criteria: { ...remoteOnly, workModes: [], contracts: ["cdi"] },
+      },
+    );
+    const { reader, asked: read } = fakeReader({
+      "1": { workModes: ["on-site"], contracts: ["cdi"] },
+    });
+    const linkedin = fakeLinkedin([[card("1")]]);
+
+    await runSearches({
+      db,
+      connecteurs: [linkedin.connecteur],
+      reader,
+      pause,
+    });
+
+    expect(read).toEqual(["Développeur 1"]);
+    expect(linkedin.asked.filter((ask) => ask.startsWith("detail"))).toEqual([
+      "detail:1",
+      "detail:1",
+    ]);
+    expect(annonces.list()).toHaveLength(1);
+  });
+
+  it("garde ce que la Plateforme dit plutôt que ce que le texte semble dire", async () => {
+    const { db, runs, linkedin } = fresh({ criteria: remoteOnly });
+    await runSearches({
+      db,
+      connecteurs: [
+        fakeLinkedin([[card("1")]], { "1": { contracts: ["cdd"] } }).connecteur,
+      ],
+      reader: fakeReader({ "1": { workModes: ["remote"], contracts: ["cdi"] } })
+        .reader,
+      pause,
+    });
+
+    expect(runs.reading(linkedin.id, "1")).toEqual({
+      workModes: ["remote"],
+      contracts: ["cdd"],
+    });
+  });
+});
+
+describe("le coût des lectures (ADR 0013)", () => {
+  it("cumule les tokens des lectures d'une exécution ; rien sans lecture", async () => {
+    const { db, runs } = fresh(
+      { name: "A en télétravail", criteria: remoteOnly },
+      { name: "B partout" },
+    );
+
+    await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([[card("1"), card("2")]]).connecteur],
+      reader: fakeReader({
+        "1": { workModes: ["remote"] },
+        "2": { workModes: ["remote"] },
+      }).reader,
+      pause,
+    });
+
+    expect(runs.runs().map((run) => run.cost)).toEqual([
+      { model: "fake", inputTokens: 20, outputTokens: 4 },
+      undefined,
+    ]);
   });
 });

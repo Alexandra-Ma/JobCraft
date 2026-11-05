@@ -387,4 +387,27 @@ export const migrations: Migration[] = [
       ALTER TABLE search_runs_next RENAME TO search_runs;
     `);
   },
+  // 17. What each offer says of its ways of working and its contracts, by its
+  // Plateforme or read in its text by the LLM (ADR 0013): read once, for every Profil.
+  `
+  CREATE TABLE IF NOT EXISTS offer_readings (
+    plateforme_id INTEGER NOT NULL REFERENCES plateformes (id),
+    external_id TEXT NOT NULL,
+    work_modes TEXT NOT NULL,
+    contracts TEXT NOT NULL,
+    read_at TEXT NOT NULL,
+    PRIMARY KEY (plateforme_id, external_id)
+  );
+  `,
+  // 18. What the readings of the offers cost in each run (ADR 0013): the model, and the
+  // tokens of every reading of the run together.
+  (db) => {
+    const columns = db.prepare("PRAGMA table_info(search_runs)").all();
+    if (columns.some((column) => column.name === "model")) return;
+    db.exec(`
+      ALTER TABLE search_runs ADD COLUMN model TEXT;
+      ALTER TABLE search_runs ADD COLUMN input_tokens INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE search_runs ADD COLUMN output_tokens INTEGER NOT NULL DEFAULT 0;
+    `);
+  },
 ];

@@ -1,11 +1,12 @@
 import { z } from "zod";
-import type { Contract, Criteria, MaxAge, WorkMode } from "../criteria.ts";
+import type { Contract, Criteria, MaxAge, OfferContract } from "../criteria.ts";
 import type { Card, Connecteur, Detailed, Listed, Offer } from "./types.ts";
 
 /**
  * France Travail, by its official API « Offres d'emploi v2 »: an application token
  * (OAuth2, client credentials), then a search whose answer already holds the text of
- * each offer. Its contracts and ways of working are checked by our code.
+ * each offer. Its contract is checked by our code; it has no field for the Mode de
+ * travail, read in the text of the offer (ADR 0013).
  */
 const tokenUrl =
   "https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire";
@@ -59,25 +60,10 @@ const contracts: Record<string, Contract> = {
   LIB: "freelance",
 };
 
-const contractOf = (offer: ApiOffer): Contract | "other" =>
+const contractOf = (offer: ApiOffer): OfferContract =>
   offer.alternance
     ? "alternance"
     : (contracts[offer.typeContrat ?? ""] ?? "other");
-
-/**
- * The way of working an offer tells in its text: France Travail has no field for it.
- * Full remote, then any remote work (hybrid), otherwise on site.
- */
-export function workModeOf(text: string): WorkMode {
-  if (
-    /t[ée]l[ée]travail\s+(complet|total|int[ée]gral|[àa]\s*100)|full\s*remote|100\s*%\s*(t[ée]l[ée]travail|remote)/i.test(
-      text,
-    )
-  ) {
-    return "remote";
-  }
-  return /t[ée]l[ée]travail|hybride|remote/i.test(text) ? "hybrid" : "on-site";
-}
 
 const day = z.iso.date();
 
@@ -94,8 +80,7 @@ function offerOf(offer: ApiOffer): Offer {
     ...(posted && day.safeParse(posted).success ? { postedAt: posted } : {}),
     // The API gives only the offers still open.
     closed: false,
-    contract: contractOf(offer),
-    workMode: workModeOf(`${offer.intitule}\n${text}`),
+    contracts: [contractOf(offer)],
   };
 }
 

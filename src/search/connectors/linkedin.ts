@@ -22,7 +22,10 @@ const ages: Record<MaxAge, string> = {
   month: "r2592000",
 };
 
-/** `f_WT`: on site, remote, hybrid. */
+/**
+ * `f_WT`: on site, remote, hybrid. Without an account, LinkedIn ignores it (seen on
+ * 2026-11-05): sent in case it filters again, the text of the offer is read (ADR 0013).
+ */
 const workModes: Record<WorkMode, string> = {
   "on-site": "1",
   remote: "2",
@@ -31,8 +34,8 @@ const workModes: Record<WorkMode, string> = {
 
 /**
  * `f_JT`: LinkedIn knows neither CDI nor CDD, only full time (F), part time (P),
- * contract (C), temporary (T), internship (I) and other (O). Approximate, and never
- * checked again after the page of the offer.
+ * contract (C), temporary (T), internship (I) and other (O). Approximate; and ignored
+ * without an account, like `f_WT`: the contract is read in the text of the offer.
  */
 const jobTypes: Record<Contract, string[]> = {
   cdi: ["F"],

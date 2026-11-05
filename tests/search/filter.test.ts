@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Offer } from "@/search/connectors/types";
 import type { Criteria } from "@/search/criteria";
-import { rejectionOf } from "@/search/filter";
+import { mismatchOf, needsReading, rejectionOf } from "@/search/filter";
 
 const criteria: Criteria = {
   keywords: "développeur",
@@ -55,19 +55,77 @@ describe("le filtre commun", () => {
       workModes: ["remote" as const, "hybrid" as const],
     };
 
-    expect(rejectionOf(offer({ contract: "cdd" }), wanting)).toBe(
+    expect(rejectionOf(offer({ contracts: ["cdd"] }), wanting)).toBe(
       "other-contract",
     );
-    expect(rejectionOf(offer({ contract: "other" }), wanting)).toBe(
+    expect(rejectionOf(offer({ contracts: ["other"] }), wanting)).toBe(
       "other-contract",
     );
-    expect(rejectionOf(offer({ workMode: "on-site" }), wanting)).toBe(
+    expect(rejectionOf(offer({ workModes: ["on-site"] }), wanting)).toBe(
       "other-work-mode",
     );
     expect(
-      rejectionOf(offer({ contract: "cdi", workMode: "hybrid" }), wanting),
+      rejectionOf(
+        offer({ contracts: ["cdi"], workModes: ["hybrid"] }),
+        wanting,
+      ),
     ).toBeUndefined();
-    // Not said by the Plateforme (LinkedIn filters itself): kept.
+    // Not said by the Plateforme: kept, its text is read.
     expect(rejectionOf(offer(), wanting)).toBeUndefined();
+  });
+});
+
+describe("le contrat et le Mode de travail d'une offre", () => {
+  const remoteCdi: Criteria = {
+    ...criteria,
+    contracts: ["cdi"],
+    workModes: ["remote"],
+  };
+
+  it("gardent une offre dont un des choix est voulu", () => {
+    expect(
+      mismatchOf(
+        { contracts: ["cdd", "cdi"], workModes: ["hybrid", "remote"] },
+        remoteCdi,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("gardent une offre muette sur son contrat, ou sur son Mode de travail pour un Profil qui accepte autre chose que le télétravail", () => {
+    expect(mismatchOf({ contracts: [] }, remoteCdi)).toBeUndefined();
+    expect(
+      mismatchOf(
+        { workModes: [] },
+        { ...criteria, workModes: ["remote", "hybrid"] },
+      ),
+    ).toBeUndefined();
+  });
+
+  it("écartent une offre muette sur son Mode de travail pour un Profil en télétravail seulement", () => {
+    expect(mismatchOf({ workModes: [] }, remoteCdi)).toBe("other-work-mode");
+  });
+
+  it("écartent une offre dont aucun choix n'est voulu", () => {
+    expect(mismatchOf({ contracts: ["freelance"] }, remoteCdi)).toBe(
+      "other-contract",
+    );
+    expect(mismatchOf({ workModes: ["on-site", "hybrid"] }, remoteCdi)).toBe(
+      "other-work-mode",
+    );
+  });
+
+  it("n'écartent rien quand le Profil de recherche ne coche rien", () => {
+    expect(
+      mismatchOf({ contracts: ["other"], workModes: ["on-site"] }, criteria),
+    ).toBeUndefined();
+  });
+
+  it("demandent une lecture seulement pour ce que le Profil veut et que la Plateforme n'a pas dit", () => {
+    expect(needsReading({}, criteria)).toBe(false);
+    expect(needsReading({}, { ...criteria, workModes: ["remote"] })).toBe(true);
+    expect(
+      needsReading({ contracts: ["cdi"] }, { ...criteria, contracts: ["cdi"] }),
+    ).toBe(false);
+    expect(needsReading({ contracts: ["cdi"] }, remoteCdi)).toBe(true);
   });
 });

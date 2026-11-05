@@ -161,6 +161,13 @@ peut être mis en pause ; supprimé alors que des Annonces en viennent, il est a
 compte toujours dans les statistiques.
 _Avoid_: Cible de recherche (une Cible est autre chose), alerte, filtre, requête, veille
 
+**Mode de travail**:
+Où le poste d'une offre se fait : en télétravail (entièrement ou presque à distance, avec
+des venues ponctuelles au plus), hybride (des jours réguliers sur site, ou un télétravail
+possible sans plus de précision) ou sur site (sans télétravail, sauf exception). Une offre
+peut en proposer plusieurs, ou n'en dire aucun.
+_Avoid_: remote, lieu de travail, modalité
+
 **Recherche**:
 Un passage sur tous les Profils de recherche actifs, qui interroge leurs Plateformes et
 crée les Annonces à traiter. Elle est manuelle quand Alexandra la lance depuis le

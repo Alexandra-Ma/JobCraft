@@ -4,7 +4,7 @@
 // it; with 0 when a Recherche is already running (ADR 0011).
 import "./load-env.ts";
 import { openCorpusStore } from "../src/corpus/store.ts";
-import { liveConnecteurs, livePause } from "../src/search/live.ts";
+import { liveConnecteurs, livePause, liveReader } from "../src/search/live.ts";
 import { launchSearch } from "../src/search/run.ts";
 
 const path = process.env.DATABASE_PATH;
@@ -24,6 +24,7 @@ try {
   const outcome = await launchSearch({
     db: store.connection(),
     connecteurs: liveConnecteurs(),
+    reader: liveReader(),
     pause: livePause,
     trigger: "job",
   });

@@ -1,4 +1,4 @@
-import type { Contract, Criteria, WorkMode } from "../criteria.ts";
+import type { Criteria, OfferContract, WorkMode } from "../criteria.ts";
 
 /** An offer as a list of the Plateforme shows it: enough to know whether it was seen. */
 export type Card = {
@@ -22,11 +22,12 @@ export type Offer = {
   /** Applications are closed: not kept, only offers still open are searched. */
   closed: boolean;
   /**
-   * Its contract and way of working, when the Plateforme says them and does not filter
-   * on them itself: then checked against the Recherche (`other`: none of ours).
+   * Its contracts and ways of working, when the Plateforme says them itself; checked
+   * against the Profil de recherche. Left out, the text of the offer is read for them
+   * (ADR 0013).
    */
-  contract?: Contract | "other";
-  workMode?: WorkMode;
+  contracts?: OfferContract[];
+  workModes?: WorkMode[];
 };
 
 /**
