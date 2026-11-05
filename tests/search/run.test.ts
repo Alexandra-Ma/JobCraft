@@ -710,3 +710,27 @@ describe("une offre n'est lue qu'une fois (ADR 0013)", () => {
     });
   });
 });
+
+describe("le coût des lectures (ADR 0013)", () => {
+  it("cumule les tokens des lectures d'une exécution ; rien sans lecture", async () => {
+    const { db, runs } = fresh(
+      { name: "A en télétravail", criteria: remoteOnly },
+      { name: "B partout" },
+    );
+
+    await runSearches({
+      db,
+      connecteurs: [fakeLinkedin([[card("1"), card("2")]]).connecteur],
+      reader: fakeReader({
+        "1": { workModes: ["remote"] },
+        "2": { workModes: ["remote"] },
+      }).reader,
+      pause,
+    });
+
+    expect(runs.runs().map((run) => run.cost)).toEqual([
+      { model: "fake", inputTokens: 20, outputTokens: 4 },
+      undefined,
+    ]);
+  });
+});

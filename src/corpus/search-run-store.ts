@@ -68,6 +68,15 @@ export type SearchRun = {
   created: number;
   rejected: number;
   error?: string;
+  /** What the readings of its offers cost (ADR 0013), when it read some. */
+  cost?: RunCost;
+};
+
+/** The model that read the offers of a run, and the tokens of all its readings. */
+export type RunCost = {
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
 };
 
 const seenRow = z.object({
@@ -87,6 +96,9 @@ const runRow = z.object({
   created: z.number(),
   rejected: z.number(),
   error: z.string().nullable(),
+  model: z.string().nullable(),
+  input_tokens: z.number(),
+  output_tokens: z.number(),
 });
 
 const launchRow = z.object({
@@ -126,6 +138,15 @@ export function openSearchRunStore(db: DatabaseSync) {
         created: row.created,
         rejected: row.rejected,
         ...(row.error === null ? {} : { error: row.error }),
+        ...(row.model === null
+          ? {}
+          : {
+              cost: {
+                model: row.model,
+                inputTokens: row.input_tokens,
+                outputTokens: row.output_tokens,
+              },
+            }),
       }));
   }
 
@@ -214,7 +235,7 @@ export function openSearchRunStore(db: DatabaseSync) {
     /** Records a run; not for a Recherche deleted in the meantime. */
     addRun(run: Omit<SearchRun, "id">) {
       db.prepare(
-        "INSERT INTO search_runs (launch_id, started_at, finished_at, search_id, plateforme_id, seen, created, rejected, error) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM searches WHERE id = ?)",
+        "INSERT INTO search_runs (launch_id, started_at, finished_at, search_id, plateforme_id, seen, created, rejected, error, model, input_tokens, output_tokens) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM searches WHERE id = ?)",
       ).run(
         run.launchId,
         run.startedAt,
@@ -225,6 +246,9 @@ export function openSearchRunStore(db: DatabaseSync) {
         run.created,
         run.rejected,
         run.error ?? null,
+        run.cost?.model ?? null,
+        run.cost?.inputTokens ?? 0,
+        run.cost?.outputTokens ?? 0,
         run.searchId,
       );
     },

@@ -399,4 +399,15 @@ export const migrations: Migration[] = [
     PRIMARY KEY (plateforme_id, external_id)
   );
   `,
+  // 18. What the readings of the offers cost in each run (ADR 0013): the model, and the
+  // tokens of every reading of the run together.
+  (db) => {
+    const columns = db.prepare("PRAGMA table_info(search_runs)").all();
+    if (columns.some((column) => column.name === "model")) return;
+    db.exec(`
+      ALTER TABLE search_runs ADD COLUMN model TEXT;
+      ALTER TABLE search_runs ADD COLUMN input_tokens INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE search_runs ADD COLUMN output_tokens INTEGER NOT NULL DEFAULT 0;
+    `);
+  },
 ];

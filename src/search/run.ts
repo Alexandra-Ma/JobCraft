@@ -3,6 +3,7 @@ import { openAnnonceStore } from "../corpus/annonce-store.ts";
 import {
   type LaunchTrigger,
   openSearchRunStore,
+  type RunCost,
 } from "../corpus/search-run-store.ts";
 import { openSearchStore } from "../corpus/search-store.ts";
 import type { Card, Connecteur } from "./connectors/types.ts";
@@ -116,6 +117,8 @@ async function searchAll({
       const plateformeId = plateformeIds.get(name);
       if (!connecteur || plateformeId === undefined) continue;
       const startedAt = now().toISOString();
+      /** What the readings of this run cost, once it read an offer. */
+      let cost: RunCost | undefined;
       const report: RunReport = {
         search: search.name,
         plateforme: name,
@@ -169,6 +172,11 @@ async function searchAll({
               report.error = `Lecture de l'offre par le LLM : ${messageOf(error)}`;
               return true;
             }
+            cost = {
+              model: result.model,
+              inputTokens: (cost?.inputTokens ?? 0) + result.inputTokens,
+              outputTokens: (cost?.outputTokens ?? 0) + result.outputTokens,
+            };
             // What the Plateforme says wins over what the text seems to say.
             terms = {
               contracts: offer.contracts ?? result.reading.contracts,
@@ -256,6 +264,7 @@ async function searchAll({
         created: report.created,
         rejected: report.rejected,
         ...(report.error ? { error: report.error } : {}),
+        ...(cost ? { cost } : {}),
       });
       reports.push(report);
     }

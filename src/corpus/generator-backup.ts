@@ -163,6 +163,10 @@ const tables = {
     created: z.number(),
     rejected: z.number(),
     error: z.string().nullable(),
+    // An export from before the readings of the offers (ADR 0013): no cost.
+    model: z.string().nullable().default(null),
+    input_tokens: z.number().default(0),
+    output_tokens: z.number().default(0),
   }),
 };
 
