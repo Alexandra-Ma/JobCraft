@@ -154,27 +154,29 @@ async function searchAll({
           return true;
         }
         if (needsReading(offer, search.criteria)) {
-          if ("unavailable" in reader) {
-            // Every offer would fail the same way: the next Recherche reads them.
-            report.error = reader.unavailable;
-            return false;
+          let terms = runs.reading(plateformeId, card.externalId);
+          if (!terms) {
+            if ("unavailable" in reader) {
+              // Every offer would fail the same way: the next Recherche reads them.
+              report.error = reader.unavailable;
+              return false;
+            }
+            let result: ReadResult;
+            try {
+              result = await reader.read(offer);
+            } catch (error) {
+              runs.record({ ...seenOf(card), outcome: "detail-failed" }, at);
+              report.error = `Lecture de l'offre par le LLM : ${messageOf(error)}`;
+              return true;
+            }
+            // What the Plateforme says wins over what the text seems to say.
+            terms = {
+              contracts: offer.contracts ?? result.reading.contracts,
+              workModes: offer.workModes ?? result.reading.workModes,
+            };
+            runs.saveReading(plateformeId, card.externalId, terms, at);
           }
-          let reading: ReadResult;
-          try {
-            reading = await reader.read(offer);
-          } catch (error) {
-            runs.record({ ...seenOf(card), outcome: "detail-failed" }, at);
-            report.error = `Lecture de l'offre par le LLM : ${messageOf(error)}`;
-            return true;
-          }
-          const mismatch = mismatchOf(
-            {
-              contracts: offer.contracts ?? reading.reading.contracts,
-              workModes: offer.workModes ?? reading.reading.workModes,
-            },
-            search.criteria,
-          );
-          if (mismatch) {
+          if (mismatchOf(terms, search.criteria)) {
             // Another Profil may want it, as above.
             report.rejected += 1;
             return true;
@@ -230,6 +232,12 @@ async function searchAll({
             if (seen.annonceId !== undefined) {
               searches.link(seen.annonceId, search.id);
             }
+            continue;
+          }
+          // Already read, and not for this Profil: no request, no reading (ADR 0013).
+          const known = runs.reading(plateformeId, card.externalId);
+          if (known && mismatchOf(known, search.criteria)) {
+            report.rejected += 1;
             continue;
           }
           if (!(await read(card))) break pages;

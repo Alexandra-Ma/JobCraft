@@ -6,6 +6,7 @@ import {
   generatedCvSchema,
   reportSchema,
 } from "../generator/cv.ts";
+import { offerContracts, workModes } from "../search/criteria.ts";
 import { annonceStatuses } from "./annonce-store.ts";
 import { candidatureStatuses, candidatureTypes } from "./candidature-store.ts";
 import { launchesByDay } from "./search-launch-days.ts";
@@ -136,6 +137,14 @@ const tables = {
     plateforme_id: z.number(),
     external_id: z.string(),
   }),
+  // What each offer says of its ways of working and contracts (ADR 0013).
+  offer_readings: z.object({
+    plateforme_id: z.number(),
+    external_id: z.string(),
+    work_modes: z.array(z.enum(workModes)),
+    contracts: z.array(z.enum(offerContracts)),
+    read_at: z.string(),
+  }),
   // The Recherches (ADR 0011), then the runs each one did.
   search_launches: z.object({
     id: z.number(),
@@ -172,6 +181,7 @@ const jsonColumns: Record<Table, string[]> = {
   annonce_searches: [],
   seen_offers: [],
   search_seen: [],
+  offer_readings: ["work_modes", "contracts"],
   search_launches: [],
   search_runs: [],
 };
@@ -189,6 +199,7 @@ const tableNames: Table[] = [
   "annonce_searches",
   "seen_offers",
   "search_seen",
+  "offer_readings",
   "search_launches",
   "search_runs",
 ];
@@ -214,6 +225,8 @@ export const generatorDumpSchema = z
     annonce_searches: z.array(tables.annonce_searches).default([]),
     seen_offers: z.array(tables.seen_offers).default([]),
     search_seen: z.array(tables.search_seen).default([]),
+    // An export from before the readings of the offers has none: they are read again.
+    offer_readings: z.array(tables.offer_readings).default([]),
     // An export from before the Recherches were recorded: one Recherche « job » per day.
     search_launches: z.array(tables.search_launches).optional(),
     search_runs: z

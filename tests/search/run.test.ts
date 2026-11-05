@@ -625,3 +625,88 @@ describe("le Mode de travail et le contrat lus dans le texte (ADR 0013)", () => 
     expect(runs.seen(linkedin.id, "1")).toBeUndefined();
   });
 });
+
+describe("une offre n'est lue qu'une fois (ADR 0013)", () => {
+  it("un autre Profil qui l'écarte ne la redemande pas à la Plateforme ni au LLM", async () => {
+    const { db } = fresh({ name: "A en télétravail", criteria: remoteOnly });
+    const { reader, asked: read } = fakeReader({
+      "1": { workModes: ["on-site"] },
+    });
+    const linkedin = fakeLinkedin([[card("1")]]);
+    await runSearches({
+      db,
+      connecteurs: [linkedin.connecteur],
+      reader,
+      pause,
+    });
+    openSearchStore(db).create({
+      name: "B en télétravail",
+      criteria: remoteOnly,
+      plateformeIds: [
+        openAnnonceStore(db)
+          .plateformes()
+          .find((plateforme) => plateforme.name === "LinkedIn")?.id ?? 0,
+      ],
+      paused: false,
+    });
+
+    const reports = await runSearches({
+      db,
+      connecteurs: [linkedin.connecteur],
+      reader,
+      pause,
+    });
+
+    expect(read).toEqual(["Développeur 1"]);
+    expect(linkedin.asked.filter((ask) => ask.startsWith("detail"))).toEqual([
+      "detail:1",
+    ]);
+    expect(reports.map((report) => report.rejected)).toEqual([1, 1]);
+  });
+
+  it("un autre Profil qui la garde redemande sa page, sans la relire", async () => {
+    const { db, annonces } = fresh(
+      { name: "A en télétravail", criteria: remoteOnly },
+      {
+        name: "B en CDI",
+        criteria: { ...remoteOnly, workModes: [], contracts: ["cdi"] },
+      },
+    );
+    const { reader, asked: read } = fakeReader({
+      "1": { workModes: ["on-site"], contracts: ["cdi"] },
+    });
+    const linkedin = fakeLinkedin([[card("1")]]);
+
+    await runSearches({
+      db,
+      connecteurs: [linkedin.connecteur],
+      reader,
+      pause,
+    });
+
+    expect(read).toEqual(["Développeur 1"]);
+    expect(linkedin.asked.filter((ask) => ask.startsWith("detail"))).toEqual([
+      "detail:1",
+      "detail:1",
+    ]);
+    expect(annonces.list()).toHaveLength(1);
+  });
+
+  it("garde ce que la Plateforme dit plutôt que ce que le texte semble dire", async () => {
+    const { db, runs, linkedin } = fresh({ criteria: remoteOnly });
+    await runSearches({
+      db,
+      connecteurs: [
+        fakeLinkedin([[card("1")]], { "1": { contracts: ["cdd"] } }).connecteur,
+      ],
+      reader: fakeReader({ "1": { workModes: ["remote"], contracts: ["cdi"] } })
+        .reader,
+      pause,
+    });
+
+    expect(runs.reading(linkedin.id, "1")).toEqual({
+      workModes: ["remote"],
+      contracts: ["cdd"],
+    });
+  });
+});

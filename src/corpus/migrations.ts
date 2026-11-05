@@ -387,4 +387,16 @@ export const migrations: Migration[] = [
       ALTER TABLE search_runs_next RENAME TO search_runs;
     `);
   },
+  // 17. What each offer says of its ways of working and its contracts, by its
+  // Plateforme or read in its text by the LLM (ADR 0013): read once, for every Profil.
+  `
+  CREATE TABLE IF NOT EXISTS offer_readings (
+    plateforme_id INTEGER NOT NULL REFERENCES plateformes (id),
+    external_id TEXT NOT NULL,
+    work_modes TEXT NOT NULL,
+    contracts TEXT NOT NULL,
+    read_at TEXT NOT NULL,
+    PRIMARY KEY (plateforme_id, external_id)
+  );
+  `,
 ];

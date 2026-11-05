@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { parisDay as parisDayOf, parisHour } from "../lib/paris-time.ts";
+import { type Reading, readingSchema } from "../search/reading.ts";
 import { parisDay } from "./search-launch-days.ts";
 import { corpusStore } from "./store.ts";
 
@@ -155,6 +156,43 @@ export function openSearchRunStore(db: DatabaseSync) {
         outcome: seen.outcome,
         ...(seen.annonce_id === null ? {} : { annonceId: seen.annonce_id }),
       };
+    },
+
+    /** What an offer says of its ways of working and contracts, once read (ADR 0013). */
+    reading(plateformeId: number, externalId: string): Reading | undefined {
+      const row = db
+        .prepare(
+          "SELECT work_modes, contracts FROM offer_readings WHERE plateforme_id = ? AND external_id = ?",
+        )
+        .get(plateformeId, externalId);
+      if (!row) return undefined;
+      const read = z
+        .object({ work_modes: z.string(), contracts: z.string() })
+        .parse(row);
+      return readingSchema.parse({
+        workModes: JSON.parse(read.work_modes),
+        contracts: JSON.parse(read.contracts),
+      });
+    },
+
+    /** Keeps what an offer says, so that it is never read again. */
+    saveReading(
+      plateformeId: number,
+      externalId: string,
+      reading: Reading,
+      at: string,
+    ) {
+      db.prepare(
+        `INSERT INTO offer_readings (plateforme_id, external_id, work_modes, contracts, read_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (plateforme_id, external_id) DO UPDATE SET work_modes = excluded.work_modes, contracts = excluded.contracts, read_at = excluded.read_at`,
+      ).run(
+        plateformeId,
+        externalId,
+        JSON.stringify(reading.workModes),
+        JSON.stringify(reading.contracts),
+        at,
+      );
     },
 
     /** Records what became of an offer; a second time (a detail that failed), replaces it. */

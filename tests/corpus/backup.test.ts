@@ -320,6 +320,12 @@ describe("the CV generator in the backups", () => {
       "2026-11-02T07:00:00.000Z",
     );
     searches.met(search, 1, "4483064991");
+    runs.saveReading(
+      1,
+      "4483064991",
+      { workModes: ["remote"], contracts: ["cdi"] },
+      "2026-11-02T07:00:30.000Z",
+    );
     const launch = runs.startLaunch(
       "job",
       new Date("2026-11-02T07:00:00.000Z"),
