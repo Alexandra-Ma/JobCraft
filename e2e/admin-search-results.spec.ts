@@ -72,7 +72,7 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
   const job = `Développeuse Elm ${stamp}`;
   await logIn(page);
   await page.goto("/admin/candidatures/recherches/nouvelle");
-  const form = page.getByRole("form", { name: "Recherche" });
+  const form = page.getByRole("form", { name: "Profil de recherche" });
   await form.getByLabel("Nom").fill(name);
   await form.getByLabel("Mots-clés").fill(`elm ${stamp}`);
   await form.getByLabel("France entière").check();
@@ -84,13 +84,13 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
 
   await page.goto("/admin");
   const card = page.getByRole("region", { name: "Recherches" });
-  await expect(card).toContainText("ce matin");
+  await expect(card).toContainText("aujourd'hui");
   await expect(card).toContainText(
     "LinkedIn : LinkedIn refuse les requêtes (429).",
   );
 
   await card
-    .getByRole("link", { name: /nouvelles? Annonces? ce matin/ })
+    .getByRole("link", { name: /nouvelles? Annonces? aujourd'hui/ })
     .click();
   await expect(page).toHaveURL(/\/admin\/annonces\?origin=searches$/);
   const table = page.getByRole("table", { name: "Les Annonces" });
@@ -108,7 +108,7 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
   await page.goto("/admin/annonces?origin=searches");
   await table.getByRole("link", { name: job }).click();
   await expect(page.getByRole("main")).toContainText(
-    `Trouvée par la Recherche « ${name} »`,
+    `Trouvée par le Profil de recherche « ${name} »`,
   );
   await page.getByRole("link", { name: `« ${name} »` }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -119,7 +119,7 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
   ).toContainText("LinkedIn : LinkedIn refuse les requêtes (429).");
   await expect(
     page
-      .getByRole("table", { name: "Les Recherches" })
+      .getByRole("table", { name: "Les Profils de recherche" })
       .getByRole("row")
       .filter({ hasText: name }),
   ).toContainText("1 vue, 1 créée, en échec");
@@ -145,7 +145,7 @@ test("a Recherche some Annonce came from is archived when deleted, and stays in 
   const name = `Dev Gleam ${stamp}`;
   await logIn(page);
   await page.goto("/admin/candidatures/recherches/nouvelle");
-  const form = page.getByRole("form", { name: "Recherche" });
+  const form = page.getByRole("form", { name: "Profil de recherche" });
   await form.getByLabel("Nom").fill(name);
   await form.getByLabel("Mots-clés").fill(`gleam ${stamp}`);
   await form.getByLabel("France entière").check();
@@ -165,17 +165,19 @@ test("a Recherche some Annonce came from is archived when deleted, and stays in 
 
   await page.goto(path);
   await expect(page.getByRole("main")).toContainText(
-    "Une Annonce en vient : elle disparaît de la liste, mais reste dans les statistiques.",
+    "Une Annonce en vient : il disparaît de la liste, mais reste dans les statistiques.",
   );
-  await confirmDeletion(page, "cette Recherche");
+  await confirmDeletion(page, "ce Profil de recherche");
   await expect(page).toHaveURL("/admin/candidatures/recherches");
   await expect(
-    page.getByRole("table", { name: "Les Recherches" }).getByText(name),
+    page
+      .getByRole("table", { name: "Les Profils de recherche" })
+      .getByText(name),
   ).toHaveCount(0);
-  await stats.getByText(/^Recherches archivées/).click();
+  await stats.getByText(/^Profils archivés/).click();
   await expect(
     page
-      .getByRole("table", { name: "Statistiques des Recherches archivées" })
+      .getByRole("table", { name: "Statistiques des Profils archivés" })
       .getByRole("row")
       .filter({ hasText: name }),
   ).toBeVisible();

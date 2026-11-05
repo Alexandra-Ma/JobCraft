@@ -40,7 +40,7 @@ try {
     connecteurs: connecteurs(fetchPage),
     pause,
   });
-  if (reports.length === 0) console.log("Aucune Recherche active.");
+  if (reports.length === 0) console.log("Aucun Profil de recherche actif.");
   for (const report of reports) {
     console.log(
       `${report.search} sur ${report.plateforme} : ${report.seen} offre(s) vue(s), ${report.created} Annonce(s) créée(s), ${report.rejected} écartée(s).${report.error ? ` Erreur : ${report.error}` : ""}`,

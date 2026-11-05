@@ -54,7 +54,7 @@ function lastRunCell(row: Row) {
 const columns: Column<Row>[] = [
   {
     col: "name",
-    label: "Recherche",
+    label: "Profil",
     wrap: true,
     sortValue: (row) => row.name,
     cell: (row) => (
@@ -106,7 +106,7 @@ const columns: Column<Row>[] = [
   },
   {
     col: "last",
-    label: "Dernière exécution",
+    label: "Dernière Recherche",
     sortValue: (row) => row.lastRuns[0]?.startedAt,
     cell: lastRunCell,
   },
@@ -119,7 +119,7 @@ type StatsRow = { id: number; name: string; stats: SearchStats };
 const statsColumns: Column<StatsRow>[] = [
   {
     col: "name",
-    label: "Recherche",
+    label: "Profil",
     wrap: true,
     cell: (row) => row.name,
   },
@@ -144,7 +144,7 @@ function StatsTable({ caption, rows }: { caption: string; rows: StatsRow[] }) {
       rowKey={(row) => String(row.id)}
       sort={{ col: "name", order: "asc" }}
       hrefOf={() => searchesPath}
-      empty="Aucune Recherche."
+      empty="Aucun Profil de recherche."
     />
   );
 }
@@ -208,12 +208,12 @@ export default async function Recherches({
     <main className={`space-y-6 ${pagePadding}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">
-          Recherches{" "}
+          Profils de recherche{" "}
           <span className="font-medium text-muted">{searches.length}</span>
         </h1>
         <Link
           href={newSearchPath}
-          aria-label="Ajouter une Recherche"
+          aria-label="Ajouter un Profil de recherche"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-surface px-3 font-semibold text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:text-accent hover:shadow-[0_0_0_1px_var(--accent)]"
         >
           <Plus aria-hidden="true" size={16} strokeWidth={2} />
@@ -221,7 +221,7 @@ export default async function Recherches({
         </Link>
       </div>
       <p className="max-w-3xl text-muted">
-        Chaque matin à 8 h, chaque Recherche active est faite sur ses
+        Chaque matin à 8 h, une Recherche passe sur chaque Profil actif et ses
         Plateformes : les offres nouvelles et encore ouvertes deviennent des
         Annonces à traiter.
       </p>
@@ -246,7 +246,7 @@ export default async function Recherches({
         </aside>
       ) : null}
       <DataTable
-        caption="Les Recherches"
+        caption="Les Profils de recherche"
         columns={columns}
         rows={sortRows(searches, columns, sort)}
         rowKey={(row) => String(row.id)}
@@ -254,7 +254,7 @@ export default async function Recherches({
         hrefOf={(next) =>
           `${searchesPath}?${new URLSearchParams({ [sortParam]: next.col, [orderParam]: next.order })}`
         }
-        empty="Aucune Recherche pour l'instant : ajoutez la première pour recevoir des Annonces chaque matin."
+        empty="Aucun Profil de recherche pour l'instant : ajoutez le premier pour recevoir des Annonces chaque matin."
       />
       {searches.length + archived.length > 0 ? (
         <section aria-labelledby="statistiques" className="space-y-3">
@@ -262,13 +262,13 @@ export default async function Recherches({
             Statistiques
           </h2>
           <p className="max-w-3xl text-sm text-muted">
-            Depuis la création de chaque Recherche : les offres rencontrées, les
-            Annonces trouvées (une Annonce trouvée par deux Recherches compte
-            pour chacune), celles retenues, leurs Candidatures envoyées et
-            celles qui ont obtenu un entretien.
+            Depuis la création de chaque Profil : les offres rencontrées, les
+            Annonces trouvées (une Annonce trouvée par deux Profils compte pour
+            chacun), celles retenues, leurs Candidatures envoyées et celles qui
+            ont obtenu un entretien.
           </p>
           <StatsTable
-            caption="Statistiques par Recherche"
+            caption="Statistiques par Profil de recherche"
             rows={searches
               .toSorted((a, b) => a.name.localeCompare(b.name, "fr"))
               .map(statsOf)}
@@ -276,10 +276,10 @@ export default async function Recherches({
           {archived.length > 0 ? (
             <details className="space-y-3">
               <summary className="min-h-11 cursor-pointer py-2 font-medium">
-                Recherches archivées ({archived.length})
+                Profils archivés ({archived.length})
               </summary>
               <StatsTable
-                caption="Statistiques des Recherches archivées"
+                caption="Statistiques des Profils archivés"
                 rows={archived}
               />
             </details>

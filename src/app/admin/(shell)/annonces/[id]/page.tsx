@@ -123,13 +123,13 @@ export default async function Annonce({
       {finders.length > 0 ? (
         <p className="text-muted">
           {finders.length === 1
-            ? "Trouvée par la Recherche "
-            : "Trouvée par les Recherches "}
+            ? "Trouvée par le Profil de recherche "
+            : "Trouvée par les Profils de recherche "}
           {finders.map((search, index) => (
             <span key={search.id}>
               {index > 0 ? ", " : ""}
               {search.archivedAt ? (
-                `« ${search.name} » (archivée)`
+                `« ${search.name} » (archivé)`
               ) : (
                 <Link
                   href={`${searchesPath}/${search.id}`}

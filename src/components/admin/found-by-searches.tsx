@@ -30,7 +30,7 @@ export function FoundBySearches({
         <p className="px-4 py-4 text-sm text-muted">
           Aucune recherche faite pour l'instant.{" "}
           <Link href={newSearchPath} className="font-medium text-accent">
-            Créer une Recherche
+            Créer un Profil de recherche
           </Link>
         </p>
       </Card>
@@ -38,7 +38,7 @@ export function FoundBySearches({
   }
   const when =
     lastRun.day === today
-      ? "ce matin"
+      ? "aujourd'hui"
       : `le ${shortDay.format(new Date(`${lastRun.day}T12:00:00`))}`;
   return (
     <Card id="recherches" title="Recherches">
@@ -58,7 +58,7 @@ export function FoundBySearches({
           <p key={error} className="m-0 text-sm text-error">
             {error}{" "}
             <Link href={searchesPath} className="font-medium">
-              Voir les Recherches
+              Voir les Profils de recherche
             </Link>
           </p>
         ))}

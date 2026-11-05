@@ -10,7 +10,7 @@ const searches = "/admin/candidatures/recherches";
  */
 async function saveSearch(page: Page, name: string) {
   await page.goto(`${searches}/nouvelle`);
-  const form = page.getByRole("form", { name: "Recherche" });
+  const form = page.getByRole("form", { name: "Profil de recherche" });
   await form.getByLabel("Nom").fill(name);
   await form.getByLabel("Mots-clés").fill("développeur react");
   await form.getByLabel("France entière").check();
@@ -31,27 +31,29 @@ test("create a Recherche, find it in the list, pause it, delete it", async ({
   await logIn(page);
   await page
     .getByRole("navigation", { name: "Navigation du Backoffice" })
-    .getByRole("link", { name: "Recherches" })
+    .getByRole("link", { name: "Profils de recherche" })
     .click();
   await expect(page).toHaveURL(searches);
   const path = await saveSearch(page, name);
 
   await page.goto(searches);
-  const table = page.getByRole("table", { name: "Les Recherches" });
+  const table = page.getByRole("table", { name: "Les Profils de recherche" });
   const row = table.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("France entière");
   await expect(row).toContainText("LinkedIn");
   await expect(row).toContainText("active");
 
   await page.goto(path);
-  const form = page.getByRole("form", { name: "Recherche" });
+  const form = page.getByRole("form", { name: "Profil de recherche" });
   await expect(form.getByLabel("Mots exclus (facultatif)")).toHaveValue(
     "senior, stage",
   );
   await form.getByLabel(/^En pause/).check();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Recherche enregistrée." }),
+    page
+      .getByRole("status")
+      .filter({ hasText: "Profil de recherche enregistré." }),
   ).toBeVisible();
   await page.goto(searches);
   await expect(table.getByRole("row").filter({ hasText: name })).toContainText(
@@ -59,7 +61,7 @@ test("create a Recherche, find it in the list, pause it, delete it", async ({
   );
 
   await page.goto(path);
-  await confirmDeletion(page, "cette Recherche");
+  await confirmDeletion(page, "ce Profil de recherche");
   await expect(page).toHaveURL(searches);
   await expect(table.getByRole("row").filter({ hasText: name })).toHaveCount(0);
 });
@@ -69,7 +71,7 @@ test("a commune not chosen from the list is refused beside its field", async ({
 }) => {
   await logIn(page);
   await page.goto(`${searches}/nouvelle`);
-  const form = page.getByRole("form", { name: "Recherche" });
+  const form = page.getByRole("form", { name: "Profil de recherche" });
   await form.getByLabel("Nom").fill("Sans commune");
   await form.getByLabel("Mots-clés").fill("développeur web");
   // One letter: too short to look the communes up (no network in the tests).
@@ -102,7 +104,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await logIn(page);
     await page.goto(`${searches}/nouvelle`);
-    await expect(page.getByRole("form", { name: "Recherche" })).toBeVisible();
+    await expect(
+      page.getByRole("form", { name: "Profil de recherche" }),
+    ).toBeVisible();
 
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
