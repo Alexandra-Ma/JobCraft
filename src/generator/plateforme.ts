@@ -9,6 +9,7 @@ export const firstPlateformes: Omit<Plateforme, "id">[] = [
   { name: "France Travail", domains: ["francetravail.fr", "pole-emploi.fr"] },
   { name: "APEC", domains: ["apec.fr"] },
   { name: "Hellowork", domains: ["hellowork.com"] },
+  { name: "Jooble", domains: ["jooble.org"] },
 ];
 
 /** Lower case, without accents: « linkedin » is « LinkedIn ». */

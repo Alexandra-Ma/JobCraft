@@ -105,6 +105,15 @@ describe("le contrat et le Mode de travail d'une offre", () => {
     expect(mismatchOf({ workModes: [] }, remoteCdi)).toBe("other-work-mode");
   });
 
+  it("gardent une offre muette d'un Connecteur qui ne donne qu'un extrait, même en télétravail seulement (ADR 0014)", () => {
+    expect(
+      mismatchOf({ workModes: [] }, remoteCdi, { excerptOnly: true }),
+    ).toBeUndefined();
+    expect(
+      mismatchOf({ workModes: ["on-site"] }, remoteCdi, { excerptOnly: true }),
+    ).toBe("other-work-mode");
+  });
+
   it("écartent une offre dont aucun choix n'est voulu", () => {
     expect(mismatchOf({ contracts: ["freelance"] }, remoteCdi)).toBe(
       "other-contract",

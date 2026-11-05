@@ -410,4 +410,15 @@ export const migrations: Migration[] = [
       ALTER TABLE search_runs ADD COLUMN output_tokens INTEGER NOT NULL DEFAULT 0;
     `);
   },
+  // 19. Jooble, a Plateforme with a Connecteur (ADR 0014), unless Alexandra added it.
+  (db) => {
+    db.prepare(
+      "INSERT INTO plateformes (name, domains, created_at) SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM plateformes WHERE lower(name) = lower(?))",
+    ).run(
+      "Jooble",
+      JSON.stringify(["jooble.org"]),
+      new Date().toISOString(),
+      "Jooble",
+    );
+  },
 ];

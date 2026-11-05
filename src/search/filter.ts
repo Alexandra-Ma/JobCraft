@@ -50,15 +50,20 @@ const silentForRemoteOnly = (
   wanted.length === 1 &&
   wanted[0] === "remote";
 
-/** Why an offer is not kept for its contracts or its ways of working, if it is not. */
+/**
+ * Why an offer is not kept for its contracts or its ways of working, if it is not. An
+ * offer of an excerpt only (ADR 0014) silent on its way of working is kept, even for
+ * remote work only: an excerpt is too short to say it.
+ */
 export function mismatchOf(
   terms: Terms,
   criteria: Criteria,
+  { excerptOnly = false }: { excerptOnly?: boolean } = {},
 ): "other-contract" | "other-work-mode" | undefined {
   if (!fits(terms.contracts, criteria.contracts)) return "other-contract";
   if (
     !fits(terms.workModes, criteria.workModes) ||
-    silentForRemoteOnly(terms.workModes, criteria.workModes)
+    (!excerptOnly && silentForRemoteOnly(terms.workModes, criteria.workModes))
   ) {
     return "other-work-mode";
   }

@@ -517,6 +517,31 @@ describe("le Mode de travail et le contrat lus dans le texte (ADR 0013)", () => 
     ).toEqual(["2", "3"]);
   });
 
+  it("un Connecteur qui ne donne qu'un extrait garde l'offre muette pour un Profil en télétravail (ADR 0014)", async () => {
+    const { db, annonces } = fresh({ criteria: remoteOnly });
+    const { reader } = fakeReader({
+      "1": { workModes: ["on-site"] },
+      "2": { workModes: ["remote"] },
+      "3": {},
+    });
+    const { connecteur } = fakeLinkedin([[card("1"), card("2"), card("3")]]);
+
+    const [report] = await runSearches({
+      db,
+      connecteurs: [{ ...connecteur, excerptOnly: true }],
+      reader,
+      pause,
+    });
+
+    expect(report).toMatchObject({ seen: 3, created: 2, rejected: 1 });
+    expect(
+      annonces
+        .list()
+        .map((row) => row.annonce.url?.split("/").at(-1))
+        .toSorted(),
+    ).toEqual(["2", "3"]);
+  });
+
   it("une offre écartée pour un Profil reste due à un autre", async () => {
     const { db, annonces, runs, linkedin } = fresh(
       { name: "A en télétravail", criteria: remoteOnly },
