@@ -1,4 +1,4 @@
-// Daily backup, run by the Infomaniak scheduled task: copies the database, the uploads
+// Daily backup, run by the site's scheduler from 3 a.m. (ADR 0012): copies the database, the uploads
 // and the CV files into `backups/YYYY-MM-DD/` next to the database and keeps the last 7 days.
 import "./load-env.ts";
 import { backupsDir, createBackup } from "../src/corpus/backup.ts";

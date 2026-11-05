@@ -1,4 +1,4 @@
-// The daily Recherche « job », run by the Infomaniak scheduled task at 8 a.m.: every
+// The daily Recherche « job », run by the site's scheduler from 8 a.m. (ADR 0012): every
 // active Profil de recherche on its Plateformes; the new offers still open become
 // Annonces à traiter. Exits with 1 when a Plateforme failed, so that the task reports
 // it; with 0 when a Recherche is already running (ADR 0011).

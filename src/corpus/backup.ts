@@ -37,6 +37,11 @@ export function backupsDir(): string {
   return join(dirname(database), "backups");
 }
 
+/** Whether today's backup (the day in Paris of `date`) is in `backups` (ADR 0012). */
+export function backupDoneOn(backups: string, date: Date): boolean {
+  return existsSync(join(backups, parisDay(date)));
+}
+
 /** The folders of files kept beside the database: the images and the CV files. */
 type Files = { uploads: string; cvs: string };
 
