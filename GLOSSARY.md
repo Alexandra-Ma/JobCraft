@@ -173,6 +173,12 @@ La liste des Recherches des 90 derniers jours, avec leur type, les Plateformes
 consultées, les Annonces créées et leur état (en cours, terminée, en échec, interrompue).
 _Avoid_: historique, Journal (celui des Candidatures)
 
+**Tâche planifiée**:
+Un travail que le site lance seul chaque jour, à partir d'une heure de Paris : la
+sauvegarde dès 3 h, la Recherche job dès 8 h. Une Tâche planifiée n'est lancée que si
+elle n'a pas encore été faite ce jour-là, et au plus une fois par jour.
+_Avoid_: cron, job (le type de Recherche), webcron, tâche de fond
+
 **Connecteur**:
 Ce qui permet à une Recherche d'interroger une Plateforme. Seule une Plateforme qui a
 un Connecteur peut être choisie dans un Profil de recherche.
