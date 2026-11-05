@@ -36,7 +36,7 @@ export default async function Recherche({
       <EntryHeader
         title={search.name}
         listPath={searchesPath}
-        listTitle="Recherches"
+        listTitle="Profils de recherche"
       />
       <SearchForm
         action={updateSearchAction.bind(null, search.id)}
@@ -46,12 +46,12 @@ export default async function Recherche({
       />
       <DeleteForm
         action={deleteSearchAction.bind(null, search.id)}
-        name="cette Recherche"
+        name="ce Profil de recherche"
         usages={[]}
         consequence={
           count === 0
-            ? "Aucune Annonce n'en vient : elle est supprimée pour de bon."
-            : `${count === 1 ? "Une Annonce en vient" : `${count} Annonces en viennent`} : elle disparaît de la liste, mais reste dans les statistiques. Ses Annonces restent.`
+            ? "Aucune Annonce n'en vient : il est supprimé pour de bon."
+            : `${count === 1 ? "Une Annonce en vient" : `${count} Annonces en viennent`} : il disparaît de la liste, mais reste dans les statistiques. Ses Annonces restent.`
         }
       />
     </main>

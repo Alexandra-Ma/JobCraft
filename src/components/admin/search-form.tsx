@@ -42,15 +42,15 @@ export function SearchForm({
     <EntryForm
       action={action}
       initial={initial}
-      label="Recherche"
+      label="Profil de recherche"
       languages={false}
-      savedMessage="Recherche enregistrée."
+      savedMessage="Profil de recherche enregistré."
       fields={(values, errors) => (
         <>
           <TextField
             name="name"
             label="Nom"
-            hint="Pour la reconnaître parmi les autres : « Développeur React »."
+            hint="Pour le reconnaître parmi les autres : « Développeur React »."
             defaultValue={valueAt(values, "name")}
             errors={errors}
             required
@@ -117,7 +117,7 @@ export function SearchForm({
           <Choices
             name="plateformes"
             legend="Plateformes"
-            hint="Où la Recherche est faite chaque matin. Une Plateforme grisée n'a pas encore de Connecteur."
+            hint="Où la Recherche passe chaque matin. Une Plateforme grisée n'a pas encore de Connecteur."
             options={plateformes.map((plateforme) => ({
               value: String(plateforme.id),
               label: plateforme.name,
@@ -133,7 +133,7 @@ export function SearchForm({
               defaultChecked={valueAt(values, "paused") === "on"}
               className="size-5 accent-[var(--accent)]"
             />
-            En pause : la Recherche n'est pas faite tant qu'elle l'est
+            En pause : la Recherche passe sans lui tant qu'il l'est
           </label>
         </>
       )}

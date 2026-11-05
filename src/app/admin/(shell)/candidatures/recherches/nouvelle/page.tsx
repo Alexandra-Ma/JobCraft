@@ -19,9 +19,9 @@ export default async function NouvelleRecherche() {
   return (
     <main className={`max-w-3xl space-y-8 ${pagePadding}`}>
       <EntryHeader
-        title="Nouvelle Recherche"
+        title="Nouveau Profil de recherche"
         listPath={searchesPath}
-        listTitle="Recherches"
+        listTitle="Profils de recherche"
       />
       <SearchForm
         action={createSearchAction}

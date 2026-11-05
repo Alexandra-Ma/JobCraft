@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { openCorpusStore } from "../src/corpus/store.ts";
 import type { Connecteur } from "../src/search/connectors/types.ts";
-import { runSearches } from "../src/search/run.ts";
+import { launchSearch } from "../src/search/run.ts";
 import { confirmDeletion, logIn } from "./admin-login";
 import { expect, test } from "./fixtures";
 
@@ -53,10 +53,11 @@ async function dailySearch(
   };
   const store = openCorpusStore(".e2e/cv.db");
   try {
-    await runSearches({
+    await launchSearch({
       db: store.connection(),
       connecteurs: [linkedin],
       pause: async () => {},
+      trigger: "job",
     });
   } finally {
     store.close();
@@ -72,7 +73,7 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
   const job = `Développeuse Elm ${stamp}`;
   await logIn(page);
   await page.goto("/admin/candidatures/recherches/nouvelle");
-  const form = page.getByRole("form", { name: "Recherche" });
+  const form = page.getByRole("form", { name: "Profil de recherche" });
   await form.getByLabel("Nom").fill(name);
   await form.getByLabel("Mots-clés").fill(`elm ${stamp}`);
   await form.getByLabel("France entière").check();
@@ -84,13 +85,13 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
 
   await page.goto("/admin");
   const card = page.getByRole("region", { name: "Recherches" });
-  await expect(card).toContainText("ce matin");
+  await expect(card).toContainText("aujourd'hui");
   await expect(card).toContainText(
     "LinkedIn : LinkedIn refuse les requêtes (429).",
   );
 
   await card
-    .getByRole("link", { name: /nouvelles? Annonces? ce matin/ })
+    .getByRole("link", { name: /nouvelles? Annonces? aujourd'hui/ })
     .click();
   await expect(page).toHaveURL(/\/admin\/annonces\?origin=searches$/);
   const table = page.getByRole("table", { name: "Les Annonces" });
@@ -108,7 +109,7 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
   await page.goto("/admin/annonces?origin=searches");
   await table.getByRole("link", { name: job }).click();
   await expect(page.getByRole("main")).toContainText(
-    `Trouvée par la Recherche « ${name} »`,
+    `Trouvée par le Profil de recherche « ${name} »`,
   );
   await page.getByRole("link", { name: `« ${name} »` }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -119,10 +120,22 @@ test("what the daily search found: on the home page, in the Annonces, on the Ann
   ).toContainText("LinkedIn : LinkedIn refuse les requêtes (429).");
   await expect(
     page
-      .getByRole("table", { name: "Les Recherches" })
+      .getByRole("table", { name: "Les Profils de recherche" })
       .getByRole("row")
       .filter({ hasText: name }),
   ).toContainText("1 vue, 1 créée, en échec");
+  // Both passes in the Journal des recherches: done with its Annonce, then failed.
+  const journal = page.getByRole("table", { name: "Journal des recherches" });
+  await expect(
+    journal
+      .getByRole("row")
+      .filter({ hasText: "en échec" })
+      .filter({ hasText: "LinkedIn : LinkedIn refuse les requêtes (429)." })
+      .first(),
+  ).toContainText("job");
+  await expect(
+    journal.getByRole("row").filter({ hasText: "terminée" }).first(),
+  ).toContainText("LinkedIn");
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -145,7 +158,7 @@ test("a Recherche some Annonce came from is archived when deleted, and stays in 
   const name = `Dev Gleam ${stamp}`;
   await logIn(page);
   await page.goto("/admin/candidatures/recherches/nouvelle");
-  const form = page.getByRole("form", { name: "Recherche" });
+  const form = page.getByRole("form", { name: "Profil de recherche" });
   await form.getByLabel("Nom").fill(name);
   await form.getByLabel("Mots-clés").fill(`gleam ${stamp}`);
   await form.getByLabel("France entière").check();
@@ -165,18 +178,65 @@ test("a Recherche some Annonce came from is archived when deleted, and stays in 
 
   await page.goto(path);
   await expect(page.getByRole("main")).toContainText(
-    "Une Annonce en vient : elle disparaît de la liste, mais reste dans les statistiques.",
+    "Une Annonce en vient : il disparaît de la liste, mais reste dans les statistiques.",
   );
-  await confirmDeletion(page, "cette Recherche");
+  await confirmDeletion(page, "ce Profil de recherche");
   await expect(page).toHaveURL("/admin/candidatures/recherches");
   await expect(
-    page.getByRole("table", { name: "Les Recherches" }).getByText(name),
+    page
+      .getByRole("table", { name: "Les Profils de recherche" })
+      .getByText(name),
   ).toHaveCount(0);
-  await stats.getByText(/^Recherches archivées/).click();
+  await stats.getByText(/^Profils archivés/).click();
   await expect(
     page
-      .getByRole("table", { name: "Statistiques des Recherches archivées" })
+      .getByRole("table", { name: "Statistiques des Profils archivés" })
       .getByRole("row")
       .filter({ hasText: name }),
   ).toBeVisible();
+});
+
+// In this file: the Recherches of its other tests never run at the same time as it.
+test("« Lancer une recherche »: running, then told by a toast and in the Journal", async ({
+  page,
+}) => {
+  const stamp = `${Date.now().toString(36)}c`;
+  await logIn(page);
+  await page.goto("/admin/candidatures/recherches/nouvelle");
+  const form = page.getByRole("form", { name: "Profil de recherche" });
+  await form.getByLabel("Nom").fill(`Démo ${stamp}`);
+  // The fake LinkedIn of the tests has one offer for keywords saying « démo ».
+  await form.getByLabel("Mots-clés").fill(`démo ${stamp}`);
+  await form.getByLabel("France entière").check();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/recherches\/\d+$/);
+
+  await page.goto("/admin/candidatures/recherches");
+  await page.getByRole("button", { name: "Lancer une recherche" }).click();
+  const running = page.getByRole("button", { name: "Recherche en cours…" });
+  await expect(running).toBeDisabled();
+
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Recherche terminée : 1 Annonce créée." }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("button", { name: "Lancer une recherche" }),
+  ).toBeEnabled();
+  const [latest] = await page
+    .getByRole("table", { name: "Journal des recherches" })
+    .getByRole("row")
+    .all()
+    .then((rows) => rows.slice(1));
+  await expect(latest).toContainText("manuelle");
+  await expect(latest).toContainText("terminée");
+  await expect(latest).toContainText("LinkedIn");
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.reload();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });

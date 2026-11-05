@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { openAnnonceStore } from "@/corpus/annonce-store";
-import { openSearchRunStore } from "@/corpus/search-run-store";
+import {
+  openSearchRunStore,
+  type SearchRunStore,
+} from "@/corpus/search-run-store";
 import { openSearchStore, type SearchInput } from "@/corpus/search-store";
 import { type CorpusStore, openCorpusStore } from "@/corpus/store";
 import type {
@@ -10,9 +13,24 @@ import type {
   Listed,
   Offer,
 } from "@/search/connectors/types";
-import { runSearches } from "@/search/run";
+import { launchSearch, type RunOptions } from "@/search/run";
 
 const opened: CorpusStore[] = [];
+
+/** A finished Recherche « job » started at `at`, to record runs in. */
+function pastLaunch(runs: SearchRunStore, at: string) {
+  const start = runs.startLaunch("job", new Date(at));
+  if (!start.started) throw new Error("Une Recherche est déjà en cours.");
+  runs.finishLaunch(start.launchId, new Date(at));
+  return start.launchId;
+}
+
+/** A Recherche « job » taken and run to its end: its reports. */
+async function runSearches(options: RunOptions) {
+  const outcome = await launchSearch({ ...options, trigger: "job" });
+  if (!outcome.started) throw new Error("Une Recherche est déjà en cours.");
+  return outcome.reports;
+}
 afterEach(() => {
   for (const store of opened.splice(0)) store.close();
 });
@@ -364,6 +382,7 @@ describe("la recherche quotidienne", () => {
   it("oublie les exécutions de plus de 90 jours", async () => {
     const { db, runs, ids, linkedin } = fresh({});
     runs.addRun({
+      launchId: pastLaunch(runs, "2026-01-01T07:00:00.000Z"),
       startedAt: "2026-01-01T07:00:00.000Z",
       finishedAt: "2026-01-01T07:01:00.000Z",
       searchId: ids[0] ?? 0,
@@ -383,6 +402,10 @@ describe("la recherche quotidienne", () => {
     expect(runs.runs().map((run) => run.startedAt)).toEqual([
       "2026-11-03T07:00:00.000Z",
     ]);
+    const now = new Date("2026-11-03T07:00:00.000Z");
+    expect(runs.journal(now).map((launch) => launch.startedAt)).toEqual([
+      "2026-11-03T07:00:00.000Z",
+    ]);
   });
 });
 
@@ -391,6 +414,7 @@ describe("ce que les Recherches ont trouvé", () => {
     const { runs, ids, linkedin } = fresh({});
     const run = (startedAt: string, created: number) =>
       runs.addRun({
+        launchId: pastLaunch(runs, startedAt),
         startedAt,
         finishedAt: startedAt,
         searchId: ids[0] ?? 0,

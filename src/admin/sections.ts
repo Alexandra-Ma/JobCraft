@@ -151,6 +151,6 @@ export function candidatureSections(
       label: "Annonces",
       ...(annonceCount === undefined ? {} : { count: annonceCount }),
     },
-    { href: searchesPath, label: "Recherches" },
+    { href: searchesPath, label: "Profils de recherche" },
   ];
 }

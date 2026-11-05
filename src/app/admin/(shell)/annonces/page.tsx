@@ -210,14 +210,14 @@ export default async function Annonces({
     },
     {
       value: "searches",
-      label: "Par une Recherche",
+      label: "Par un Profil de recherche",
       count: all.filter((row) => fromOrigin(row, "searches")).length,
     },
     ...searches
       .all()
       .map((search) => ({
         value: String(search.id),
-        label: search.archivedAt ? `${search.name} (archivée)` : search.name,
+        label: search.archivedAt ? `${search.name} (archivé)` : search.name,
         count: all.filter((row) => row.searchIds.includes(search.id)).length,
       }))
       .filter((choice) => choice.count > 0),

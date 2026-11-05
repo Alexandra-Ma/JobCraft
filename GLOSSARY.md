@@ -154,16 +154,28 @@ France Travail, le site carrière d'une entreprise… La liste s'allonge à mesu
 qu'Alexandra en rencontre de nouvelles. Ce n'est pas le moyen par lequel elle postule.
 _Avoid_: source, site, canal, job board
 
-**Recherche**:
+**Profil de recherche**:
 Un jeu de critères nommé (mots-clés, lieu, contrats, modes de travail, exclusions) et les
-Plateformes où il s'applique, qui alimente chaque jour les Annonces à traiter. Elle peut
-être mise en pause ; supprimée alors que des Annonces en viennent, elle est archivée et
+Plateformes où il s'applique, qui alimente les Annonces à traiter à chaque Recherche. Il
+peut être mis en pause ; supprimé alors que des Annonces en viennent, il est archivé et
 compte toujours dans les statistiques.
-_Avoid_: alerte, filtre, requête, veille
+_Avoid_: Cible de recherche (une Cible est autre chose), alerte, filtre, requête, veille
+
+**Recherche**:
+Un passage sur tous les Profils de recherche actifs, qui interroge leurs Plateformes et
+crée les Annonces à traiter. Elle est manuelle quand Alexandra la lance depuis le
+Backoffice, job quand c'est le script (la tâche planifiée chaque matin, ou un terminal).
+Une seule Recherche tourne à la fois.
+_Avoid_: lancement, exécution, collecte, scrap
+
+**Journal des recherches**:
+La liste des Recherches des 90 derniers jours, avec leur type, les Plateformes
+consultées, les Annonces créées et leur état (en cours, terminée, en échec, interrompue).
+_Avoid_: historique, Journal (celui des Candidatures)
 
 **Connecteur**:
 Ce qui permet à une Recherche d'interroger une Plateforme. Seule une Plateforme qui a
-un Connecteur peut être choisie dans une Recherche.
+un Connecteur peut être choisie dans un Profil de recherche.
 _Avoid_: scraper, intégration, robot
 
 **Offre vue**:
