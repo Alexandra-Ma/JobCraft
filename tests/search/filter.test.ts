@@ -91,10 +91,18 @@ describe("le contrat et le Mode de travail d'une offre", () => {
     ).toBeUndefined();
   });
 
-  it("gardent une offre muette : rien de dit, rien d'écarté", () => {
+  it("gardent une offre muette sur son contrat, ou sur son Mode de travail pour un Profil qui accepte autre chose que le télétravail", () => {
+    expect(mismatchOf({ contracts: [] }, remoteCdi)).toBeUndefined();
     expect(
-      mismatchOf({ contracts: [], workModes: [] }, remoteCdi),
+      mismatchOf(
+        { workModes: [] },
+        { ...criteria, workModes: ["remote", "hybrid"] },
+      ),
     ).toBeUndefined();
+  });
+
+  it("écartent une offre muette sur son Mode de travail pour un Profil en télétravail seulement", () => {
+    expect(mismatchOf({ workModes: [] }, remoteCdi)).toBe("other-work-mode");
   });
 
   it("écartent une offre dont aucun choix n'est voulu", () => {

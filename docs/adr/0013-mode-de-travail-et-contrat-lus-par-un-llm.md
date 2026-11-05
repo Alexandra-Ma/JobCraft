@@ -11,7 +11,7 @@ Le 2026-11-05, Alexandra a testé une Recherche qui ne demandait que le télétr
 ## Consequences
 
 - **Le texte des offres part chez Anthropic.** Ce sont des textes publics, donc rien de privé ne sort.
-- **Une offre muette est gardée.** Quand le texte ne dit rien du Mode de travail ou du contrat, l'offre passe : il vaut mieux trier une offre de trop que d'en rater une.
+- **Une offre muette est gardée, sauf pour le télétravail seul.** Quand le texte ne dit rien du Mode de travail ou du contrat, l'offre passe : il vaut mieux trier une offre de trop que d'en rater une. Exception : un Profil qui ne coche que le télétravail écarte une offre muette sur son Mode de travail, parce qu'une offre en télétravail le dit presque toujours (essai du 2026-11-05 : l'offre sur site de REXEL ne disait rien).
 - **Une offre n'est lue qu'une fois.** Le Mode de travail et le contrat lus sont gardés par Plateforme et identifiant de l'offre. Les exécutions suivantes et les autres Profils de recherche les réutilisent, sans nouvel appel au LLM ni nouvelle requête à la Plateforme quand l'offre est écartée.
 - **Le LLM devient nécessaire pour filtrer.** Sans clé, ou quand l'appel échoue, l'offre n'est pas importée sans filtre : elle est retentée à l'exécution suivante. Un Profil de recherche sans Mode de travail ni contrat coché n'appelle jamais le LLM.
 - **Le coût se suit par exécution** (modèle et tokens). Le plafond se règle dans la console Anthropic, comme pour le générateur.

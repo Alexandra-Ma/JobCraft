@@ -37,13 +37,31 @@ const fits = <T>(said: readonly T[] | undefined, wanted: readonly T[]) =>
   said.length === 0 ||
   said.some((value) => wanted.includes(value));
 
+/**
+ * An offer silent on its way of working, for a Profil that wants remote work only:
+ * set aside, an offer in remote work almost always says it (spec, 2026-11-05).
+ */
+const silentForRemoteOnly = (
+  said: readonly WorkMode[] | undefined,
+  wanted: readonly WorkMode[],
+) =>
+  said !== undefined &&
+  said.length === 0 &&
+  wanted.length === 1 &&
+  wanted[0] === "remote";
+
 /** Why an offer is not kept for its contracts or its ways of working, if it is not. */
 export function mismatchOf(
   terms: Terms,
   criteria: Criteria,
 ): "other-contract" | "other-work-mode" | undefined {
   if (!fits(terms.contracts, criteria.contracts)) return "other-contract";
-  if (!fits(terms.workModes, criteria.workModes)) return "other-work-mode";
+  if (
+    !fits(terms.workModes, criteria.workModes) ||
+    silentForRemoteOnly(terms.workModes, criteria.workModes)
+  ) {
+    return "other-work-mode";
+  }
   return undefined;
 }
 

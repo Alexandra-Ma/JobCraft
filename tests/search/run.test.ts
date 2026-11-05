@@ -490,24 +490,25 @@ function fakeReader(readings: Record<string, Partial<Reading> | Error>) {
 }
 
 describe("le Mode de travail et le contrat lus dans le texte (ADR 0013)", () => {
-  it("écarte une offre sur site pour un Profil en télétravail, garde les offres muettes ou au choix", async () => {
+  it("écarte une offre sur site ou muette pour un Profil en télétravail, garde les offres au choix", async () => {
     const { db, annonces } = fresh({ criteria: remoteOnly });
     const { reader } = fakeReader({
       "1": { workModes: ["on-site"] },
-      "2": {},
+      "2": { workModes: ["remote"] },
       "3": { workModes: ["hybrid", "remote"] },
+      "4": {},
     });
 
     const [report] = await runSearches({
       db,
       connecteurs: [
-        fakeLinkedin([[card("1"), card("2"), card("3")]]).connecteur,
+        fakeLinkedin([[card("1"), card("2"), card("3"), card("4")]]).connecteur,
       ],
       reader,
       pause,
     });
 
-    expect(report).toMatchObject({ seen: 3, created: 2, rejected: 1 });
+    expect(report).toMatchObject({ seen: 4, created: 2, rejected: 2 });
     expect(
       annonces
         .list()
