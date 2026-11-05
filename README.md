@@ -102,7 +102,7 @@ Chaque matin, `pnpm job-search` (`scripts/search.ts`) fait une Recherche : il pa
 
 Le site lance lui-même cette Recherche chaque jour dès 8 h (heure de Paris) : voir [Tâches planifiées](#tâches-planifiées). On peut aussi la lancer par SSH, dans le dossier du site, avec `npx pnpm@12.14.0 job-search` : le script dit, Profil par Profil, ce qu'il a vu et créé.
 
-Chaque passage est une **Recherche**, de type « job » quand c'est ce script (tâche planifiée ou terminal) ; une seule tourne à la fois (ADR 0011). Si une Recherche est déjà en cours (commencée il y a moins de 30 min et pas finie), le script écrit « Une Recherche est déjà en cours depuis HH:MM. » et sort avec le code 0 : la recherche se fait de toute façon. Une Recherche restée sans fin plus de 30 min (le site a redémarré pendant qu'elle tournait) est « interrompue » et ne bloque plus la suivante. Le bouton **« Lancer une recherche »** de la vue Profils de recherche fait une Recherche « manuelle » tout de suite, comme celle du matin : pour essayer le script avant de câbler la tâche planifiée, ou pour rattraper une tâche en échec. Elle tourne en arrière-plan dans le site (on peut quitter la page) ; le bouton reste « Recherche en cours… » jusqu'à la fin, puis un toast dit combien d'Annonces elle a créées, ou l'erreur d'une Plateforme. Dans les tests, `SEARCH_CONNECTORS=demo` remplace les Connecteurs par un faux LinkedIn, sans réseau : une offre pour un Profil dont les mots-clés disent « démo ». Sous les Profils de recherche, le **Journal des recherches** liste les Recherches des 90 derniers jours, la plus récente d'abord : date et heure, type, Plateformes consultées, Annonces créées et état (en cours, terminée, en échec avec l'erreur de chaque Plateforme, interrompue).
+Chaque passage est une **Recherche**, de type « job » quand c'est ce script (Tâche planifiée ou terminal) ; une seule tourne à la fois (ADR 0011). Si une Recherche est déjà en cours (commencée il y a moins de 30 min et pas finie), le script écrit « Une Recherche est déjà en cours depuis HH:MM. » et sort avec le code 0 : la recherche se fait de toute façon. Une Recherche restée sans fin plus de 30 min (le site a redémarré pendant qu'elle tournait) est « interrompue » et ne bloque plus la suivante. Le bouton **« Lancer une recherche »** de la vue Profils de recherche fait une Recherche « manuelle » tout de suite, comme celle du matin : pour essayer le script, ou pour rattraper une Tâche planifiée en échec. Elle tourne en arrière-plan dans le site (on peut quitter la page) ; le bouton reste « Recherche en cours… » jusqu'à la fin, puis un toast dit combien d'Annonces elle a créées, ou l'erreur d'une Plateforme. Dans les tests, `SEARCH_CONNECTORS=demo` remplace les Connecteurs par un faux LinkedIn, sans réseau : une offre pour un Profil dont les mots-clés disent « démo ». Sous les Profils de recherche, le **Journal des recherches** liste les Recherches des 90 derniers jours, la plus récente d'abord : date et heure, type, Plateformes consultées, Annonces créées et état (en cours, terminée, en échec avec l'erreur de chaque Plateforme, interrompue).
 
 ## Tâches planifiées
 
@@ -110,6 +110,7 @@ L'hébergement Node.js d'Infomaniak n'a pas de `crontab`, et le planificateur du
 
 | Tâche | Dès | Faite aujourd'hui quand… | Log |
 | --- | --- | --- | --- |
+| `backup` | 3 h | le dossier du jour existe dans `backups/` | `logs/backup.log` |
 | `job-search` | 8 h | une Recherche commencée aujourd'hui après 8 h est finie, manuelle ou job, même en échec | `logs/job-search.log` |
 
 Un « reconstruire » ou un redémarrage pendant l'heure prévue ne fait donc rien manquer : la tâche part au démarrage suivant, ou à la vérification suivante, une heure plus tard au plus. Une Recherche manuelle lancée après 8 h tient lieu de celle du matin. Une tâche qui échoue n'est retentée que le lendemain, ou au prochain redémarrage. Chaque tâche tourne dans un processus enfant du site, qui exécute le même script que `pnpm` et s'arrête avec lui. Le dossier `logs/` est à côté de la base (`/srv/customer/data/cv/logs/` en production). Chaque exécution y est datée et se termine par son code de sortie, et les logs du serveur en disent le début et la fin (`[scheduler]`).
@@ -118,7 +119,7 @@ Rien ne tourne sans `SCHEDULER=on` : ni en développement, ni dans les tests. **
 
 1. Par SSH, dans le dossier du site : `echo 'SCHEDULER=on' >> .env.production`.
 2. Dans le Manager, cliquer « reconstruire ».
-3. Les logs du site doivent dire `[scheduler] démarré : job-search dès 8 h.` Le lendemain : `tail ~/data/cv/logs/job-search.log`, et une ligne « job » dans le Journal des recherches.
+3. Les logs du site doivent dire `[scheduler] démarré : backup dès 3 h, job-search dès 8 h.` Le lendemain : `ls ~/data/cv/backups/`, `tail ~/data/cv/logs/*.log`, et une ligne « job » dans le Journal des recherches.
 
 ## Sauvegardes
 
@@ -127,15 +128,9 @@ Deux filets, en plus du dépôt :
 - **Export JSON**, à la demande : le bouton « Exporter le Corpus (JSON) » de la page d'accueil du Backoffice (ou « Exporter (JSON) » dans sa barre latérale) télécharge `corpus-AAAA-MM-JJ.json` : le Corpus complet, privé compris, et, sous la clé `generator`, ce que contiennent le générateur de CV et le suivi (Plateformes, Annonces et leur statut, Cibles, CV avec leur contenu, leur rapport et leur statut, Candidatures, Journal, Réglages, Profils de recherche et les Annonces qu'ils ont trouvées, Recherches et leurs exécutions). Les fichiers n'y sont pas, seulement leurs noms : ni les images, ni les PDF et DOCX des CV.
 - **Sauvegarde quotidienne** : `pnpm backup` copie la base (copie cohérente, même pendant une écriture), les images et les fichiers des CV (le dossier `cvs/`) dans `backups/AAAA-MM-JJ/` à côté de la base (`/srv/customer/data/cv/backups/` en production). Il garde les 7 derniers jours ; relancé le même jour, il remplace la sauvegarde du jour.
 
-### Tâche planifiée chez Infomaniak
+### Sauvegarde de la nuit
 
-Dans le Manager, le planificateur de tâches de l'hébergement : une tâche quotidienne (la nuit, par exemple à 3 h) qui exécute, avec le dossier du site à la place de `<site>` :
-
-```sh
-cd /srv/customer/sites/<site> && npx pnpm@12.14.0 backup
-```
-
-Si la tâche ne trouve pas `npx`, remplacer `npx` par le chemin donné par `which npx` en SSH. Pour vérifier, lancer la même commande une fois par SSH, puis le lendemain : `ls /srv/customer/data/cv/backups/` doit montrer un dossier par jour.
+Le site lance lui-même la sauvegarde chaque jour dès 3 h (heure de Paris), avec la même mise en service que la Recherche du matin : voir [Tâches planifiées](#tâches-planifiées). Elle est faite pour la journée dès que le dossier du jour existe dans `backups/`. Une sauvegarde lancée à la main par SSH (`npx pnpm@12.14.0 backup` dans le dossier du site) en tient donc lieu. Pour vérifier : `ls /srv/customer/data/cv/backups/` montre un dossier par jour, et `tail ~/data/cv/logs/backup.log` ce que chaque sauvegarde a écrit, ou son erreur. Une sauvegarde ratée ne se voit que dans ce log.
 
 ### Restaurer
 

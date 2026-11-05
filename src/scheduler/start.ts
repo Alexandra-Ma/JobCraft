@@ -1,4 +1,5 @@
 import { dirname, join } from "node:path";
+import { backupDoneOn, backupsDir } from "@/corpus/backup";
 import { searchRunStore } from "@/corpus/search-run-store";
 import { runScript } from "./run-script";
 import { createScheduler, type ScheduledTask } from "./scheduler";
@@ -6,7 +7,8 @@ import { createScheduler, type ScheduledTask } from "./scheduler";
 /** How often the Tâches planifiées are checked, after the check at start (ADR 0012). */
 const checkEveryMs = 60 * 60_000;
 
-/** The hour in Paris from which the Recherche job runs. */
+/** The hours in Paris from which the backup and the Recherche job run. */
+const backupHour = 3;
 const searchHour = 8;
 
 const log = (message: string) => console.log(`[scheduler] ${message}`);
@@ -27,20 +29,33 @@ export function startScheduler() {
   started = true;
   const logs = join(dirname(database), "logs");
 
-  const tasks: ScheduledTask[] = [
-    {
-      name: "job-search",
-      hour: searchHour,
-      doneToday: (now) => searchRunStore().finishedToday(now, searchHour),
-      run: async () => {
-        await runScript({
-          name: "job-search",
-          script: "search.ts",
-          logFile: join(logs, "job-search.log"),
-          log,
-        });
-      },
+  /** A Tâche planifiée that runs `scripts/<script>`, logged to `logs/<name>.log`. */
+  const scriptTask = (
+    name: string,
+    script: string,
+    hour: number,
+    doneToday: (now: Date) => boolean,
+  ): ScheduledTask => ({
+    name,
+    hour,
+    doneToday,
+    run: async () => {
+      await runScript({
+        name,
+        script,
+        logFile: join(logs, `${name}.log`),
+        log,
+      });
     },
+  });
+
+  const tasks = [
+    scriptTask("backup", "backup.ts", backupHour, (now) =>
+      backupDoneOn(backupsDir(), now),
+    ),
+    scriptTask("job-search", "search.ts", searchHour, (now) =>
+      searchRunStore().finishedToday(now, searchHour),
+    ),
   ];
 
   const scheduler = createScheduler({ tasks, now: () => new Date(), log });
