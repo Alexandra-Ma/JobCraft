@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
+import { parisDay as parisDayOf, parisHour } from "../lib/paris-time.ts";
 import { parisDay } from "./search-launch-days.ts";
 import { corpusStore } from "./store.ts";
 
@@ -240,6 +241,27 @@ export function openSearchRunStore(db: DatabaseSync) {
 
     /** When the running Recherche started, if one is running. */
     runningSince,
+
+    /**
+     * Whether a Recherche started today in Paris, at `fromHour` or later, has finished:
+     * manual or job, failed too (ADR 0012). An interrupted one does not count.
+     */
+    finishedToday(now: Date, fromHour: number): boolean {
+      const rows = z
+        .array(z.object({ started_at: z.string() }))
+        .parse(
+          db
+            .prepare(
+              "SELECT started_at FROM search_launches WHERE finished_at IS NOT NULL AND started_at >= ?",
+            )
+            .all(new Date(now.getTime() - 86_400_000).toISOString()),
+        );
+      const today = parisDayOf(now);
+      return rows.some(({ started_at }) => {
+        const started = new Date(started_at);
+        return parisDayOf(started) === today && parisHour(started) >= fromHour;
+      });
+    },
 
     /** The Recherches of the last 90 days, the latest first, with what they did. */
     journal(now: Date): JournalEntry[] {
