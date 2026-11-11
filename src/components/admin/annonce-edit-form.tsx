@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { valueAt } from "@/admin/form";
 import { type Plateforme, plateformeOf } from "@/generator/plateforme";
@@ -92,20 +93,34 @@ function LinkAndPlateforme({
   const [chosen, setChosen] = useState(
     initial !== "" && initial !== plateformeOf(plateformes, url)?.name,
   );
+  const secondary =
+    "inline-flex min-h-9 items-center rounded-md bg-brand px-6 font-semibold text-white hover:bg-brand-hover disabled:opacity-60";
   return (
     <>
-      <TextField
-        name="url"
-        label="Lien de l'offre (facultatif)"
-        type="url"
-        defaultValue={url}
-        errors={errors}
-        onInput={(link) => {
-          if (!chosen) {
-            setPlateforme(plateformeOf(plateformes, link)?.name ?? "");
-          }
-        }}
-      />
+      <div className="flex w-full gap-2">
+        <div className="w-full">
+          <TextField
+            name="url"
+            label="Lien de l'offre (facultatif)"
+            type="url"
+            defaultValue={url}
+            errors={errors}
+            onInput={(link) => {
+              if (!chosen) {
+                setPlateforme(plateformeOf(plateformes, link)?.name ?? "");
+              }
+            }}
+            button={
+              url ? (
+                <Link href={url} className={secondary} target="_blank">
+                  Voir
+                </Link>
+              ) : null
+            }
+          />
+        </div>
+      </div>
+
       <PlateformeField
         names={plateformes.map((known) => known.name)}
         value={plateforme}

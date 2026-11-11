@@ -27,6 +27,8 @@ type TextFieldProps = {
   hint?: string;
   inputMode?: "numeric";
   onInput?: (value: string) => void;
+  button?: ReactNode;
+  buttonPos?: "right" | "left";
 };
 
 /** Un champ et son erreur, juste en dessous ; `name` est le chemin du champ dans l'entité. */
@@ -43,6 +45,8 @@ export function TextField({
   hint,
   inputMode,
   onInput,
+  button,
+  buttonPos,
 }: TextFieldProps) {
   const id = `field-${name}`;
   const error = errors?.[name];
@@ -75,11 +79,16 @@ export function TextField({
           {hint}
         </p>
       ) : null}
-      {multiline ? (
-        <textarea rows={rows} {...common} />
-      ) : (
-        <input type={type} inputMode={inputMode} {...common} />
-      )}
+      <div className="relative">
+        {button ? (
+          <div className="absolute p-1 top-0 right-0">{button}</div>
+        ) : null}
+        {multiline ? (
+          <textarea rows={rows} {...common} />
+        ) : (
+          <input type={type} inputMode={inputMode} {...common} />
+        )}
+      </div>
       {error ? (
         <p id={`${id}-error`} className="text-sm text-error">
           {error}
