@@ -1,4 +1,10 @@
-import { FileText, Newspaper, Send } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Newspaper,
+  Send,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -24,6 +30,11 @@ import { AnnonceEditForm } from "@/components/admin/annonce-edit-form";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
 import { AnnonceReason } from "@/components/admin/annonce-reason";
 import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
+import {
+  annonceListQuery,
+  annonceNeighbours,
+  annonceTableRows,
+} from "@/components/admin/annonce-table";
 import { CandidatureForm } from "@/components/admin/candidature-form";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { EntryPage } from "@/components/admin/entry-page";
@@ -77,6 +88,57 @@ const readFrom = {
   "page-text": "Lu sur la page de l'offre",
 } as const;
 
+const stepShape =
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-3 text-sm font-medium";
+const stepClass = `${stepShape} bg-surface text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral`;
+// At an end of the list: flat and muted, still readable (no lowered opacity).
+const stepEndClass = `${stepShape} text-muted`;
+
+/**
+ * A step to the Annonce before or after this one in the list; at an end of the list,
+ * said but not followed. Below `sm`, the arrow alone, its name still read.
+ */
+function Step({
+  href,
+  direction,
+}: {
+  href: string | undefined;
+  direction: "previous" | "next";
+}) {
+  const label = (
+    <span className="sr-only sm:not-sr-only">
+      {direction === "previous" ? "Précédente" : "Suivante"}
+    </span>
+  );
+  const content =
+    direction === "previous" ? (
+      <>
+        <ChevronLeft aria-hidden="true" size={16} strokeWidth={1.8} />
+        {label}
+      </>
+    ) : (
+      <>
+        {label}
+        <ChevronRight aria-hidden="true" size={16} strokeWidth={1.8} />
+      </>
+    );
+  return href ? (
+    <Link href={href} className={stepClass}>
+      {content}
+    </Link>
+  ) : (
+    // An end of the list: no link, and said so to who cannot see it greyed.
+    <span className={stepEndClass}>
+      {content}
+      <span className="sr-only">
+        {direction === "previous"
+          ? "(c'est la première de la liste)"
+          : "(c'est la dernière de la liste)"}
+      </span>
+    </span>
+  );
+}
+
 /** An Annonce: what was detected and its text, to correct; its CV; its Candidature. */
 export default async function Annonce({
   params,
@@ -94,6 +156,19 @@ export default async function Annonce({
   const row = /^\d+$/.test(id) ? store.get(Number(id)) : undefined;
   if (!row) notFound();
   const { annonce } = row;
+  // The list it was opened from, by its address: to walk it, and to go back to it.
+  const listQuery = annonceListQuery(from);
+  const neighbours = annonceNeighbours(
+    annonceTableRows(
+      store.list(),
+      candidatureStore().list(),
+      searchStore().foundBy(),
+    ),
+    from,
+    row.id,
+  );
+  const stepTo = (neighbour: { id: number } | undefined) =>
+    neighbour ? `${annoncesPath}/${neighbour.id}${listQuery}` : undefined;
   const candidature =
     row.candidatureId === undefined
       ? undefined
@@ -113,8 +188,14 @@ export default async function Annonce({
   return (
     <EntryPage
       title={annonce.title}
-      listPath={annoncesPath}
+      listPath={`${annoncesPath}${listQuery}`}
       listTitle="Annonces"
+      nav={
+        <nav aria-label="D'une Annonce à l'autre" className="flex gap-2">
+          <Step href={stepTo(neighbours.previous)} direction="previous" />
+          <Step href={stepTo(neighbours.next)} direction="next" />
+        </nav>
+      }
     >
       <p className="flex flex-wrap items-center gap-2 text-muted">
         <StatusBadge tone={annonceStatusTones[row.status]}>
