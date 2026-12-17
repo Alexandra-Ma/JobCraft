@@ -115,9 +115,10 @@ _Avoid_: chat, conversation, réponse IA
 ### Candidatures
 
 **Annonce**:
-Une offre d'emploi vue sur une Plateforme, dont Alexandra garde le texte tel qu'il était,
-parce que les offres disparaissent en ligne. C'est le point de départ d'une réponse : une
-même offre vue sur deux Plateformes donne deux Annonces.
+Une offre d'emploi vue sur une Plateforme, dont Alexandra garde le texte, parce que les
+offres disparaissent en ligne. Elle peut compléter ce texte quand il n'est qu'un extrait.
+C'est le point de départ d'une réponse : une même offre vue sur deux Plateformes donne
+deux Annonces.
 _Avoid_: offre, fiche de poste, job
 
 **Annonce à traiter**:
@@ -139,6 +140,12 @@ _Avoid_: abandonnée, rejetée
 **Annonce expirée**:
 Une Annonce dont l'offre n'est plus ouverte ; c'est définitif.
 _Avoid_: périmée, fermée, close
+
+**Motif**:
+Ce qu'Alexandra note, si elle le veut, pour dire pourquoi elle écarte ou ne retient pas
+une Annonce. Une Annonce n'a qu'un Motif, celui de son statut : il disparaît quand elle
+est reprise, retenue ou expirée.
+_Avoid_: raison, commentaire, note
 
 **Intermédiaire**:
 Celui qui publie une Annonce pour une autre entreprise sans en être l'employeur : cabinet,

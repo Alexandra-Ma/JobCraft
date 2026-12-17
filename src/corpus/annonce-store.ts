@@ -7,7 +7,7 @@ import {
   type Plateforme,
   plateformeOf,
 } from "../generator/plateforme.ts";
-import { manualMoves } from "./annonce-moves.ts";
+import { isReasoned, manualMoves } from "./annonce-moves.ts";
 import { corpusStore } from "./store.ts";
 
 /**
@@ -44,22 +44,28 @@ export type AnnonceRow = {
   annonce: Annonce;
   status: AnnonceStatus;
   statusAt: string;
+  /** Its Motif: why it was set aside or not kept, if Alexandra noted it. */
+  statusReason?: string;
   createdAt: string;
   cvs: { id: number; name: string }[];
   /** The Candidature answering it (one at most): then it is « retenue ». */
   candidatureId?: number;
   /**
-   * Whether its text was kept as it was: not for an Annonce imported from a CSV
-   * (ticket 11), whose text is empty.
+   * Whether it has a text: not an Annonce imported from a CSV (ticket 11), whose
+   * text is empty until Alexandra gives it one (ADR 0015).
    */
   archived: boolean;
 };
 
-/** What can be corrected of an Annonce once saved: never its text. */
+/**
+ * What can be corrected of an Annonce once saved. Its text too (ADR 0015): left out,
+ * it stays as it is.
+ */
 export type AnnonceChanges = Pick<
   Annonce,
   "title" | "company" | "url" | "plateforme" | "postedAt" | "deadline"
->;
+> &
+  Partial<Pick<Annonce, "text">>;
 
 const rowSchema = z.object({
   id: z.number(),
@@ -75,6 +81,7 @@ const rowSchema = z.object({
   deadline: z.string().nullable(),
   status: z.enum(annonceStatuses),
   status_at: z.string(),
+  status_reason: z.string().nullable(),
   created_at: z.string(),
   candidature_id: z.number().nullable(),
   archived: z.number(),
@@ -179,6 +186,7 @@ export function openAnnonceStore(db: DatabaseSync) {
       }),
       status: row.status,
       statusAt: row.status_at,
+      ...(row.status_reason ? { statusReason: row.status_reason } : {}),
       createdAt: row.created_at,
       cvs: cvs.get(row.id) ?? [],
       ...(row.candidature_id !== null
@@ -286,8 +294,19 @@ export function openAnnonceStore(db: DatabaseSync) {
       };
     },
 
-    /** Corrects what was detected or typed; the text stays as it was. */
+    /**
+     * Corrects what was detected or typed. A new text replaces the old one, which is
+     * not kept (ADR 0015): its keywords are dropped, to be found again in the new text
+     * when a CV is written, and an Annonce imported from a CSV becomes a pasted one.
+     * The same text with other line breaks (`\r\n`, as a browser sends them) is not a
+     * new text.
+     */
     update(id: number, changes: AnnonceChanges): boolean {
+      if (changes.text !== undefined) {
+        db.prepare(
+          "UPDATE annonces SET text = ?, keywords = '[]', archived = 1, extraction = CASE archived WHEN 1 THEN extraction ELSE 'pasted' END WHERE id = ? AND replace(text, char(13) || char(10), char(10)) <> ?",
+        ).run(changes.text, id, changes.text.replaceAll("\r\n", "\n"));
+      }
       const changed = db
         .prepare(
           "UPDATE annonces SET title = ?, company = ?, url = ?, plateforme_id = ?, posted_at = ?, deadline = ? WHERE id = ?",
@@ -308,9 +327,10 @@ export function openAnnonceStore(db: DatabaseSync) {
 
     /**
      * Moves an Annonce to a status by hand, if allowed from where it stands
-     * (`manualMoves`); `false` otherwise, and nothing changes.
+     * (`manualMoves`); `false` otherwise, and nothing changes. Its Motif is the one
+     * given, for a status that takes one; the Motif of the status it leaves is gone.
      */
-    setStatus(id: number, status: AnnonceStatus): boolean {
+    setStatus(id: number, status: AnnonceStatus, reason?: string): boolean {
       const current = z
         .object({ status: z.enum(annonceStatuses) })
         .safeParse(
@@ -325,9 +345,28 @@ export function openAnnonceStore(db: DatabaseSync) {
       // Still where it stood: a change made meanwhile wins.
       const changed = db
         .prepare(
-          "UPDATE annonces SET status = ?, status_at = ? WHERE id = ? AND status = ?",
+          "UPDATE annonces SET status = ?, status_at = ?, status_reason = ? WHERE id = ? AND status = ?",
         )
-        .run(status, now(), id, current.data.status).changes;
+        .run(
+          status,
+          now(),
+          (isReasoned(status) ? reason?.trim() : undefined) || null,
+          id,
+          current.data.status,
+        ).changes;
+      return Number(changed) > 0;
+    },
+
+    /**
+     * Notes, corrects or removes (left out) the Motif of an Annonce set aside or not
+     * kept, without touching the date of its status; `false` for any other Annonce.
+     */
+    setStatusReason(id: number, reason?: string): boolean {
+      const changed = db
+        .prepare(
+          "UPDATE annonces SET status_reason = ? WHERE id = ? AND status IN ('ecartee', 'non-retenue')",
+        )
+        .run(reason?.trim() || null, id).changes;
       return Number(changed) > 0;
     },
 

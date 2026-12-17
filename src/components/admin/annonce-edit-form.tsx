@@ -15,16 +15,20 @@ export type AnnonceEditValues = {
   plateforme: string;
   postedAt: string;
   deadline: string;
+  text: string;
 };
 
-/** What can be corrected of a saved Annonce: never its text, kept as it was. */
+/** What can be corrected of a saved Annonce, its text included (ADR 0015). */
 export function AnnonceEditForm({
   action,
   initial,
   plateformes,
+  textRequired,
 }: {
   action: EntryAction;
   initial: AnnonceEditValues;
+  /** Not for an Annonce imported from a CSV, which may stay without a text. */
+  textRequired: boolean;
   plateformes: Pick<Plateforme, "name" | "domains">[];
 }) {
   return (
@@ -70,6 +74,24 @@ export function AnnonceEditForm({
             type="date"
             defaultValue={valueAt(values, "deadline")}
             errors={errors}
+          />
+          <TextField
+            name="text"
+            label={
+              textRequired
+                ? "Texte de l'Annonce"
+                : "Texte de l'Annonce (facultatif)"
+            }
+            hint={
+              textRequired
+                ? "Collez ici l'offre entière quand ce n'est qu'un extrait : le nouveau texte remplace l'ancien."
+                : "Importée d'un CSV, elle n'a pas de texte. Collez-le ici pour pouvoir générer un CV."
+            }
+            defaultValue={valueAt(values, "text")}
+            errors={errors}
+            multiline
+            rows={16}
+            required={textRequired}
           />
         </>
       )}

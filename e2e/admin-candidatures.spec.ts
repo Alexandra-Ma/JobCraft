@@ -117,7 +117,11 @@ test("an Annonce set aside gets its Candidature: told first, then « retenue »"
 }) => {
   await logIn(page);
   await saveAnnonce(page, `Dev Zig ${Date.now().toString(36)}`, "Kramerica");
-  await page.getByRole("button", { name: "Écarter" }).click();
+  await page.getByRole("button", { name: "Écarter…" }).click();
+  await page
+    .getByRole("dialog", { name: "Écarter cette Annonce ?" })
+    .getByRole("button", { name: "Écarter", exact: true })
+    .click();
   await expect(page.getByRole("main")).toContainText("écartée");
 
   const form = page.getByRole("form", { name: "Créer la Candidature" });

@@ -109,7 +109,38 @@ describe("les doublons (ADR 0009)", () => {
 });
 
 describe("corriger une Annonce", () => {
-  it("change le poste, l'entreprise, le lien, la Plateforme et la date, jamais le texte", () => {
+  it("remplace le texte et vide ses mots-clés (ADR 0015)", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce({ extraction: "json-ld" }));
+
+    annonces.update(id, {
+      title: "Développeuse React",
+      text: "L'offre entière.",
+    });
+
+    expect(annonces.get(id)?.annonce).toMatchObject({
+      text: "L'offre entière.",
+      keywords: [],
+      extraction: "json-ld",
+    });
+  });
+
+  it("garde les mots-clés quand le texte envoyé est le même, aux sauts de ligne près", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce({ text: "Une ligne.\r\nUne autre." }));
+
+    annonces.update(id, {
+      title: "Autre poste",
+      text: "Une ligne.\nUne autre.",
+    });
+
+    expect(annonces.get(id)?.annonce).toMatchObject({
+      title: "Autre poste",
+      keywords: ["React"],
+    });
+  });
+
+  it("change le poste, l'entreprise, le lien, la Plateforme et la date, sans texte donné", () => {
     const { annonces } = fresh();
     const id = annonces.insert(annonce({ plateforme: "LinkedIn" }));
 
@@ -192,6 +223,53 @@ describe("trier une Annonce (ADR 0009)", () => {
     annonces.setStatus(id, "ecartee");
 
     expect(annonces.setStatus(id, "non-retenue")).toBe(true);
+  });
+
+  it("garde le Motif d'une Annonce écartée, remplacé quand elle n'est pas retenue", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+
+    annonces.setStatus(id, "ecartee", "  Trop loin de Lyon ");
+    expect(annonces.get(id)?.statusReason).toBe("Trop loin de Lyon");
+
+    annonces.setStatus(id, "non-retenue");
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
+  });
+
+  it("efface le Motif d'une Annonce reprise, et n'en donne pas à une Annonce expirée", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+    annonces.setStatus(id, "ecartee", "Salaire");
+
+    annonces.setStatus(id, "a-traiter");
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
+
+    annonces.setStatus(id, "expiree", "Fermée");
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
+  });
+
+  it("corrige ou retire le Motif sans toucher à la date du statut, même non retenue", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+    annonces.setStatus(id, "non-retenue");
+    const since = annonces.get(id)?.statusAt;
+
+    expect(annonces.setStatusReason(id, "Pas de télétravail")).toBe(true);
+    expect(annonces.get(id)).toMatchObject({
+      statusReason: "Pas de télétravail",
+      statusAt: since,
+    });
+
+    expect(annonces.setStatusReason(id)).toBe(true);
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
+  });
+
+  it("ne donne pas de Motif à une Annonce à traiter", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+
+    expect(annonces.setStatusReason(id, "Sans objet")).toBe(false);
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
   });
 
   it("ne sort jamais d'un statut mort", () => {

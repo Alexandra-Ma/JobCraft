@@ -12,3 +12,14 @@ export const manualMoves: Record<AnnonceStatus, readonly AnnonceStatus[]> = {
   "non-retenue": [],
   expiree: [],
 };
+
+/** The statuses Alexandra may explain with a Motif: set aside, or not kept. */
+export const reasonedStatuses = ["ecartee", "non-retenue"] as const;
+
+export type ReasonedStatus = (typeof reasonedStatuses)[number];
+
+export const isReasoned = (status: AnnonceStatus): status is ReasonedStatus =>
+  reasonedStatuses.some((reasoned) => reasoned === status);
+
+/** A Motif is a few words, not a text. */
+export const reasonMaxLength = 500;

@@ -443,7 +443,8 @@ export function openCandidatureStore(db: DatabaseSync) {
             ).lastInsertRowid,
         );
         db.prepare(
-          "UPDATE annonces SET status = 'retenue', status_at = ? WHERE id = ?",
+          // Kept after all: the Motif it was set aside for is gone.
+          "UPDATE annonces SET status = 'retenue', status_at = ?, status_reason = NULL WHERE id = ?",
         ).run(at, input.annonceId);
         record(id, "created", { type: "annonce" }, today);
         if (input.cvId !== undefined) {

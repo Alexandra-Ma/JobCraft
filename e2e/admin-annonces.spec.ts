@@ -29,7 +29,7 @@ test("CV, then the Candidatures, then the Corpus: the order of the sidebar", asy
   expect(links.some((label) => label.startsWith("Nouveau CV"))).toBe(false);
 });
 
-test("add an Annonce without generating: to be dealt with, its job corrected, its text kept", async ({
+test("add an Annonce without generating: to be dealt with, its job and its text corrected", async ({
   page,
 }) => {
   // New at each run, retries included: the database outlives a retry.
@@ -55,9 +55,22 @@ test("add an Annonce without generating: to be dealt with, its job corrected, it
     page.getByRole("heading", { level: 1, name: job }),
   ).toBeVisible();
   await expect(page.getByRole("main")).toContainText("à traiter");
+  await expect(page.getByLabel("Texte de l'Annonce")).toHaveValue(
+    /Télétravail partiel\.$/,
+  );
+
+  // Its text replaced by the whole offer (ADR 0015): kept after a reload.
+  await page
+    .getByLabel("Texte de l'Annonce")
+    .fill("L'offre entière.\nSur deux lignes.");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(
-    page.getByRole("region", { name: "Texte de l'Annonce" }),
-  ).toContainText("Télétravail partiel.");
+    page.getByRole("status").filter({ hasText: "Enregistré." }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Texte de l'Annonce")).toHaveValue(
+    "L'offre entière.\nSur deux lignes.",
+  );
 
   // Its job corrected: the list follows.
   await page.getByLabel("Poste", { exact: true }).fill(`${job} (corrigé)`);
@@ -238,8 +251,11 @@ test("the table of the Annonces: sorted by a heading, the dead ones on request, 
   await expect(page).toHaveURL(new RegExp(`q=${suffix}`));
 
   await table.getByRole("link", { name: alive }).click();
-  await expect(page).toHaveURL(new RegExp(`${fiche}$`));
-  // A page of its own: no list beside it, a way back.
+  // Its page keeps the list it comes from in its address.
+  await expect(page).toHaveURL(
+    new RegExp(`${fiche}\\?q=${suffix}&sort=title&order=desc$`),
+  );
+  // A page of its own: no list beside it, a way back to the list as it was.
   await expect(page.getByRole("table", { name: "Les Annonces" })).toHaveCount(
     0,
   );
@@ -247,7 +263,74 @@ test("the table of the Annonces: sorted by a heading, the dead ones on request, 
     .getByRole("main")
     .getByRole("link", { name: "Annonces", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/admin\/annonces$/);
+  await expect(page).toHaveURL(
+    new RegExp(`/admin/annonces\\?q=${suffix}&sort=title&order=desc$`),
+  );
+});
+
+test("from an Annonce to the next of the list as it was shown, even once set aside; on a 320 px phone too", async ({
+  page,
+}) => {
+  const suffix = Date.now().toString(36);
+  await logIn(page);
+  for (const letter of ["A", "B", "C"]) {
+    await saveAnnonce(page, `Dev Nav ${letter} ${suffix}`, `Jobs ${suffix}`);
+  }
+  const steps = page.getByRole("navigation", {
+    name: "D'une Annonce à l'autre",
+  });
+  const title = (letter: string) =>
+    page.getByRole("heading", {
+      level: 1,
+      name: `Dev Nav ${letter} ${suffix}`,
+    });
+
+  // The Annonces to deal with of this run, by their job.
+  await page.goto(
+    `/admin/annonces?q=${suffix}&badge=${encodeURIComponent("à traiter")}&sort=title&order=asc`,
+  );
+  await page
+    .getByRole("table", { name: "Les Annonces" })
+    .getByRole("link", { name: `Dev Nav A ${suffix}` })
+    .click();
+  await expect(title("A")).toBeVisible();
+  // The first of the list: nothing before it.
+  await expect(steps.getByRole("link", { name: "Précédente" })).toHaveCount(0);
+  await expect(steps).toContainText("c'est la première de la liste");
+
+  await steps.getByRole("link", { name: "Suivante" }).click();
+  await expect(title("B")).toBeVisible();
+
+  // Set aside, it leaves the filter; the next one is still the one that followed.
+  await page.getByRole("button", { name: "Écarter…" }).click();
+  await page
+    .getByRole("dialog", { name: "Écarter cette Annonce ?" })
+    .getByRole("button", { name: "Écarter", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Annonce écartée" }),
+  ).toBeVisible();
+  await steps.getByRole("link", { name: "Suivante" }).click();
+  await expect(title("C")).toBeVisible();
+  await expect(steps.getByRole("link", { name: "Suivante" })).toHaveCount(0);
+
+  // Back, past the one set aside, which the list no longer shows.
+  await steps.getByRole("link", { name: "Précédente" }).click();
+  await expect(title("A")).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(steps.getByRole("link", { name: "Suivante" })).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Annonces", exact: true })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/admin/annonces\\?.*q=${suffix}`));
+  await expect(page).toHaveURL(/badge=/);
 });
 
 test("the statistics of the Annonces: added, by Plateforme, another period kept in the address", async ({

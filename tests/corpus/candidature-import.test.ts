@@ -133,6 +133,25 @@ describe("l'aperçu d'un import", () => {
 });
 
 describe("importer", () => {
+  it("laisse donner un texte à l'Annonce importée, qui devient un texte collé (ADR 0015)", () => {
+    const { db, annonces, candidatures } = fresh();
+    runImport(
+      db,
+      csv(
+        "Annonce;Doctolib;Dev React;https://jobs.example/1;LinkedIn;2026-09-20;2026-09-25;envoyée;2026-09-25;",
+      ),
+      today,
+    );
+    const id = candidatures.list()[0]?.annonceId ?? 0;
+
+    annonces.update(id, { title: "Dev React", text: "L'offre entière." });
+
+    expect(annonces.get(id)).toMatchObject({
+      archived: true,
+      annonce: { text: "L'offre entière.", extraction: "pasted" },
+    });
+  });
+
   it("crée les Annonces retenues, sans texte, et date le Journal d'après le fichier", () => {
     const { db, annonces, candidatures } = fresh();
 

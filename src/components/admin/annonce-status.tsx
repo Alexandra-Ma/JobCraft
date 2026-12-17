@@ -2,16 +2,31 @@
 
 import { useActionState, useEffect, useState } from "react";
 import type { AnnonceStatusState } from "@/admin/annonce-actions";
-import { manualMoves } from "@/corpus/annonce-moves";
+import { isReasoned, manualMoves } from "@/corpus/annonce-moves";
 import type { AnnonceStatus } from "@/corpus/annonce-store";
-import { Modal, modalDangerClass, modalPrimaryClass } from "./modal";
+import { ReasonField } from "./annonce-reason";
+import {
+  Modal,
+  modalButtonClass,
+  modalDangerClass,
+  modalPrimaryClass,
+} from "./modal";
 import { showToast } from "./toaster";
 
 const buttonClass =
   "inline-flex min-h-11 items-center rounded-full bg-surface px-5 font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral disabled:opacity-60";
 
-/** The final statuses, each confirmed in a dialog: what it means, said once more. */
-const final = {
+/**
+ * The statuses asked in a dialog: the final ones, confirmed once what they mean is said
+ * again; « écartée », for its Motif.
+ */
+const asked = {
+  ecartee: {
+    button: "Écarter…",
+    title: "Écarter cette Annonce ?",
+    text: "Elle est mise de côté pour l'instant : vous pourrez la reprendre.",
+    confirm: "Écarter",
+  },
   "non-retenue": {
     button: "Non retenue…",
     title: "Déclarer cette Annonce non retenue ?",
@@ -26,21 +41,24 @@ const final = {
   },
 } as const;
 
-type FinalStatus = keyof typeof final;
+type AskedStatus = keyof typeof asked;
 
-const isFinal = (status: AnnonceStatus): status is FinalStatus =>
-  status in final;
+const isAsked = (status: AnnonceStatus): status is AskedStatus =>
+  status in asked;
 
-/** What the status of an Annonce leaves to do, when there is nothing to press. */
+/**
+ * What the status of an Annonce leaves to do, when there is nothing to press. An
+ * Annonce not kept says it with its Motif (`AnnonceReason`).
+ */
 const settled: Partial<Record<AnnonceStatus, string>> = {
   retenue: "Retenue : elle a sa Candidature.",
-  "non-retenue": "Non retenue : c'est définitif.",
   expiree: "Expirée : c'est définitif.",
 };
 
 /**
- * The status buttons of an Annonce (ADR 0009): « Écarter » or « Reprendre » at once;
- * « Non retenue » and « Expirée » after a dialog, since there is no way back.
+ * The status buttons of an Annonce (ADR 0009): « Reprendre » at once; « Écarter » and
+ * « Non retenue » after a dialog that takes a Motif; « Expirée » after a dialog too,
+ * since, like « Non retenue », there is no way back.
  */
 export function AnnonceStatusButtons({
   status,
@@ -53,7 +71,7 @@ export function AnnonceStatusButtons({
   ) => Promise<AnnonceStatusState>;
 }) {
   const [state, formAction, pending] = useActionState(action, { count: 0 });
-  const [asked, setAsked] = useState<FinalStatus | null>(null);
+  const [chosen, setChosen] = useState<AskedStatus | null>(null);
   useEffect(() => {
     if (state.done) showToast("success", state.done);
     if (state.error) showToast("error", state.error);
@@ -62,7 +80,7 @@ export function AnnonceStatusButtons({
   const [answered, setAnswered] = useState(state);
   if (state !== answered) {
     setAnswered(state);
-    setAsked(null);
+    setChosen(null);
   }
 
   const moves = manualMoves[status];
@@ -71,7 +89,9 @@ export function AnnonceStatusButtons({
       <p className="text-sm text-muted">{settled[status]}</p>
     ) : null;
   }
-  const dialog = asked ? final[asked] : undefined;
+  const dialog = chosen ? asked[chosen] : undefined;
+  // Set aside, an Annonce can be taken back: nothing to warn about, the Motif first.
+  const harmless = chosen === "ecartee";
 
   return (
     <form
@@ -79,17 +99,6 @@ export function AnnonceStatusButtons({
       aria-label="Statut de l'Annonce"
       className="flex flex-wrap gap-2"
     >
-      {moves.includes("ecartee") ? (
-        <button
-          type="submit"
-          name="status"
-          value="ecartee"
-          disabled={pending}
-          className={buttonClass}
-        >
-          Écarter
-        </button>
-      ) : null}
       {moves.includes("a-traiter") ? (
         <button
           type="submit"
@@ -101,21 +110,21 @@ export function AnnonceStatusButtons({
           Reprendre
         </button>
       ) : null}
-      {moves.filter(isFinal).map((move) => (
+      {moves.filter(isAsked).map((move) => (
         <button
           key={move}
           type="button"
           disabled={pending}
-          onClick={() => setAsked(move)}
+          onClick={() => setChosen(move)}
           className={buttonClass}
         >
-          {final[move].button}
+          {asked[move].button}
         </button>
       ))}
 
       <Modal
         open={dialog !== undefined}
-        onClose={() => setAsked(null)}
+        onClose={() => setChosen(null)}
         title={dialog?.title ?? ""}
         actions={
           <>
@@ -123,17 +132,17 @@ export function AnnonceStatusButtons({
             <button
               type="submit"
               name="status"
-              value={asked ?? ""}
+              value={chosen ?? ""}
               disabled={pending}
-              className={modalDangerClass}
+              className={harmless ? modalPrimaryClass : modalDangerClass}
             >
               {pending ? "Enregistrement…" : dialog?.confirm}
             </button>
             <button
               type="button"
-              data-autofocus
-              onClick={() => setAsked(null)}
-              className={modalPrimaryClass}
+              {...(harmless ? {} : { "data-autofocus": "" })}
+              onClick={() => setChosen(null)}
+              className={harmless ? modalButtonClass : modalPrimaryClass}
             >
               Annuler
             </button>
@@ -141,6 +150,9 @@ export function AnnonceStatusButtons({
         }
       >
         <p>{dialog?.text}</p>
+        {chosen && isReasoned(chosen) ? (
+          <ReasonField id="annonce-status-reason" autoFocus={harmless} />
+        ) : null}
       </Modal>
     </form>
   );

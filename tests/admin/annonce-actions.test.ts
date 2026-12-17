@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deleteAnnonceAction,
+  setAnnonceReasonAction,
   setAnnonceStatusAction,
   updateAnnonceAction,
 } from "@/admin/annonce-actions";
@@ -187,9 +188,41 @@ describe("corriger une Annonce enregistrée", () => {
         plateforme: "",
         postedAt: "",
         deadline: "",
+        text: "Offre",
         ...changes,
       }),
     );
+
+  it("remplace le texte, aux sauts de ligne du navigateur près, et vide les mots-clés", async () => {
+    const id = annonceStore().insert({
+      text: "Extrait",
+      extraction: "page-text",
+      title: "Dev",
+      keywords: ["React"],
+    });
+
+    const state = await correct(id, { text: "L'offre entière.\r\nSuite." });
+
+    expect(state.saved).toBe(true);
+    expect(annonceStore().get(id)?.annonce).toMatchObject({
+      text: "L'offre entière.\nSuite.",
+      keywords: [],
+    });
+  });
+
+  it("refuse de vider le texte", async () => {
+    const id = annonceStore().insert({
+      text: "Offre",
+      extraction: "pasted",
+      title: "Dev",
+      keywords: [],
+    });
+
+    expect(await correct(id, { text: "  " })).toMatchObject({
+      errors: { text: "Le texte de l'Annonce est obligatoire." },
+    });
+    expect(annonceStore().get(id)?.annonce.text).toBe("Offre");
+  });
 
   it("enregistre les champs corrigés et retire ceux qu'on vide", async () => {
     const id = annonceStore().insert({
@@ -236,7 +269,7 @@ describe("corriger une Annonce enregistrée", () => {
       keywords: [],
     });
     const id = annonceStore().insert({
-      text: "Autre offre",
+      text: "Offre",
       extraction: "pasted",
       title: "Dev",
       keywords: [],
@@ -277,6 +310,52 @@ describe("trier et supprimer une Annonce", () => {
       done: "Annonce écartée : reprenez-la quand vous voudrez.",
     });
     expect(annonceStore().get(id)?.status).toBe("ecartee");
+  });
+
+  it("écarte une Annonce avec son Motif, puis le corrige et le retire", async () => {
+    const id = added();
+
+    await setAnnonceStatusAction(
+      id,
+      { count: 0 },
+      form({ status: "ecartee", reason: "Trop loin" }),
+    );
+    expect(annonceStore().get(id)?.statusReason).toBe("Trop loin");
+
+    expect(
+      await setAnnonceReasonAction(id, { count: 0 }, form({ reason: "CDD" })),
+    ).toEqual({ count: 1, done: "Motif enregistré." });
+    expect(annonceStore().get(id)?.statusReason).toBe("CDD");
+
+    expect(
+      await setAnnonceReasonAction(id, { count: 1 }, form({ reason: " " })),
+    ).toEqual({ count: 2, done: "Motif retiré." });
+    expect(annonceStore().get(id)?.statusReason).toBeUndefined();
+  });
+
+  it("refuse un Motif de plus de 500 caractères, sans changer le statut", async () => {
+    const id = added();
+
+    const state = await setAnnonceStatusAction(
+      id,
+      { count: 0 },
+      form({ status: "ecartee", reason: "x".repeat(501) }),
+    );
+
+    expect(state.error).toBe("Un Motif fait 500 caractères au plus.");
+    expect(annonceStore().get(id)?.status).toBe("a-traiter");
+  });
+
+  it("refuse le Motif d'une Annonce à traiter", async () => {
+    const id = added();
+
+    const state = await setAnnonceReasonAction(
+      id,
+      { count: 0 },
+      form({ reason: "Sans objet" }),
+    );
+
+    expect(state.error).toMatch(/n'a pas pu être enregistré/);
   });
 
   it("refuse de la retenir à la main, ou un statut inconnu", async () => {

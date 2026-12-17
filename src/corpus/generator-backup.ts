@@ -43,6 +43,8 @@ const tables = {
       // An export from before the CSV import: every text was archived.
       archived: z.number().default(1),
       status_at: z.string().optional(),
+      // An export from before the Motif has none.
+      status_reason: z.string().nullable().default(null),
       created_at: z.string(),
     })
     .transform(({ status_at, ...row }) => ({

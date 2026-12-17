@@ -1,8 +1,15 @@
-import { FileText, Newspaper, Send } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Newspaper,
+  Send,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   deleteAnnonceAction,
+  setAnnonceReasonAction,
   setAnnonceStatusAction,
   updateAnnonceAction,
 } from "@/admin/annonce-actions";
@@ -21,12 +28,19 @@ import {
 import { annonceUsagesOf } from "@/admin/usages";
 import { AnnonceEditForm } from "@/components/admin/annonce-edit-form";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
+import { AnnonceReason } from "@/components/admin/annonce-reason";
 import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
+import {
+  annonceListQuery,
+  annonceNeighbours,
+  annonceTableRows,
+} from "@/components/admin/annonce-table";
 import { CandidatureForm } from "@/components/admin/candidature-form";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { EntryPage } from "@/components/admin/entry-page";
 import { LinkCard } from "@/components/admin/link-card";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { isReasoned } from "@/corpus/annonce-moves";
 import {
   annonceStatusLabels,
   annonceStore,
@@ -74,7 +88,58 @@ const readFrom = {
   "page-text": "Lu sur la page de l'offre",
 } as const;
 
-/** An Annonce: what was detected, to correct; its text, kept as it was; its CV. */
+const stepShape =
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-3 text-sm font-medium";
+const stepClass = `${stepShape} bg-surface text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral`;
+// At an end of the list: flat and muted, still readable (no lowered opacity).
+const stepEndClass = `${stepShape} text-muted`;
+
+/**
+ * A step to the Annonce before or after this one in the list; at an end of the list,
+ * said but not followed. Below `sm`, the arrow alone, its name still read.
+ */
+function Step({
+  href,
+  direction,
+}: {
+  href: string | undefined;
+  direction: "previous" | "next";
+}) {
+  const label = (
+    <span className="sr-only sm:not-sr-only">
+      {direction === "previous" ? "Précédente" : "Suivante"}
+    </span>
+  );
+  const content =
+    direction === "previous" ? (
+      <>
+        <ChevronLeft aria-hidden="true" size={16} strokeWidth={1.8} />
+        {label}
+      </>
+    ) : (
+      <>
+        {label}
+        <ChevronRight aria-hidden="true" size={16} strokeWidth={1.8} />
+      </>
+    );
+  return href ? (
+    <Link href={href} className={stepClass}>
+      {content}
+    </Link>
+  ) : (
+    // An end of the list: no link, and said so to who cannot see it greyed.
+    <span className={stepEndClass}>
+      {content}
+      <span className="sr-only">
+        {direction === "previous"
+          ? "(c'est la première de la liste)"
+          : "(c'est la dernière de la liste)"}
+      </span>
+    </span>
+  );
+}
+
+/** An Annonce: what was detected and its text, to correct; its CV; its Candidature. */
 export default async function Annonce({
   params,
   searchParams,
@@ -91,6 +156,19 @@ export default async function Annonce({
   const row = /^\d+$/.test(id) ? store.get(Number(id)) : undefined;
   if (!row) notFound();
   const { annonce } = row;
+  // The list it was opened from, by its address: to walk it, and to go back to it.
+  const listQuery = annonceListQuery(from);
+  const neighbours = annonceNeighbours(
+    annonceTableRows(
+      store.list(),
+      candidatureStore().list(),
+      searchStore().foundBy(),
+    ),
+    from,
+    row.id,
+  );
+  const stepTo = (neighbour: { id: number } | undefined) =>
+    neighbour ? `${annoncesPath}/${neighbour.id}${listQuery}` : undefined;
   const candidature =
     row.candidatureId === undefined
       ? undefined
@@ -110,8 +188,14 @@ export default async function Annonce({
   return (
     <EntryPage
       title={annonce.title}
-      listPath={annoncesPath}
+      listPath={`${annoncesPath}${listQuery}`}
       listTitle="Annonces"
+      nav={
+        <nav aria-label="D'une Annonce à l'autre" className="flex gap-2">
+          <Step href={stepTo(neighbours.previous)} direction="previous" />
+          <Step href={stepTo(neighbours.next)} direction="next" />
+        </nav>
+      }
     >
       <p className="flex flex-wrap items-center gap-2 text-muted">
         <StatusBadge tone={annonceStatusTones[row.status]}>
@@ -142,6 +226,14 @@ export default async function Annonce({
           ))}
           .
         </p>
+      ) : null}
+      {isReasoned(row.status) ? (
+        <AnnonceReason
+          status={row.status}
+          since={longDay.format(new Date(row.statusAt))}
+          {...(row.statusReason ? { reason: row.statusReason } : {})}
+          action={setAnnonceReasonAction.bind(null, row.id)}
+        />
       ) : null}
       <AnnonceStatusButtons
         status={row.status}
@@ -185,7 +277,10 @@ export default async function Annonce({
           plateforme: annonce.plateforme ?? "",
           postedAt: annonce.postedAt ?? "",
           deadline: annonce.deadline ?? "",
+          // As a text area holds it: a text pasted before 2026-12 kept its `\r\n`.
+          text: annonce.text.replaceAll("\r\n", "\n"),
         }}
+        textRequired={row.archived}
         plateformes={store
           .plateformes()
           .map(({ name, domains }) => ({ name, domains }))}
@@ -273,24 +368,6 @@ export default async function Annonce({
           <p className="text-muted">{annonce.keywords.join(", ")}</p>
         </section>
       ) : null}
-
-      <section aria-labelledby="texte" className="space-y-2">
-        <h2 id="texte" className="text-lg font-semibold">
-          Texte de l'Annonce
-        </h2>
-        {row.archived ? (
-          <>
-            <p className="text-sm text-muted">
-              Gardé tel qu'il était : il ne se modifie pas.
-            </p>
-            <div className="rounded-xl bg-surface p-4 whitespace-pre-wrap break-words shadow-[0_0_0_1px_var(--line)]">
-              {annonce.text}
-            </div>
-          </>
-        ) : (
-          <p className="text-muted">Texte non archivé (importée d'un CSV).</p>
-        )}
-      </section>
 
       <DeleteForm
         action={deleteAnnonceAction.bind(null, row.id)}
