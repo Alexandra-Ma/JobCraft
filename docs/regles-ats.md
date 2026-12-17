@@ -67,7 +67,7 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Aucune r�
 - (Rendu) Fichier de moins de 2 Mo. [23]
 
 ## Rédaction des puces
-- Commencer chaque puce par un verbe d'action. [19][20][21][22][24]
+- Commencer chaque puce par un nom d'action, à la forme nominale : « Développement du frontend… », « Mise en place des tests… », « Conception des API… ». Jamais un verbe à l'infinitif (« Développer… ») ni conjugué. (Les sources demandent un verbe d'action [19][20][21][22][24] ; la forme nominale, plus courante sur un CV français, est une décision d'Alexandra du 2026-12-17 : un ATS lit les mots-clés, pas la forme du verbe.)
 - Aucun pronom personnel (je, nous) ; décrire la contribution de la candidate, pas celle de l'équipe. [19][20][22]
 - Structure : action, projet, résultat. [20][22]
 - Donner le résultat chiffré (%, volume, budget, taille d'équipe) quand le Corpus le fournit ; sinon décrire le résultat sans chiffre. [19][20][22][24]
