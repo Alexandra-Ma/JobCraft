@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { reasonMaxLength } from "@/corpus/annonce-moves";
 import {
   type AnnonceStatus,
   annonceStatuses,
@@ -126,9 +127,22 @@ const moved: Partial<Record<AnnonceStatus, string>> = {
   expiree: "Annonce déclarée expirée.",
 };
 
+/** A Motif as typed: a few words, or nothing. */
+const reasonSchema = z
+  .string()
+  .trim()
+  .max(reasonMaxLength)
+  .transform((reason) => (reason === "" ? undefined : reason));
+
+const reasonTooLong = `Un Motif fait ${reasonMaxLength} caractères au plus.`;
+
+const reasonOf = (formData: FormData) =>
+  reasonSchema.safeParse(formData.get("reason") ?? "");
+
 /**
  * Moves an Annonce to the status of the button pressed, if allowed from where it
  * stands (ADR 0009): « retenue » comes with a Candidature only, a dead status is final.
+ * With its Motif, if one was typed, for an Annonce set aside or not kept.
  */
 export async function setAnnonceStatusAction(
   annonceId: number,
@@ -139,10 +153,12 @@ export async function setAnnonceStatusAction(
   const count = previous.count + 1;
   const status = z.enum(annonceStatuses).safeParse(formData.get("status"));
   const done = status.success ? moved[status.data] : undefined;
+  const reason = reasonOf(formData);
+  if (!reason.success) return { count, error: reasonTooLong };
   if (
     !status.success ||
     !done ||
-    !annonceStore().setStatus(annonceId, status.data)
+    !annonceStore().setStatus(annonceId, status.data, reason.data)
   ) {
     return {
       count,
@@ -152,6 +168,33 @@ export async function setAnnonceStatusAction(
   }
   refresh();
   return { count, done };
+}
+
+/**
+ * Notes, corrects or removes the Motif of an Annonce set aside or not kept; the date
+ * of its status stays.
+ */
+export async function setAnnonceReasonAction(
+  annonceId: number,
+  previous: AnnonceStatusState,
+  formData: FormData,
+): Promise<AnnonceStatusState> {
+  await requireSession();
+  const count = previous.count + 1;
+  const reason = reasonOf(formData);
+  if (!reason.success) return { count, error: reasonTooLong };
+  if (!annonceStore().setStatusReason(annonceId, reason.data)) {
+    return {
+      count,
+      error:
+        "Ce Motif n'a pas pu être enregistré\u00a0: l'Annonce a peut-être changé de statut entre-temps. Rechargez la page.",
+    };
+  }
+  refresh();
+  return {
+    count,
+    done: reason.data === undefined ? "Motif retiré." : "Motif enregistré.",
+  };
 }
 
 /**

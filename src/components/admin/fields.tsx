@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { FieldErrors } from "@/admin/form";
 
-const inputClass =
+export const inputClass =
   "block min-h-11 w-full rounded-lg bg-surface px-3 py-2 text-ink shadow-[0_0_0_1px_var(--line)] aria-[invalid=true]:shadow-[0_0_0_2px_var(--error)]";
 
 /** Le badge des champs qui ne sont jamais publiés. */

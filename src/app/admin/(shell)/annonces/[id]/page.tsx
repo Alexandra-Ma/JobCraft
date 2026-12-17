@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   deleteAnnonceAction,
+  setAnnonceReasonAction,
   setAnnonceStatusAction,
   updateAnnonceAction,
 } from "@/admin/annonce-actions";
@@ -21,12 +22,14 @@ import {
 import { annonceUsagesOf } from "@/admin/usages";
 import { AnnonceEditForm } from "@/components/admin/annonce-edit-form";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
+import { AnnonceReason } from "@/components/admin/annonce-reason";
 import { AnnonceStatusButtons } from "@/components/admin/annonce-status";
 import { CandidatureForm } from "@/components/admin/candidature-form";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { EntryPage } from "@/components/admin/entry-page";
 import { LinkCard } from "@/components/admin/link-card";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { isReasoned } from "@/corpus/annonce-moves";
 import {
   annonceStatusLabels,
   annonceStore,
@@ -142,6 +145,14 @@ export default async function Annonce({
           ))}
           .
         </p>
+      ) : null}
+      {isReasoned(row.status) ? (
+        <AnnonceReason
+          status={row.status}
+          since={longDay.format(new Date(row.statusAt))}
+          {...(row.statusReason ? { reason: row.statusReason } : {})}
+          action={setAnnonceReasonAction.bind(null, row.id)}
+        />
       ) : null}
       <AnnonceStatusButtons
         status={row.status}

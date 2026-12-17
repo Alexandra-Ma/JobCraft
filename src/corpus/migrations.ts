@@ -421,4 +421,11 @@ export const migrations: Migration[] = [
       "Jooble",
     );
   },
+  // 20. The Motif (2026-12-17): why Alexandra set an Annonce aside or did not keep it,
+  // if she noted it. It lives with the status it explains.
+  (db) => {
+    const columns = db.prepare("PRAGMA table_info(annonces)").all();
+    if (columns.some((column) => column.name === "status_reason")) return;
+    db.exec("ALTER TABLE annonces ADD COLUMN status_reason TEXT");
+  },
 ];

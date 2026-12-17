@@ -7,7 +7,7 @@ import {
   type Plateforme,
   plateformeOf,
 } from "../generator/plateforme.ts";
-import { manualMoves } from "./annonce-moves.ts";
+import { isReasoned, manualMoves } from "./annonce-moves.ts";
 import { corpusStore } from "./store.ts";
 
 /**
@@ -44,6 +44,8 @@ export type AnnonceRow = {
   annonce: Annonce;
   status: AnnonceStatus;
   statusAt: string;
+  /** Its Motif: why it was set aside or not kept, if Alexandra noted it. */
+  statusReason?: string;
   createdAt: string;
   cvs: { id: number; name: string }[];
   /** The Candidature answering it (one at most): then it is « retenue ». */
@@ -79,6 +81,7 @@ const rowSchema = z.object({
   deadline: z.string().nullable(),
   status: z.enum(annonceStatuses),
   status_at: z.string(),
+  status_reason: z.string().nullable(),
   created_at: z.string(),
   candidature_id: z.number().nullable(),
   archived: z.number(),
@@ -183,6 +186,7 @@ export function openAnnonceStore(db: DatabaseSync) {
       }),
       status: row.status,
       statusAt: row.status_at,
+      ...(row.status_reason ? { statusReason: row.status_reason } : {}),
       createdAt: row.created_at,
       cvs: cvs.get(row.id) ?? [],
       ...(row.candidature_id !== null
@@ -323,9 +327,10 @@ export function openAnnonceStore(db: DatabaseSync) {
 
     /**
      * Moves an Annonce to a status by hand, if allowed from where it stands
-     * (`manualMoves`); `false` otherwise, and nothing changes.
+     * (`manualMoves`); `false` otherwise, and nothing changes. Its Motif is the one
+     * given, for a status that takes one; the Motif of the status it leaves is gone.
      */
-    setStatus(id: number, status: AnnonceStatus): boolean {
+    setStatus(id: number, status: AnnonceStatus, reason?: string): boolean {
       const current = z
         .object({ status: z.enum(annonceStatuses) })
         .safeParse(
@@ -340,9 +345,28 @@ export function openAnnonceStore(db: DatabaseSync) {
       // Still where it stood: a change made meanwhile wins.
       const changed = db
         .prepare(
-          "UPDATE annonces SET status = ?, status_at = ? WHERE id = ? AND status = ?",
+          "UPDATE annonces SET status = ?, status_at = ?, status_reason = ? WHERE id = ? AND status = ?",
         )
-        .run(status, now(), id, current.data.status).changes;
+        .run(
+          status,
+          now(),
+          (isReasoned(status) ? reason?.trim() : undefined) || null,
+          id,
+          current.data.status,
+        ).changes;
+      return Number(changed) > 0;
+    },
+
+    /**
+     * Notes, corrects or removes (left out) the Motif of an Annonce set aside or not
+     * kept, without touching the date of its status; `false` for any other Annonce.
+     */
+    setStatusReason(id: number, reason?: string): boolean {
+      const changed = db
+        .prepare(
+          "UPDATE annonces SET status_reason = ? WHERE id = ? AND status IN ('ecartee', 'non-retenue')",
+        )
+        .run(reason?.trim() || null, id).changes;
       return Number(changed) > 0;
     },
 

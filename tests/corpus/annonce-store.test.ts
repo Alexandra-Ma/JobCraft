@@ -225,6 +225,53 @@ describe("trier une Annonce (ADR 0009)", () => {
     expect(annonces.setStatus(id, "non-retenue")).toBe(true);
   });
 
+  it("garde le Motif d'une Annonce écartée, remplacé quand elle n'est pas retenue", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+
+    annonces.setStatus(id, "ecartee", "  Trop loin de Lyon ");
+    expect(annonces.get(id)?.statusReason).toBe("Trop loin de Lyon");
+
+    annonces.setStatus(id, "non-retenue");
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
+  });
+
+  it("efface le Motif d'une Annonce reprise, et n'en donne pas à une Annonce expirée", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+    annonces.setStatus(id, "ecartee", "Salaire");
+
+    annonces.setStatus(id, "a-traiter");
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
+
+    annonces.setStatus(id, "expiree", "Fermée");
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
+  });
+
+  it("corrige ou retire le Motif sans toucher à la date du statut, même non retenue", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+    annonces.setStatus(id, "non-retenue");
+    const since = annonces.get(id)?.statusAt;
+
+    expect(annonces.setStatusReason(id, "Pas de télétravail")).toBe(true);
+    expect(annonces.get(id)).toMatchObject({
+      statusReason: "Pas de télétravail",
+      statusAt: since,
+    });
+
+    expect(annonces.setStatusReason(id)).toBe(true);
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
+  });
+
+  it("ne donne pas de Motif à une Annonce à traiter", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce());
+
+    expect(annonces.setStatusReason(id, "Sans objet")).toBe(false);
+    expect(annonces.get(id)?.statusReason).toBeUndefined();
+  });
+
   it("ne sort jamais d'un statut mort", () => {
     const { annonces } = fresh();
     const id = annonces.insert(annonce());

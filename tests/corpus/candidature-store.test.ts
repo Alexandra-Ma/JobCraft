@@ -124,7 +124,7 @@ describe("la Candidature d'une Annonce", () => {
   it("se crée pour une Annonce écartée, qui est reprise : retenue, à la date du jour", () => {
     const stores = fresh();
     const annonceId = stores.annonces.insert(annonce);
-    stores.annonces.setStatus(annonceId, "ecartee");
+    stores.annonces.setStatus(annonceId, "ecartee", "Trop loin");
     const before = stores.annonces.get(annonceId)?.statusAt ?? "";
 
     const created = stores.candidatures.createForAnnonce({
@@ -133,6 +133,8 @@ describe("la Candidature d'une Annonce", () => {
     });
 
     expect(created.ok).toBe(true);
+    // Its Motif does not outlive the status it explained.
+    expect(stores.annonces.get(annonceId)?.statusReason).toBeUndefined();
     const row = stores.annonces.get(annonceId);
     expect(row?.status).toBe("retenue");
     expect(row && row.statusAt >= before).toBe(true);

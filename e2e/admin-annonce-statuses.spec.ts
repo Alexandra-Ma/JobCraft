@@ -23,7 +23,7 @@ const statusForm = (page: Page) =>
 const toast = (page: Page, text: string) =>
   page.getByRole("status").filter({ hasText: text });
 
-test("set an Annonce aside, take it back, then declare it expired after confirming", async ({
+test("set an Annonce aside with a Motif, correct it, take it back, then declare it expired after confirming", async ({
   page,
 }) => {
   // New at each run, retries included: the database outlives a retry.
@@ -32,14 +32,37 @@ test("set an Annonce aside, take it back, then declare it expired after confirmi
   await addAnnonce(page, job);
   const main = page.getByRole("main");
 
-  await statusForm(page).getByRole("button", { name: "Écarter" }).click();
+  // Set aside in a dialog, which takes its Motif.
+  await statusForm(page).getByRole("button", { name: "Écarter…" }).click();
+  const aside = page.getByRole("dialog", { name: "Écarter cette Annonce ?" });
+  await expect(aside.getByLabel("Motif (facultatif)")).toBeFocused();
+  await aside.getByLabel("Motif (facultatif)").fill("Trop loin de Lyon");
+  await aside.getByRole("button", { name: "Écarter", exact: true }).click();
   await expect(toast(page, "Annonce écartée")).toBeVisible();
   await expect(
     main.getByText("écartée", { exact: true }).first(),
   ).toBeVisible();
+  await expect(
+    main.getByText(/^Écartée le \d+ \S+ \d{4}\s: Trop loin de Lyon$/),
+  ).toBeVisible();
 
+  // Its Motif corrected afterwards.
+  await main.getByRole("button", { name: "Modifier le Motif" }).click();
+  const correction = page.getByRole("dialog", { name: "Modifier le Motif" });
+  await expect(correction.getByLabel("Motif (facultatif)")).toHaveValue(
+    "Trop loin de Lyon",
+  );
+  await correction.getByLabel("Motif (facultatif)").fill("Pas de télétravail");
+  await correction
+    .getByRole("button", { name: "Enregistrer le Motif" })
+    .click();
+  await expect(toast(page, "Motif enregistré.")).toBeVisible();
+  await expect(main.getByText(/: Pas de télétravail$/)).toBeVisible();
+
+  // Taken back: its Motif goes with the status it explained.
   await statusForm(page).getByRole("button", { name: "Reprendre" }).click();
   await expect(toast(page, "Annonce reprise")).toBeVisible();
+  await expect(main.getByText(/Pas de télétravail/)).toHaveCount(0);
 
   // Final: a dialog first, and cancelling changes nothing.
   await statusForm(page).getByRole("button", { name: "Expirée…" }).click();
@@ -124,13 +147,23 @@ test("on a 320 px phone, the status buttons and their dialog fit the screen", as
   await addAnnonce(page, `Dev 320 ${Date.now().toString(36)}`);
 
   await statusForm(page).getByRole("button", { name: "Non retenue…" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Déclarer cette Annonce non retenue ?" }),
-  ).toBeVisible();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  const dialog = page.getByRole("dialog", {
+    name: "Déclarer cette Annonce non retenue ?",
+  });
+  await expect(dialog).toBeVisible();
+  const overflow = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+  expect(await overflow()).toBeLessThanOrEqual(0);
+
+  // Not kept, with a long Motif: the line under the status fits too.
+  await dialog
+    .getByLabel("Motif (facultatif)")
+    .fill("Unmotsanscoupurebeaucouptroplongpourunecrandetroiscentvingtpixels");
+  await dialog.getByRole("button", { name: "Non retenue" }).click();
+  await expect(page.getByRole("main")).toContainText("C'est définitif.");
+  expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
