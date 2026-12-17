@@ -49,17 +49,21 @@ export type AnnonceRow = {
   /** The Candidature answering it (one at most): then it is « retenue ». */
   candidatureId?: number;
   /**
-   * Whether its text was kept as it was: not for an Annonce imported from a CSV
-   * (ticket 11), whose text is empty.
+   * Whether it has a text: not an Annonce imported from a CSV (ticket 11), whose
+   * text is empty until Alexandra gives it one (ADR 0015).
    */
   archived: boolean;
 };
 
-/** What can be corrected of an Annonce once saved: never its text. */
+/**
+ * What can be corrected of an Annonce once saved. Its text too (ADR 0015): left out,
+ * it stays as it is.
+ */
 export type AnnonceChanges = Pick<
   Annonce,
   "title" | "company" | "url" | "plateforme" | "postedAt" | "deadline"
->;
+> &
+  Partial<Pick<Annonce, "text">>;
 
 const rowSchema = z.object({
   id: z.number(),
@@ -286,8 +290,19 @@ export function openAnnonceStore(db: DatabaseSync) {
       };
     },
 
-    /** Corrects what was detected or typed; the text stays as it was. */
+    /**
+     * Corrects what was detected or typed. A new text replaces the old one, which is
+     * not kept (ADR 0015): its keywords are dropped, to be found again in the new text
+     * when a CV is written, and an Annonce imported from a CSV becomes a pasted one.
+     * The same text with other line breaks (`\r\n`, as a browser sends them) is not a
+     * new text.
+     */
     update(id: number, changes: AnnonceChanges): boolean {
+      if (changes.text !== undefined) {
+        db.prepare(
+          "UPDATE annonces SET text = ?, keywords = '[]', archived = 1, extraction = CASE archived WHEN 1 THEN extraction ELSE 'pasted' END WHERE id = ? AND replace(text, char(13) || char(10), char(10)) <> ?",
+        ).run(changes.text, id, changes.text.replaceAll("\r\n", "\n"));
+      }
       const changed = db
         .prepare(
           "UPDATE annonces SET title = ?, company = ?, url = ?, plateforme_id = ?, posted_at = ?, deadline = ? WHERE id = ?",

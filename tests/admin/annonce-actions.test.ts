@@ -187,9 +187,41 @@ describe("corriger une Annonce enregistrée", () => {
         plateforme: "",
         postedAt: "",
         deadline: "",
+        text: "Offre",
         ...changes,
       }),
     );
+
+  it("remplace le texte, aux sauts de ligne du navigateur près, et vide les mots-clés", async () => {
+    const id = annonceStore().insert({
+      text: "Extrait",
+      extraction: "page-text",
+      title: "Dev",
+      keywords: ["React"],
+    });
+
+    const state = await correct(id, { text: "L'offre entière.\r\nSuite." });
+
+    expect(state.saved).toBe(true);
+    expect(annonceStore().get(id)?.annonce).toMatchObject({
+      text: "L'offre entière.\nSuite.",
+      keywords: [],
+    });
+  });
+
+  it("refuse de vider le texte", async () => {
+    const id = annonceStore().insert({
+      text: "Offre",
+      extraction: "pasted",
+      title: "Dev",
+      keywords: [],
+    });
+
+    expect(await correct(id, { text: "  " })).toMatchObject({
+      errors: { text: "Le texte de l'Annonce est obligatoire." },
+    });
+    expect(annonceStore().get(id)?.annonce.text).toBe("Offre");
+  });
 
   it("enregistre les champs corrigés et retire ceux qu'on vide", async () => {
     const id = annonceStore().insert({
@@ -236,7 +268,7 @@ describe("corriger une Annonce enregistrée", () => {
       keywords: [],
     });
     const id = annonceStore().insert({
-      text: "Autre offre",
+      text: "Offre",
       extraction: "pasted",
       title: "Dev",
       keywords: [],

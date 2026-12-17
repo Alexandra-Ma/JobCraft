@@ -74,7 +74,7 @@ const readFrom = {
   "page-text": "Lu sur la page de l'offre",
 } as const;
 
-/** An Annonce: what was detected, to correct; its text, kept as it was; its CV. */
+/** An Annonce: what was detected and its text, to correct; its CV; its Candidature. */
 export default async function Annonce({
   params,
   searchParams,
@@ -185,7 +185,10 @@ export default async function Annonce({
           plateforme: annonce.plateforme ?? "",
           postedAt: annonce.postedAt ?? "",
           deadline: annonce.deadline ?? "",
+          // As a text area holds it: a text pasted before 2026-12 kept its `\r\n`.
+          text: annonce.text.replaceAll("\r\n", "\n"),
         }}
+        textRequired={row.archived}
         plateformes={store
           .plateformes()
           .map(({ name, domains }) => ({ name, domains }))}
@@ -273,24 +276,6 @@ export default async function Annonce({
           <p className="text-muted">{annonce.keywords.join(", ")}</p>
         </section>
       ) : null}
-
-      <section aria-labelledby="texte" className="space-y-2">
-        <h2 id="texte" className="text-lg font-semibold">
-          Texte de l'Annonce
-        </h2>
-        {row.archived ? (
-          <>
-            <p className="text-sm text-muted">
-              Gardé tel qu'il était : il ne se modifie pas.
-            </p>
-            <div className="rounded-xl bg-surface p-4 whitespace-pre-wrap break-words shadow-[0_0_0_1px_var(--line)]">
-              {annonce.text}
-            </div>
-          </>
-        ) : (
-          <p className="text-muted">Texte non archivé (importée d'un CSV).</p>
-        )}
-      </section>
 
       <DeleteForm
         action={deleteAnnonceAction.bind(null, row.id)}

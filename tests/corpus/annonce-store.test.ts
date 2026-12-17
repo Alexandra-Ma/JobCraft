@@ -109,7 +109,38 @@ describe("les doublons (ADR 0009)", () => {
 });
 
 describe("corriger une Annonce", () => {
-  it("change le poste, l'entreprise, le lien, la Plateforme et la date, jamais le texte", () => {
+  it("remplace le texte et vide ses mots-clés (ADR 0015)", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce({ extraction: "json-ld" }));
+
+    annonces.update(id, {
+      title: "Développeuse React",
+      text: "L'offre entière.",
+    });
+
+    expect(annonces.get(id)?.annonce).toMatchObject({
+      text: "L'offre entière.",
+      keywords: [],
+      extraction: "json-ld",
+    });
+  });
+
+  it("garde les mots-clés quand le texte envoyé est le même, aux sauts de ligne près", () => {
+    const { annonces } = fresh();
+    const id = annonces.insert(annonce({ text: "Une ligne.\r\nUne autre." }));
+
+    annonces.update(id, {
+      title: "Autre poste",
+      text: "Une ligne.\nUne autre.",
+    });
+
+    expect(annonces.get(id)?.annonce).toMatchObject({
+      title: "Autre poste",
+      keywords: ["React"],
+    });
+  });
+
+  it("change le poste, l'entreprise, le lien, la Plateforme et la date, sans texte donné", () => {
     const { annonces } = fresh();
     const id = annonces.insert(annonce({ plateforme: "LinkedIn" }));
 

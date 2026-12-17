@@ -41,9 +41,16 @@ const changesSchema = z.preprocess(
   }),
 );
 
+/** The text as typed in a form, its line breaks as saved (a browser sends `\r\n`). */
+const textSchema = z.preprocess(
+  (text) => (typeof text === "string" ? text.replaceAll("\r\n", "\n") : text),
+  annonceSchema.shape.text.optional(),
+);
+
 /**
- * Corrects the job, company, date, link or Plateforme of an Annonce, never its text.
- * A link can be another Annonce's only if it is the same: refused otherwise.
+ * Corrects the job, company, date, link, Plateforme or text of an Annonce (ADR 0015).
+ * A link can be another Annonce's only if it is the same: refused otherwise. A text
+ * cannot be emptied; an Annonce imported from a CSV may stay without one.
  */
 export async function updateAnnonceAction(
   annonceId: number,
@@ -57,7 +64,18 @@ export async function updateAnnonceAction(
   if (!parsed.success) {
     return { submission, values, errors: fieldErrors(parsed.error, []) };
   }
+  const text = textSchema.safeParse(values.text);
   const store = annonceStore();
+  if (
+    !text.success ||
+    (text.data === undefined && store.get(annonceId)?.archived)
+  ) {
+    return {
+      submission,
+      values,
+      errors: { text: "Le texte de l'Annonce est obligatoire." },
+    };
+  }
   const { url } = parsed.data;
   const other = url ? store.withLink(url) : undefined;
   if (other && other.id !== annonceId) {
@@ -69,7 +87,12 @@ export async function updateAnnonceAction(
       },
     };
   }
-  if (!store.update(annonceId, parsed.data)) {
+  if (
+    !store.update(annonceId, {
+      ...parsed.data,
+      ...(text.data === undefined ? {} : { text: text.data }),
+    })
+  ) {
     return {
       submission,
       values,
@@ -81,8 +104,9 @@ export async function updateAnnonceAction(
     submission,
     values: {
       ...values,
-      // As saved: the Plateforme by its known name.
+      // As saved: the Plateforme by its known name, the text with its line breaks.
       plateforme: store.get(annonceId)?.annonce.plateforme ?? "",
+      text: text.data ?? "",
     },
     saved: true,
   };

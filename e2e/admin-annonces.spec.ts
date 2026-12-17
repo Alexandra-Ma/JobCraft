@@ -29,7 +29,7 @@ test("CV, then the Candidatures, then the Corpus: the order of the sidebar", asy
   expect(links.some((label) => label.startsWith("Nouveau CV"))).toBe(false);
 });
 
-test("add an Annonce without generating: to be dealt with, its job corrected, its text kept", async ({
+test("add an Annonce without generating: to be dealt with, its job and its text corrected", async ({
   page,
 }) => {
   // New at each run, retries included: the database outlives a retry.
@@ -55,9 +55,22 @@ test("add an Annonce without generating: to be dealt with, its job corrected, it
     page.getByRole("heading", { level: 1, name: job }),
   ).toBeVisible();
   await expect(page.getByRole("main")).toContainText("à traiter");
+  await expect(page.getByLabel("Texte de l'Annonce")).toHaveValue(
+    /Télétravail partiel\.$/,
+  );
+
+  // Its text replaced by the whole offer (ADR 0015): kept after a reload.
+  await page
+    .getByLabel("Texte de l'Annonce")
+    .fill("L'offre entière.\nSur deux lignes.");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(
-    page.getByRole("region", { name: "Texte de l'Annonce" }),
-  ).toContainText("Télétravail partiel.");
+    page.getByRole("status").filter({ hasText: "Enregistré." }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Texte de l'Annonce")).toHaveValue(
+    "L'offre entière.\nSur deux lignes.",
+  );
 
   // Its job corrected: the list follows.
   await page.getByLabel("Poste", { exact: true }).fill(`${job} (corrigé)`);

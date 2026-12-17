@@ -13,7 +13,8 @@ export type Cible = z.infer<typeof cibleSchema>;
 export const extractions = ["pasted", "json-ld", "page-text"] as const;
 
 /**
- * An Annonce: the text of the offer, kept as it was (offers disappear online), with
+ * An Annonce: the text of the offer, kept since offers disappear online (Alexandra
+ * can complete it, ADR 0015), with
  * its job, company and publication date, detected then checked by Alexandra.
  */
 export const annonceSchema = z.object({
