@@ -62,19 +62,21 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Une règl
 
 - Ce n'est pas la lettre en plus court : il ne reprend ni la lettre ni le CV. Son seul but est de donner envie d'ouvrir le CV. [4][23][28]
 - De 600 à 1 000 caractères, en 2 ou 3 paragraphes courts. (Décision du projet : les sources disent dix lignes au plus [4][28] ; l'équivalence en caractères est un calcul.)
-- Contenu, dans cet ordre : le poste visé ; une ou deux preuves tirées des Faits, reliées aux exigences de l'offre ; la motivation en une phrase ; une invitation à échanger. [4][22][23]
+- Contenu, dans cet ordre : l'ouverture ; une ou deux preuves tirées des Faits, reliées aux exigences de l'offre ; la motivation en une phrase ; une invitation à échanger. [4][22][23]
+- **Ouverture** : une phrase complète qui annonce la candidature et nomme le poste, avant toute preuve. Elle peut enchaîner sur l'exigence de l'offre à laquelle le message répond, jamais commencer par elle : « Votre annonce demande… » sans avoir dit pourquoi Alexandra écrit laisse le lecteur sans contexte. (Décision du projet, 2026-12-20.)
+- **Preuves** : chacune suit la règle « Construire les phrases » : le Fait, puis ce qu'il apporte au poste. Deux preuves développées valent mieux que quatre faits énumérés. (Décision du projet, 2026-12-20.)
 - Ne pas dire où l'offre a été vue : le message part le plus souvent par la Plateforme elle-même. (Décision du projet, contre [22][28].)
 - Mentionner le CV joint, et la lettre si la Candidature en a une. [23]
 - **Appel** : « Bonjour, » par défaut ; « Bonjour Madame Nom, » ou « Bonjour Monsieur Nom, » quand les Précisions donnent un nom. (Décision du projet : France Travail garde « Madame, Monsieur » et admet « Bonjour » pour les start-up et les milieux créatifs [4] ; un recruteur dit l'apprécier [22].)
 - **Politesse** : allégée mais présente, « Cordialement, ». [4][9]
 - **Signature** : le prénom et le nom. Le code ajoute le téléphone. [23]
 - Texte brut : ni gras, ni italique, ni liste, ni émoticône, ni abréviation. [4][23][28]
-- Des phrases plus courtes encore que dans la lettre : le message est souvent lu sur un téléphone. [23]
+- Des paragraphes courts, de deux ou trois phrases : le message est souvent lu sur un téléphone. [23] Court ne veut pas dire télégraphique : les phrases restent complètes et liées entre elles. (Décision du projet, 2026-12-20 : la consigne « phrases plus courtes encore » donnait des faits juxtaposés.)
 
 ## Ton et langue
 
 - Professionnel, neutre et direct ; reprendre le registre de l'Annonce. [1][27]
-- Phrases courtes, tournures actives, verbes d'action, sans emphase. [10]
+- Tournures actives, verbes d'action, sans emphase ; des phrases sans détour, de longueur variée. [10] La concision porte sur ce qu'on choisit de dire, pas sur la syntaxe : voir « Construire les phrases ».
 - Écrire au présent et au futur. Pas de conditionnel : « je serai disponible », pas « je serais ravie ». [1] (France Travail contre Robert Half [19][21] ; la règle la plus nette est retenue.)
 - Vouvoiement.
 - Ni prétention ni humilité excessive : ne pas promettre de transformer l'entreprise, ne pas s'excuser de candidater. [10]
@@ -82,6 +84,20 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Une règl
 - Aucun sigle interne à un ancien employeur sans explication.
 - Accorder au féminin.
 - Le texte est rédigé en français (V1).
+
+## Construire les phrases
+
+(Décision du projet, 2026-12-20, après un premier essai sans Précisions ni Consignes : le texte alignait des faits exacts, sans lien entre eux ni avec le poste.)
+
+Même sans Précisions ni Consignes de rédaction, le texte doit être construit et se lire d'un trait : sobre et neutre s'il le faut, jamais sec.
+
+- Une preuve s'écrit en deux temps : le Fait, puis ce qu'il apporte au poste ou l'exigence de l'Annonce à laquelle il répond. Les deux temps tiennent dans une même phrase, ou dans deux phrases liées. Un Fait posé seul, sans son lien au poste, n'est pas une preuve.
+- Ne jamais aligner des Faits à la suite (« J'ai fait A chez X et B chez Y. Je pratique C. ») : c'est le CV en moins lisible. Choisir moins de Faits et les développer.
+- Aucune phrase isolée de quelques mots pour caser un Fait de plus (« Je pratique la revue de code. ») : le rattacher à la phrase qu'il complète, ou le laisser au CV.
+- Lier les phrases : chaque phrase d'un paragraphe prolonge la précédente. Les liaisons logiques sont attendues à l'intérieur des phrases et entre elles (« ce qui », « c'est pourquoi », « dans ce cadre », « c'est ce que », « aujourd'hui », un deux-points qui explique). Seules les transitions de remplissage en tête de paragraphe sont proscrites (voir « Formules interdites »).
+- Un paragraphe a une idée directrice : sa première phrase la pose, les suivantes l'appuient.
+- Varier la longueur et l'attaque des phrases ; ne pas enchaîner trois phrases qui commencent par « Je » ou « J'ai ».
+- Le lien au poste se tire de l'Annonce et du Fait lui-même. Il ne crée aucun fait nouveau : ni résultat, ni chiffre, ni responsabilité que le Corpus ne donne pas (règle absolue).
 
 ## Parler de l'entreprise
 
@@ -125,7 +141,7 @@ Ne jamais écrire ces formules ni leurs variantes.
   - « En espérant que ma candidature retiendra votre attention » [12]
   - « D'avance, je vous remercie pour votre temps » [21]
   - toute phrase qui dit ce que le poste apporterait à Alexandra plutôt que l'inverse [21]
-- **Ce qui signale un texte générique** : les phrases qui pourraient s'adresser à n'importe quelle entreprise, les triplets d'adjectifs, les transitions de remplissage (« De plus », « En outre », « Par ailleurs » en tête de paragraphe), les phrases « destinées à meubler ». [5][6][10][15]
+- **Ce qui signale un texte générique** : les phrases qui pourraient s'adresser à n'importe quelle entreprise, les triplets d'adjectifs, les transitions de remplissage (« De plus », « En outre », « Par ailleurs » en tête de paragraphe ; les liaisons logiques entre deux phrases ne sont pas visées), les phrases « destinées à meubler ». [5][6][10][15]
 
 Test avant d'écrire une phrase : la dirait-on en face à la personne ? [24]
 

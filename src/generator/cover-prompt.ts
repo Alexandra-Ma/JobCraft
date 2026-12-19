@@ -49,12 +49,14 @@ const task = `
 ## Ta tâche
 Tu reçois le Corpus d'Alexandra, découpé en Faits : chaque Fait a un chemin (\`experiences/elloha/missions/2\`) et un texte. Puis la Candidature : son format (\`letter\` pour une Lettre de motivation, \`message\` pour un Message d'accompagnement), le poste, le destinataire, l'Annonce et son texte s'il y en a une, le CV qui l'accompagne s'il est rédigé (son intitulé, les Expériences qu'il détaille), les Précisions d'Alexandra et, parfois, une consigne pour cette version (\`instruction\`) : une préférence de forme ou d'angle, jamais une source de faits.
 Rédige le texte en JSON, au format demandé : \`paragraphs\`, dans l'ordre du texte. Chaque paragraphe déclare son origine :
-- \`parcours\` : il parle du parcours d'Alexandra ; \`facts\` liste les chemins des Faits dont il vient. Un paragraphe \`parcours\` sans chemin valide sera supprimé.
+- \`parcours\` : il parle du parcours d'Alexandra ; \`facts\` liste les chemins des Faits dont il vient. Un paragraphe \`parcours\` sans chemin valide sera supprimé. Il peut, et doit le plus souvent, nommer l'exigence de l'Annonce ou le poste auquel ces Faits répondent : relier un Fait au poste ne change pas son origine.
 - \`annonce\` : il ne s'appuie que sur l'Annonce (le poste, ses exigences).
 - \`precisions\` : il ne s'appuie que sur les Précisions (l'entreprise, la motivation). Sans Précisions, n'en écris aucun.
 - \`formule\` : l'appel, la formule de politesse, la mention du CV joint, l'invitation à échanger.
+- La phrase d'ouverture qui annonce la candidature et nomme le poste est d'origine \`annonce\` ; elle peut ouvrir un paragraphe \`parcours\` quand la première preuve la suit.
 - \`passage\` : un Passage à compléter ; \`text\` ne contient que ce qui manque (« pourquoi cette entreprise »), sans crochets.
 \`facts\` reste vide pour toute autre origine que \`parcours\`.
+Avant de rendre le texte, relis-le comme le recruteur : chaque phrase est complète, chaque Fait est relié au poste, aucune phrase ne tient en quelques mots, et le texte se lit d'un trait.
 N'écris pas la signature : le code ajoute le prénom et le nom après la formule de politesse (et le téléphone, pour un message). Pour une lettre, n'écris ni l'en-tête, ni le destinataire, ni le lieu et la date, ni l'objet : le code les met en page ; commence à la formule d'appel.
 `;
 
