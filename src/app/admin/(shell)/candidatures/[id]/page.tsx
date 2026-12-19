@@ -17,6 +17,7 @@ import {
 } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { candidatureStatusTones } from "@/admin/status-tones";
+import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
 import { CandidatureCvPreview } from "@/components/admin/candidature-cv-preview";
 import {
   CvChangeForm,
@@ -99,7 +100,7 @@ function eventText(event: CandidatureEvent): string {
     case "cv-changed": {
       if (event.data.to === null) return "CV retiré";
       const cv = cvStore().get(Number(event.data.to));
-      return `CV changé : ${cv?.name ?? "un CV supprimé depuis"}`;
+      return `${event.data.from === null ? "CV joint" : "CV changé"} : ${cv?.name ?? "un CV supprimé depuis"}`;
     }
     default:
       return event.type;
@@ -266,24 +267,37 @@ export default async function Candidature({
                 <p className="text-muted">Aucun CV.</p>
               )}
               {candidature.status === "a-envoyer" ? (
-                <CvChangeForm
-                  action={changeCvAction.bind(null, candidature.id)}
-                  current={candidature.cv ? String(candidature.cv.id) : ""}
-                  cvs={cvStore()
-                    .list()
-                    .filter(
-                      (choice) =>
-                        choice.status === "frozen" ||
-                        choice.generation === "done",
-                    )
-                    .map((choice) => ({
-                      value: String(choice.id),
-                      label:
-                        choice.status === "frozen"
-                          ? choice.name
-                          : `${choice.name} (brouillon)`,
-                    }))}
-                />
+                <>
+                  {annonce?.archived ? (
+                    <GenerateFromAnnonce
+                      annonceId={annonce.id}
+                      fromCandidature
+                      busy={cv?.generation === "running"}
+                    />
+                  ) : null}
+                  <CvChangeForm
+                    action={changeCvAction.bind(null, candidature.id)}
+                    current={candidature.cv ? String(candidature.cv.id) : ""}
+                    cvs={cvStore()
+                      .list()
+                      .filter(
+                        (choice) =>
+                          choice.status === "frozen" ||
+                          choice.generation === "done" ||
+                          // Its own CV, even being written or failed.
+                          choice.id === candidature.cv?.id,
+                      )
+                      .map((choice) => ({
+                        value: String(choice.id),
+                        label:
+                          choice.status === "frozen"
+                            ? choice.name
+                            : choice.generation === "done"
+                              ? `${choice.name} (brouillon)`
+                              : `${choice.name} (pas encore rédigé)`,
+                      }))}
+                  />
+                </>
               ) : (
                 <p className="text-sm text-muted">
                   Elle est partie : son CV ne change plus. Pour le corriger,

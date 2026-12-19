@@ -23,15 +23,35 @@ function useGenerate() {
   return { action, pending };
 }
 
-/** « Générer un CV » on the page of an Annonce: written for it, without copying it. */
-export function GenerateFromAnnonce({ annonceId }: { annonceId: number }) {
+/**
+ * « Générer un CV » on the page of an Annonce, or of its Candidature still to send
+ * (`fromCandidature`): written for the Annonce, without copying it. From the
+ * Candidature, the CV takes the place of the one it had; `busy` while its CV is
+ * being written.
+ */
+export function GenerateFromAnnonce({
+  annonceId,
+  fromCandidature = false,
+  busy = false,
+}: {
+  annonceId: number;
+  fromCandidature?: boolean;
+  busy?: boolean;
+}) {
   const { action, pending } = useGenerate();
   return (
     <form action={action}>
       <input type="hidden" name="annonce" value={annonceId} />
-      <button type="submit" disabled={pending} className={primary}>
+      {fromCandidature ? (
+        <input type="hidden" name="from" value="candidature" />
+      ) : null}
+      <button type="submit" disabled={pending || busy} className={primary}>
         <FilePlus2 aria-hidden="true" size={16} />
-        {pending ? "Lancement…" : "Générer un CV"}
+        {pending
+          ? "Lancement…"
+          : busy
+            ? "Rédaction en cours…"
+            : "Générer un CV"}
       </button>
     </form>
   );

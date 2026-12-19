@@ -10,6 +10,7 @@ import {
   annonceStore,
   deadStatuses,
 } from "@/corpus/annonce-store";
+import { candidatureStore } from "@/corpus/candidature-store";
 import { cvsDir, removeCvFiles } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
@@ -140,11 +141,17 @@ export async function generateCvAction(
 /**
  * Starts the CV and opens it while it is written; returns only when no Provider can
  * write it, with why. `savedAnnonce`: the Annonce already saved it is written for.
+ * `started`: what to do with the CV as soon as it exists.
  */
-function launch(source: CvSource, savedAnnonce?: number): string {
+function launch(
+  source: CvSource,
+  savedAnnonce?: number,
+  started?: (cvId: number) => void,
+): string {
   const choice = providerFromEnv();
   if ("unavailable" in choice) return choice.unavailable;
   const id = cvStore().start(source, defaultName(source), savedAnnonce);
+  started?.(id);
   inBackground(id, source, choice.provider);
   // The list and the count in the navigation show the new CV.
   refresh();
@@ -329,9 +336,23 @@ const similarOf = (row: AnnonceRow) => ({
 });
 
 /**
+ * Joins a CV just started to the Candidature of its Annonce, while it is « à envoyer »:
+ * asked from the Candidature (`replace`), it takes the place of its CV; from anywhere
+ * else, it only fills an empty place.
+ */
+function joinToCandidature(annonceId: number, cvId: number, replace: boolean) {
+  const store = candidatureStore();
+  const candidature = store.forAnnonce(annonceId);
+  if (!candidature || candidature.status !== "a-envoyer") return;
+  if (candidature.cv && !replace) return;
+  store.changeCv(candidature.id, cvId);
+}
+
+/**
  * Starts a CV for an Annonce already saved (`annonce` in the form, its identifier),
- * from its page or chosen in « Nouveau CV ». An Annonce not kept or expired gets no
- * more CV.
+ * from its page, from its Candidature (`from` is then `candidature`) or chosen in
+ * « Nouveau CV ». An Annonce not kept or expired gets no more CV. The CV joins the
+ * Candidature of the Annonce as soon as it starts.
  */
 export async function generateFromSavedAnnonceAction(
   _previous: CvStepState,
@@ -353,7 +374,21 @@ export async function generateFromSavedAnnonceAction(
         "Cette Annonce a \u00e9t\u00e9 import\u00e9e d'un CSV, sans son texte\u00a0: collez-le dans une nouvelle Annonce pour g\u00e9n\u00e9rer un CV.",
     };
   }
-  return { error: launch({ kind: "annonce", annonce: row.annonce }, row.id) };
+  const fromCandidature = text(formData, "from") === "candidature";
+  if (
+    fromCandidature &&
+    candidatureStore().forAnnonce(row.id)?.status !== "a-envoyer"
+  ) {
+    return {
+      error:
+        "Cette Candidature est partie\u00a0: son CV ne change plus. Repassez-la à «\u00a0à envoyer\u00a0» pour lui écrire un CV.",
+    };
+  }
+  return {
+    error: launch({ kind: "annonce", annonce: row.annonce }, row.id, (cvId) =>
+      joinToCandidature(row.id, cvId, fromCandidature),
+    ),
+  };
 }
 
 /**

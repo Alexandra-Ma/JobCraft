@@ -85,6 +85,35 @@ test("sent without a CV: warned first, then its CV no longer changes, until it i
   await expect(change).toBeVisible();
 });
 
+test("generate a CV from a Candidature to send: joined at once, and a way back from the CV", async ({
+  page,
+}) => {
+  await logIn(page);
+  const made = await candidature(page, job("Dev Odin"));
+  const preview = page.getByRole("complementary", { name: "Aperçu du CV" });
+  await expect(preview).toContainText("Aucun CV pour l'instant.");
+
+  await page
+    .getByRole("region", { name: "CV", exact: true })
+    .getByRole("button", { name: "Générer un CV" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/cv\/\d+$/);
+  // Its own report, not a toast: another test's CV may be done first.
+  await expect(page.getByRole("region", { name: "Rapport" })).toBeVisible();
+  await page.getByRole("link", { name: "Retour à la Candidature" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`${made.page}$`));
+  await expect(
+    page
+      .getByRole("region", { name: "CV", exact: true })
+      .getByRole("link", { name: /brouillon/ }),
+  ).toBeVisible();
+  await expect(preview.locator("iframe")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Journal" })).toContainText(
+    "CV joint : Vandelay",
+  );
+});
+
 test("relance twice: counted, dated, in the Journal and on the card of the Liste", async ({
   page,
 }) => {
