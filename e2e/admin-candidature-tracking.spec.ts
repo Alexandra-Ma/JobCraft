@@ -27,32 +27,78 @@ async function candidature(page: Page, job: string) {
 
 const job = (name: string) => `${name} ${Date.now().toString(36)}`;
 
-/** Moves the Candidature, from its page, to a status on a date. */
+/** The card « Prochaine étape » of a Candidature, and its one date. */
+const nextStep = (page: Page) => {
+  const form = page.getByRole("form", { name: "Prochaine étape" });
+  return { form, date: form.getByLabel(/^(Envoyée le|Le)$/) };
+};
+
+/** Moves the Candidature, from its page, to any status on a date: « Autre statut… ». */
 async function changeStatus(page: Page, status: string, date: string) {
-  const form = page.getByRole("form", { name: "Changer le statut" });
-  await form.getByLabel("Nouveau statut").selectOption({ label: status });
-  await form.getByLabel("Le", { exact: true }).fill(date);
-  await form.getByRole("button", { name: /^Changer le statut/ }).click();
+  const { form, date: field } = nextStep(page);
+  const other = form.getByLabel("Nouveau statut");
+  if (!(await other.isVisible())) {
+    await form.getByRole("button", { name: "Autre statut…" }).click();
+  }
+  await other.selectOption({ label: status });
+  await field.fill(date);
+  await form.getByRole("button", { name: "Changer le statut" }).click();
+  await expect(field).not.toHaveValue(date);
 }
 
-test("change the status on a date, then undo it from the toast", async ({
+/**
+ * Clicks a button of the card, on a date. Once answered, the form is back to today:
+ * a date typed before that would be lost.
+ */
+async function step(page: Page, button: string, date: string) {
+  const { form, date: field } = nextStep(page);
+  await field.fill(date);
+  await form.getByRole("button", { name: button, exact: true }).click();
+  await expect(field).not.toHaveValue(date);
+}
+
+test("mark it sent on a date, then undo it from the toast", async ({
   page,
 }) => {
   await logIn(page);
   await candidature(page, job("Dev Haskell"));
+  const card = page.getByRole("region", { name: "Prochaine étape" });
+  await expect(card).toContainText("Envoyer la Candidature");
 
-  await changeStatus(page, "envoyée", "2026-10-29");
+  await step(page, "Marquer envoyée", "2026-10-29");
   const toast = page
     .getByRole("status")
     .filter({ hasText: "Statut changé : envoyée." });
   await expect(toast).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("29 octobre 2026");
+  await expect(card).toContainText("Envoyée le 29 octobre 2026");
 
   await toast.getByRole("button", { name: "Annuler" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Changement annulé." }),
   ).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("pas encore envoyée");
+  await expect(card).toContainText("Envoyer la Candidature");
+});
+
+test("an interview, an offer, then back to send through « Autre statut… »", async ({
+  page,
+}) => {
+  await logIn(page);
+  await candidature(page, job("Dev Zig"));
+  const card = page.getByRole("region", { name: "Prochaine étape" });
+
+  await step(page, "Marquer envoyée", "2026-10-20");
+  // Long without news: to follow up, with the same buttons.
+  await expect(card).toContainText("À relancer");
+  await step(page, "Entretien", "2026-10-25");
+  await expect(card).toContainText("Entretien en cours");
+  await step(page, "Offre reçue", "2026-10-30");
+  await expect(card).toContainText("Candidature close");
+  await expect(page.getByRole("region", { name: "Journal" })).toContainText(
+    "Statut : entretien → offre",
+  );
+
+  await changeStatus(page, "à envoyer", "2026-10-31");
+  await expect(card).toContainText("Envoyer la Candidature");
 });
 
 test("sent without a CV: warned first, then its CV no longer changes, until it is back to send", async ({
@@ -60,17 +106,15 @@ test("sent without a CV: warned first, then its CV no longer changes, until it i
 }) => {
   await logIn(page);
   await candidature(page, job("Dev Nim"));
-  const status = page.getByRole("form", { name: "Changer le statut" });
-  const warning = status
-    .getByRole("note")
+  const warning = nextStep(page)
+    .form.getByRole("note")
     .filter({ hasText: "Aucun CV sur cette Candidature" });
   const change = page.getByRole("form", { name: "Changer le CV" });
   await expect(change).toBeVisible();
 
   // It warns, it does not block.
-  await status.getByLabel("Nouveau statut").selectOption({ label: "envoyée" });
   await expect(warning).toBeVisible();
-  await changeStatus(page, "envoyée", "2026-10-29");
+  await step(page, "Marquer envoyée", "2026-10-29");
   await expect(
     page.getByRole("status").filter({ hasText: "Statut changé : envoyée." }),
   ).toBeVisible();
@@ -120,13 +164,10 @@ test("relance twice: counted, dated, in the Journal and on the card of the Liste
   const name = job("Dev Erlang");
   await logIn(page);
   await candidature(page, name);
-  await changeStatus(page, "envoyée", "2026-10-20");
-  await expect(page.getByRole("form", { name: "Relancer" })).toBeVisible();
+  await step(page, "Marquer envoyée", "2026-10-20");
 
   for (const date of ["2026-10-27", "2026-11-03"]) {
-    const form = page.getByRole("form", { name: "Relancer" });
-    await form.getByLabel("Date de la relance").fill(date);
-    await form.getByRole("button", { name: "Relancer" }).click();
+    await step(page, "Relancer", date);
     await expect(
       page
         .getByRole("status")
@@ -135,7 +176,7 @@ test("relance twice: counted, dated, in the Journal and on the card of the Liste
     ).toBeVisible();
   }
 
-  const followUp = page.getByRole("region", { name: "Suivi" });
+  const followUp = page.getByRole("region", { name: "Prochaine étape" });
   await expect(followUp).toContainText("2 relances : 27/10, 03/11");
   await expect(page.getByRole("region", { name: "Journal" })).toContainText(
     "Relance (statut : envoyée → relancée)",
@@ -165,7 +206,9 @@ test("the status menu of a card changes it at once; the notes are saved", async 
     page.getByRole("status").filter({ hasText: "Statut changé : envoyée." }),
   ).toBeVisible();
   await page.goto(fiche);
-  await expect(page.getByRole("main")).not.toContainText("pas encore envoyée");
+  await expect(
+    page.getByRole("region", { name: "Prochaine étape" }),
+  ).toContainText("En attente d'une réponse");
 
   await page.getByRole("textbox", { name: "Notes" }).fill("Contact : Léa, RH.");
   await page.getByRole("button", { name: "Enregistrer" }).click();
@@ -251,8 +294,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await logIn(page);
     await candidature(page, job(`Dev axe ${colorScheme}`));
-    await changeStatus(page, "envoyée", "2026-10-20");
-    await expect(page.getByRole("form", { name: "Relancer" })).toBeVisible();
+    await step(page, "Marquer envoyée", "2026-10-20");
+    await expect(
+      nextStep(page).form.getByRole("button", { name: "Relancer" }),
+    ).toBeVisible();
     // Refreshed after the change: its title back before the audit.
     await expect(page).toHaveTitle(/Backoffice/);
     await expect(page.locator("html")).toHaveAttribute(

@@ -2,6 +2,7 @@ import { ExternalLink, FileText, Newspaper } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { type CvReadiness, nextStep } from "@/admin/candidature-next-step";
 import {
   changeCvAction,
   changeStatusAction,
@@ -19,11 +20,10 @@ import { requireSession } from "@/admin/session";
 import { candidatureStatusTones } from "@/admin/status-tones";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
 import { CandidatureCvPreview } from "@/components/admin/candidature-cv-preview";
+import { NextStepForm } from "@/components/admin/candidature-next-step";
 import {
   CvChangeForm,
   NotesForm,
-  RelanceForm,
-  StatusForm,
 } from "@/components/admin/candidature-tracking";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { EntryPage } from "@/components/admin/entry-page";
@@ -107,7 +107,7 @@ function eventText(event: CandidatureEvent): string {
   }
 }
 
-/** A Candidature: where it stands, its dates, its CV, its Annonce, its Journal. */
+/** A Candidature: its next step, its CV, its Annonce, its Journal. */
 export default async function Candidature({
   params,
 }: PageProps<"/admin/candidatures/[id]">) {
@@ -130,6 +130,21 @@ export default async function Candidature({
     : undefined;
   const relances = store.relances(candidature.id);
   const today = parisToday();
+  // A CV without a file is no CV to send.
+  const cvReadiness: CvReadiness = !cv
+    ? "none"
+    : cv.generation === "running"
+      ? "writing"
+      : cv.generation !== "done" || !(cv.files || cv.content)
+        ? "failed"
+        : "ready";
+  const step = nextStep({
+    status: candidature.status,
+    cv: cvReadiness,
+    // « Générer un CV » is still in the section « CV » (it joins the card in ticket 02).
+    canGenerate: false,
+    toFollowUp,
+  });
 
   return (
     <EntryPage
@@ -185,40 +200,62 @@ export default async function Candidature({
                   <dd className="m-0 text-muted">{dayOf(offerDate)}</dd>
                 </>
               ) : null}
-              <dt className="font-medium">Date d'envoi</dt>
-              <dd className="m-0 text-muted">
-                {candidature.sentAt
-                  ? dayOf(candidature.sentAt)
-                  : "pas encore envoyée"}
-              </dd>
-              {waiting === undefined ? null : (
-                <>
-                  <dt className="font-medium">Sans nouvelle</dt>
-                  <dd className="m-0 text-muted">
-                    {waiting === 0
-                      ? "depuis aujourd'hui"
-                      : `depuis ${waiting}\u00a0jour${waiting > 1 ? "s" : ""}`}
-                  </dd>
-                </>
-              )}
             </dl>
-            {toFollowUp ? (
-              <p className="rounded-lg bg-accent-soft px-3 py-2 font-medium text-accent">
-                À relancer : sans nouvelle depuis {relanceThreshold}&nbsp;jours
-                ou plus (seuil des{" "}
-                <Link href={settingsPath} className="underline">
-                  Réglages
-                </Link>
-                ).
+            <section
+              aria-labelledby="next-step"
+              className={`space-y-4 rounded-2xl p-5 shadow-[0_0_0_1px_var(--line)] ${step.followUp ? "bg-accent-soft" : "bg-surface"}`}
+            >
+              <p
+                id="next-step"
+                className="text-xs font-semibold uppercase tracking-wider text-muted"
+              >
+                Prochaine étape
               </p>
-            ) : null}
-
-            <section aria-labelledby="suivi" className="space-y-5">
-              <h2 id="suivi" className="text-lg font-semibold">
-                Suivi
+              <h2
+                className={`text-xl font-semibold ${step.followUp ? "text-accent" : ""}`}
+              >
+                {step.title}
               </h2>
-              <StatusForm
-                action={changeStatusAction.bind(null, candidature.id)}
+              <div className="space-y-1 text-muted">
+                {candidature.status === "a-envoyer" ? (
+                  <p>
+                    {cvReadiness === "writing"
+                      ? "Vous pourrez l'envoyer dès que son CV sera rédigé."
+                      : "Relisez le CV, postulez, puis déclarez l'envoi ici."}
+                  </p>
+                ) : (
+                  <>
+                    <p>
+                      {candidature.sentAt
+                        ? `Envoyée le ${dayOf(candidature.sentAt)}`
+                        : "Jamais envoyée"}
+                      {waiting === undefined
+                        ? null
+                        : waiting === 0
+                          ? " · sans nouvelle depuis aujourd'hui"
+                          : ` · sans nouvelle depuis ${waiting}\u00a0jour${waiting > 1 ? "s" : ""}`}
+                    </p>
+                    <p>
+                      {relances.length === 0
+                        ? "Aucune relance."
+                        : `${relances.length} relance${relances.length > 1 ? "s" : ""} : ${relances.map(shortDayOf).join(", ")}`}
+                    </p>
+                    {step.followUp ? (
+                      <p>
+                        Le seuil de {relanceThreshold}&nbsp;jours des{" "}
+                        <Link href={settingsPath} className="underline">
+                          Réglages
+                        </Link>{" "}
+                        est atteint.
+                      </p>
+                    ) : null}
+                  </>
+                )}
+              </div>
+              <NextStepForm
+                changeStatus={changeStatusAction.bind(null, candidature.id)}
+                relance={relanceAction.bind(null, candidature.id)}
+                step={step}
                 current={candidature.status}
                 statuses={statusOptions}
                 cvDraft={candidature.cv !== undefined && !candidature.cv.frozen}
@@ -229,21 +266,6 @@ export default async function Candidature({
                 today={today}
                 undoMs={undoDelay}
               />
-              <div className="space-y-3">
-                <p>
-                  {relances.length === 0
-                    ? "Aucune relance."
-                    : `${relances.length} relance${relances.length > 1 ? "s" : ""} : ${relances.map(shortDayOf).join(", ")}`}
-                </p>
-                {candidature.status === "envoyee" ||
-                candidature.status === "relancee" ? (
-                  <RelanceForm
-                    action={relanceAction.bind(null, candidature.id)}
-                    today={today}
-                    undoMs={undoDelay}
-                  />
-                ) : null}
-              </div>
             </section>
 
             <section aria-labelledby="cv" className="space-y-3">

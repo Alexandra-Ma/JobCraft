@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef } from "react";
 import {
   type ChangeState,
   type CvChangeState,
@@ -20,8 +20,6 @@ type ChangeAction = (
 
 type Option = { value: string; label: string };
 
-const primary =
-  "inline-flex min-h-11 items-center rounded-full bg-brand px-6 font-semibold text-white hover:bg-brand-hover disabled:opacity-60";
 const secondary =
   "inline-flex min-h-11 items-center rounded-full bg-surface px-5 font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral disabled:opacity-60";
 
@@ -51,88 +49,13 @@ export function tellChange(state: ChangeState, undoMs: number) {
 }
 
 /** `tellChange` once for each new answer of a form. */
-function useChangeToast(state: ChangeState, undoMs: number) {
+export function useChangeToast(state: ChangeState, undoMs: number) {
   const told = useRef(state.count);
   useEffect(() => {
     if (told.current === state.count) return;
     told.current = state.count;
     tellChange(state, undoMs);
   });
-}
-
-/**
- * The status of a Candidature, from its page: another status on a declared date
- * (today by default). Beyond « à envoyer » with a draft CV, the CV is frozen first.
- */
-export function StatusForm({
-  action,
-  current,
-  statuses,
-  cvDraft,
-  noCv,
-  today,
-  undoMs,
-}: {
-  action: ChangeAction;
-  current: string;
-  /** Every status, by its value; the current one is left out. */
-  statuses: Option[];
-  cvDraft: boolean;
-  /** No CV on a Candidature still « à envoyer »: told before it leaves without one. */
-  noCv: boolean;
-  today: string;
-  undoMs: number;
-}) {
-  const [state, formAction, pending] = useActionState(action, { count: 0 });
-  useChangeToast(state, undoMs);
-  const others = statuses.filter((status) => status.value !== current);
-  const [target, setTarget] = useState(others[0]?.value ?? "");
-  // The list of statuses changes with the current one: the choice follows.
-  if (!others.some((status) => status.value === target) && others[0]) {
-    setTarget(others[0].value);
-  }
-  const freezing = cvDraft && target !== "a-envoyer";
-  const leavingBare = noCv && target !== "a-envoyer";
-
-  return (
-    <form
-      action={formAction}
-      aria-label="Changer le statut"
-      className="space-y-4"
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField
-          name="status"
-          label="Nouveau statut"
-          defaultValue={target}
-          onChange={setTarget}
-          options={others}
-        />
-        <TextField
-          name="declaredAt"
-          label="Le"
-          type="date"
-          defaultValue={today}
-          hint="Aujourd'hui par défaut : « j'ai relancé hier »."
-        />
-      </div>
-      {freezing ? <input type="hidden" name="freeze" value="1" /> : null}
-      {freezing ? (
-        <p className="text-sm text-muted">
-          Son CV est un brouillon : il sera figé, ses fichiers gardés tels
-          qu'envoyés.
-        </p>
-      ) : null}
-      {leavingBare ? <NoCvWarning /> : null}
-      <button type="submit" disabled={pending} className={secondary}>
-        {pending
-          ? "Enregistrement…"
-          : freezing
-            ? "Figer le CV et changer le statut"
-            : "Changer le statut"}
-      </button>
-    </form>
-  );
 }
 
 /** Told before a Candidature leaves without a CV: it warns, it does not block. */
@@ -145,39 +68,6 @@ export function NoCvWarning() {
       Aucun CV sur cette Candidature : une fois envoyée, vous ne pourrez plus en
       ajouter.
     </p>
-  );
-}
-
-/** « Relancer » a Candidature sent: one Relance more, on a declared date. */
-export function RelanceForm({
-  action,
-  today,
-  undoMs,
-}: {
-  action: ChangeAction;
-  today: string;
-  undoMs: number;
-}) {
-  const [state, formAction, pending] = useActionState(action, { count: 0 });
-  useChangeToast(state, undoMs);
-  return (
-    <form
-      action={formAction}
-      aria-label="Relancer"
-      className="flex flex-wrap items-end gap-3"
-    >
-      <div className="min-w-0 flex-1 sm:max-w-56">
-        <TextField
-          name="relanceAt"
-          label="Date de la relance"
-          type="date"
-          defaultValue={today}
-        />
-      </div>
-      <button type="submit" disabled={pending} className={primary}>
-        {pending ? "Enregistrement…" : "Relancer"}
-      </button>
-    </form>
   );
 }
 
