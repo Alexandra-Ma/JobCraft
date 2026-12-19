@@ -24,6 +24,8 @@ import { doneParams } from "./usages";
 /** What the creation of a Candidature says back: a refusal, beside its field or in a toast. */
 export type CandidatureFormState = {
   count: number;
+  /** Created, the page kept: what the toast tells. */
+  done?: string;
   error?: string;
   errors?: Record<string, string>;
 };
@@ -98,7 +100,8 @@ function openCreated(id: number): never {
 /**
  * Creates the Candidature of an Annonce (ticket 05), « à envoyer » or « envoyée » on
  * the date given (today by default). Sent with a draft, the CV is frozen first
- * (« Figer et marquer envoyée »): what was sent is what the link shows.
+ * (« Figer et marquer envoyée »): what was sent is what the link shows. Opens the
+ * Candidature, unless the button pressed keeps the page (`next` is `stay`).
  */
 export async function createCandidatureAction(
   annonceId: number,
@@ -127,7 +130,15 @@ export async function createCandidatureAction(
     ...(status === "envoyee" ? { sentAt } : {}),
   });
   if (!created.ok) return { count, error: refusals[created.refusal] };
-  openCreated(created.id);
+  // « Retenir »: the Annonce stays open, to go on sorting; « Retenir et ouvrir » opens
+  // the Candidature.
+  if (formData.get("next") !== "stay") openCreated(created.id);
+  const row = store.get(created.id);
+  refresh();
+  return {
+    count,
+    done: `Candidature créée\u00a0: «\u00a0${row ? candidatureLabel(row) : "Candidature"}\u00a0».`,
+  };
 }
 
 const directSchema = z.object({

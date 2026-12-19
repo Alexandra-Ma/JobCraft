@@ -26,10 +26,10 @@ async function sentCandidature(page: Page, job: string, days: number) {
   await form.getByRole("button", { name: "Enregistrer l'Annonce" }).click();
   await expect(page).toHaveURL(/\/admin\/annonces\/\d+$/);
   const create = page.getByRole("form", { name: "Créer la Candidature" });
-  await create.getByLabel("CV transmis").selectOption("");
+  await create.getByLabel("CV", { exact: true }).selectOption("");
   await create.getByLabel("Envoyée").check();
   await create.getByLabel("Date d'envoi").fill(daysAgo(days));
-  await create.getByRole("button", { name: "Créer la Candidature" }).click();
+  await create.getByRole("button", { name: "Retenir et ouvrir" }).click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
   return new URL(page.url()).pathname;
 }

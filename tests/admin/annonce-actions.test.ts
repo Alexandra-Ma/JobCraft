@@ -13,6 +13,7 @@ import {
 import { initialFormState } from "@/admin/form";
 import { createSessionToken, sessionCookie } from "@/admin/session-token";
 import { annonceStore } from "@/corpus/annonce-store";
+import { candidatureStore } from "@/corpus/candidature-store";
 import { cvStore, openCvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 
@@ -444,6 +445,89 @@ describe("générer un CV pour une Annonce (ticket 04)", () => {
       name: "Umbrella · Développeuse Elm",
     });
     expect(annonceStore().list()).toHaveLength(count);
+  });
+
+  /** An Annonce and its Candidature, to send or sent, with this CV or none. */
+  const answered = (status: "a-envoyer" | "envoyee", cvId?: number) => {
+    const annonceId = annonceStore().insert({
+      text: "Offre",
+      extraction: "pasted",
+      title: "Développeuse Gleam",
+      company: "Tyrell",
+      keywords: [],
+    });
+    const created = candidatureStore().createForAnnonce({
+      annonceId,
+      ...(cvId === undefined ? {} : { cvId }),
+      status,
+      ...(status === "envoyee" ? { sentAt: "2026-12-01" } : {}),
+    });
+    if (!created.ok) throw new Error(created.refusal);
+    return { annonceId, id: created.id };
+  };
+  const frozenCv = () => {
+    const id = cvStore().start(
+      { kind: "cible", cible: { title: "Dev", keywords: [] } },
+      "Un CV figé",
+    );
+    corpusStore()
+      .connection()
+      .prepare(
+        "UPDATE cvs SET status = 'frozen', generation = 'done' WHERE id = ?",
+      )
+      .run(id);
+    return id;
+  };
+  const cvOf = (candidatureId: number) =>
+    candidatureStore().get(candidatureId)?.cv?.id;
+
+  it("depuis sa Candidature à envoyer, joint le CV dès le lancement, à la place du sien", async () => {
+    const other = frozenCv();
+    const { annonceId, id } = answered("a-envoyer", other);
+
+    const cv = cvIn(
+      await generate(form({ annonce: String(annonceId), from: "candidature" })),
+    );
+
+    expect(cv?.generation).toBe("running");
+    expect(cvOf(id)).toBe(cv?.id);
+    expect(cvStore().get(other)).toBeDefined();
+    expect(
+      candidatureStore()
+        .journal(id)
+        .filter((event) => event.type === "cv-changed")
+        .map((event) => event.data),
+    ).toEqual([{ from: other, to: cv?.id }]);
+  });
+
+  it("depuis l'Annonce, ne joint le CV qu'à une Candidature à envoyer sans CV", async () => {
+    const empty = answered("a-envoyer");
+    const cv = cvIn(await generate(form({ annonce: String(empty.annonceId) })));
+    expect(cvOf(empty.id)).toBe(cv?.id);
+
+    const other = frozenCv();
+    const full = answered("a-envoyer", other);
+    await generate(form({ annonce: String(full.annonceId) }));
+    expect(cvOf(full.id)).toBe(other);
+
+    const sent = answered("envoyee");
+    await generate(form({ annonce: String(sent.annonceId) }));
+    expect(cvOf(sent.id)).toBeUndefined();
+  });
+
+  it("depuis une Candidature partie, refuse sans rien écrire", async () => {
+    const { annonceId, id } = answered("envoyee");
+    const count = cvStore().list().length;
+
+    const refused = await generate(
+      form({ annonce: String(annonceId), from: "candidature" }),
+    );
+
+    expect(refused).toMatchObject({
+      error: expect.stringContaining("son CV ne change plus"),
+    });
+    expect(cvStore().list()).toHaveLength(count);
+    expect(cvOf(id)).toBeUndefined();
   });
 
   it("refuse une Annonce non retenue ou expirée, et une Annonce inconnue", async () => {

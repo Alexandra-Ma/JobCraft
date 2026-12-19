@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import type { CandidatureFormState } from "@/admin/candidature-actions";
+import { NoCvWarning } from "./candidature-tracking";
 import { SelectField, TextField } from "./fields";
 import { showToast } from "./toaster";
 
@@ -10,6 +11,9 @@ export type CvChoice = { id: number; name: string; frozen: boolean };
 
 const primary =
   "min-h-11 rounded-full bg-brand px-6 font-semibold text-white hover:bg-brand-hover disabled:opacity-60";
+
+const secondary =
+  "min-h-11 rounded-full bg-surface px-6 font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral disabled:opacity-60";
 
 const radioClass =
   "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-surface px-3 shadow-[0_0_0_1px_var(--line)] has-checked:shadow-[0_0_0_2px_var(--accent)]";
@@ -45,7 +49,16 @@ export function CandidatureForm({
     title?: string;
   };
 }) {
-  const [state, formAction, pending] = useActionState(action, { count: 0 });
+  // Told when the answer comes, not from an effect: once created from an Annonce, the
+  // page no longer shows this form.
+  const [state, formAction, pending] = useActionState(
+    async (previous: CandidatureFormState, formData: FormData) => {
+      const next = await action(previous, formData);
+      if (next.done) showToast("success", next.done);
+      return next;
+    },
+    { count: 0 },
+  );
   const [cvId, setCvId] = useState(
     String(initial.cvId ?? cvs.ofAnnonce[0]?.id ?? ""),
   );
@@ -95,7 +108,7 @@ export function CandidatureForm({
       ) : null}
       <SelectField
         name="cv"
-        label="CV transmis"
+        label="CV"
         defaultValue={cvId}
         onChange={setCvId}
         options={[
@@ -154,19 +167,51 @@ export function CandidatureForm({
                 : "Une Candidature sans Annonce : envoyée à l'entreprise directement."
               : "L'Annonce passera à « retenue »."}
       </p>
+      {status === "envoyee" && cvId === "" ? <NoCvWarning /> : null}
       {setAside ? (
         <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm">
           Cette Annonce est écartée : créer sa Candidature la reprendra et la
           fera passer à « retenue ».
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className={primary}>
-        {pending
-          ? "Enregistrement…"
-          : freezing
-            ? "Figer le CV et marquer envoyée"
-            : "Créer la Candidature"}
-      </button>
+      {direct ? (
+        <button type="submit" disabled={pending} className={primary}>
+          {pending
+            ? "Enregistrement…"
+            : freezing
+              ? "Figer le CV et marquer envoyée"
+              : "Créer la Candidature"}
+        </button>
+      ) : (
+        // An Annonce: kept without leaving its page, to go on sorting, or kept and
+        // its Candidature opened.
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="submit"
+            name="next"
+            value="stay"
+            disabled={pending}
+            className={primary}
+          >
+            {pending
+              ? "Enregistrement…"
+              : freezing
+                ? "Figer le CV et marquer envoyée"
+                : "Retenir"}
+          </button>
+          <button
+            type="submit"
+            name="next"
+            value="open"
+            disabled={pending}
+            className={secondary}
+          >
+            {freezing
+              ? "Figer, marquer envoyée et ouvrir"
+              : "Retenir et ouvrir"}
+          </button>
+        </div>
+      )}
     </form>
   );
 }

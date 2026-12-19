@@ -69,6 +69,7 @@ export function StatusForm({
   current,
   statuses,
   cvDraft,
+  noCv,
   today,
   undoMs,
 }: {
@@ -77,6 +78,8 @@ export function StatusForm({
   /** Every status, by its value; the current one is left out. */
   statuses: Option[];
   cvDraft: boolean;
+  /** No CV on a Candidature still « à envoyer »: told before it leaves without one. */
+  noCv: boolean;
   today: string;
   undoMs: number;
 }) {
@@ -89,6 +92,7 @@ export function StatusForm({
     setTarget(others[0].value);
   }
   const freezing = cvDraft && target !== "a-envoyer";
+  const leavingBare = noCv && target !== "a-envoyer";
 
   return (
     <form
@@ -119,6 +123,7 @@ export function StatusForm({
           qu'envoyés.
         </p>
       ) : null}
+      {leavingBare ? <NoCvWarning /> : null}
       <button type="submit" disabled={pending} className={secondary}>
         {pending
           ? "Enregistrement…"
@@ -127,6 +132,19 @@ export function StatusForm({
             : "Changer le statut"}
       </button>
     </form>
+  );
+}
+
+/** Told before a Candidature leaves without a CV: it warns, it does not block. */
+export function NoCvWarning() {
+  return (
+    <p
+      role="note"
+      className="rounded-lg bg-accent-soft px-3 py-2 text-sm font-medium text-accent"
+    >
+      Aucun CV sur cette Candidature : une fois envoyée, vous ne pourrez plus en
+      ajouter.
+    </p>
   );
 }
 

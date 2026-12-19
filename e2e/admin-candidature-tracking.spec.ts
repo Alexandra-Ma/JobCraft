@@ -19,7 +19,7 @@ async function candidature(page: Page, job: string) {
   const annonce = new URL(page.url()).pathname;
   await page
     .getByRole("form", { name: "Créer la Candidature" })
-    .getByRole("button", { name: "Créer la Candidature" })
+    .getByRole("button", { name: "Retenir et ouvrir" })
     .click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
   return { annonce, page: new URL(page.url()).pathname };
@@ -53,6 +53,65 @@ test("change the status on a date, then undo it from the toast", async ({
     page.getByRole("status").filter({ hasText: "Changement annulé." }),
   ).toBeVisible();
   await expect(page.getByRole("main")).toContainText("pas encore envoyée");
+});
+
+test("sent without a CV: warned first, then its CV no longer changes, until it is back to send", async ({
+  page,
+}) => {
+  await logIn(page);
+  await candidature(page, job("Dev Nim"));
+  const status = page.getByRole("form", { name: "Changer le statut" });
+  const warning = status
+    .getByRole("note")
+    .filter({ hasText: "Aucun CV sur cette Candidature" });
+  const change = page.getByRole("form", { name: "Changer le CV" });
+  await expect(change).toBeVisible();
+
+  // It warns, it does not block.
+  await status.getByLabel("Nouveau statut").selectOption({ label: "envoyée" });
+  await expect(warning).toBeVisible();
+  await changeStatus(page, "envoyée", "2026-10-29");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Statut changé : envoyée." }),
+  ).toBeVisible();
+
+  await expect(change).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "CV", exact: true }),
+  ).toContainText("son CV ne change plus");
+  await expect(warning).toHaveCount(0);
+
+  await changeStatus(page, "à envoyer", "2026-10-30");
+  await expect(change).toBeVisible();
+});
+
+test("generate a CV from a Candidature to send: joined at once, and a way back from the CV", async ({
+  page,
+}) => {
+  await logIn(page);
+  const made = await candidature(page, job("Dev Odin"));
+  const preview = page.getByRole("complementary", { name: "Aperçu du CV" });
+  await expect(preview).toContainText("Aucun CV pour l'instant.");
+
+  await page
+    .getByRole("region", { name: "CV", exact: true })
+    .getByRole("button", { name: "Générer un CV" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/cv\/\d+$/);
+  // Its own report, not a toast: another test's CV may be done first.
+  await expect(page.getByRole("region", { name: "Rapport" })).toBeVisible();
+  await page.getByRole("link", { name: "Retour à la Candidature" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`${made.page}$`));
+  await expect(
+    page
+      .getByRole("region", { name: "CV", exact: true })
+      .getByRole("link", { name: /brouillon/ }),
+  ).toBeVisible();
+  await expect(preview.locator("iframe")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Journal" })).toContainText(
+    "CV joint : Vandelay",
+  );
 });
 
 test("relance twice: counted, dated, in the Journal and on the card of the Liste", async ({

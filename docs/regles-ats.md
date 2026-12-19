@@ -63,7 +63,7 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Aucune r�
 - (Rendu) PDF généré directement (jamais un scan ni une image) : tout le texte est sélectionnable. [1][10][15]
 - (Rendu) Vérifier chaque fichier en extrayant son texte : contenu complet et dans l'ordre des sections. [10][17]
 - (Rendu) Aucun mot de passe ni protection sur le fichier. [18]
-- (Rendu) Nom du fichier : prénom et nom de la candidate, par exemple « Prenom_Nom_CV.pdf ». [15][23]
+- (Rendu) Nom du fichier : prénom et nom de la candidate, par exemple « Prenom_Nom_CV.pdf ». [15][23] Quand l'entreprise est connue, elle s'ajoute à la fin (« Prenom_Nom_CV_Entreprise.pdf »), pour qu'Alexandra distingue ses fichiers ; le prénom et le nom restent en tête.
 - (Rendu) Fichier de moins de 2 Mo. [23]
 
 ## Rédaction des puces

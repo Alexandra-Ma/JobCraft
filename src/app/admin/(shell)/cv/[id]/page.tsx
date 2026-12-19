@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cvUsagesOf } from "@/admin/candidature-usages";
@@ -10,6 +10,7 @@ import {
   saveCvAction,
 } from "@/admin/cv-actions";
 import { factOrigins } from "@/admin/fact-origins";
+import { candidaturesPath } from "@/admin/sections";
 import { requireSession } from "@/admin/session";
 import { CvCandidatures } from "@/components/admin/cv-candidatures";
 import { CvDocument } from "@/components/admin/cv-document";
@@ -23,6 +24,7 @@ import { CvView } from "@/components/admin/cv-view";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { EntryPage } from "@/components/admin/entry-page";
 import { cvPageAttribute, PreviewSlot } from "@/components/admin/preview-slot";
+import { candidatureStore } from "@/corpus/candidature-store";
 import { type CvRow, cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import { toEdit } from "@/generator/cv-edit";
@@ -54,6 +56,10 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
   const photo = photoUsable(corpus)
     ? { src: corpus.profile.photo.src, alt: corpus.profile.photo.alt.fr }
     : undefined;
+  // The Candidature to send it is joined to, if any: where Alexandra came from.
+  const joined = candidatureStore()
+    .withCv(cv.id)
+    .find((row) => row.status === "a-envoyer");
   const files = `/admin/cv-fichiers/${cv.id}`;
   // A new address at each save: the PDF preview reloads.
   const pdf = `${files}/pdf?apercu&v=${encodeURIComponent(cv.updatedAt)}`;
@@ -152,6 +158,18 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
               className="font-medium text-accent underline"
             >
               {cv.copiedFrom.name}
+            </Link>
+          </p>
+        ) : joined ? (
+          // Started from a Candidature, or joined to it: the way back, even while
+          // the CV is being written.
+          <p className="mt-1">
+            <Link
+              href={`${candidaturesPath}/${joined.id}`}
+              className="inline-flex min-h-11 items-center gap-2 font-medium text-accent underline"
+            >
+              <ArrowLeft aria-hidden="true" size={16} />
+              Retour à la Candidature
             </Link>
           </p>
         ) : undefined

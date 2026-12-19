@@ -38,7 +38,7 @@ test("a Transmission sent with a CV importé, from the CV's page", async ({
   await expect(page).toHaveURL(/\/admin\/candidatures\/nouvelle\?cv=\d+$/);
   await page.getByRole("button", { name: "Transmission", exact: true }).click();
   const form = page.getByRole("form", { name: "Créer la Candidature" });
-  await expect(form.getByLabel("CV transmis")).toHaveValue(
+  await expect(form.getByLabel("CV", { exact: true })).toHaveValue(
     cv.split("/").at(-1) ?? "",
   );
   await form
@@ -57,7 +57,7 @@ test("a Transmission sent with a CV importé, from the CV's page", async ({
   await expect(main).toContainText("30 octobre 2026");
   await expect(
     page
-      .getByRole("region", { name: "CV transmis" })
+      .getByRole("region", { name: "CV", exact: true })
       .getByRole("link", { name: new RegExp(name) }),
   ).toBeVisible();
 
@@ -106,7 +106,7 @@ test("freeze a draft written for a Cible and create its Candidature spontanée",
   await expect(page.getByRole("main")).toContainText("Candidature spontanée");
   await expect(
     page
-      .getByRole("region", { name: "CV transmis" })
+      .getByRole("region", { name: "CV", exact: true })
       .getByRole("link", { name: /figé/ }),
   ).toBeVisible();
 });

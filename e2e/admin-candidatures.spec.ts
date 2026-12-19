@@ -35,11 +35,11 @@ test("from an Annonce to a Candidature sent with its CV, frozen on the way, then
   await page.goto(annonce);
 
   const form = page.getByRole("form", { name: "Créer la Candidature" });
-  await expect(form.getByLabel("CV transmis")).toHaveValue(/\d+/);
+  await expect(form.getByLabel("CV", { exact: true })).toHaveValue(/\d+/);
   await form.getByLabel("Envoyée").check();
   await form.getByLabel("Date d'envoi").fill("2026-10-29");
   await form
-    .getByRole("button", { name: "Figer le CV et marquer envoyée" })
+    .getByRole("button", { name: "Figer, marquer envoyée et ouvrir" })
     .click();
 
   await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
@@ -52,13 +52,28 @@ test("from an Annonce to a Candidature sent with its CV, frozen on the way, then
   const main = page.getByRole("main");
   await expect(main).toContainText("envoyée");
   await expect(main).toContainText("29 octobre 2026");
-  const sent = page.getByRole("region", { name: "CV transmis" });
+  const sent = page.getByRole("region", { name: "CV", exact: true });
   await expect(sent.getByRole("link", { name: /figé/ })).toBeVisible();
+  // The CV as it left, beside: its PDF shown, its files named after the company.
+  const preview = page.getByRole("complementary", { name: "Aperçu du CV" });
+  await expect(preview.locator("iframe")).toHaveAttribute(
+    "src",
+    /\/admin\/cv-fichiers\/\d+\/pdf\?candidature=\d+&apercu$/,
+  );
+  await expect(
+    preview.getByRole("link", { name: "L'ouvrir dans un onglet" }),
+  ).toBeVisible();
   for (const format of ["PDF", "DOCX"]) {
-    await expect(
-      sent.getByRole("link", { name: `Télécharger le ${format}` }),
-    ).toBeVisible();
+    const download = page.waitForEvent("download");
+    await preview
+      .getByRole("link", { name: `Télécharger le ${format}` })
+      .click();
+    expect((await download).suggestedFilename()).toMatch(
+      new RegExp(`^[A-Za-z_]+_CV_Hooli\\.${format.toLowerCase()}$`),
+    );
   }
+  // No link on this Annonce: nothing to open.
+  await expect(page.getByRole("link", { name: "Voir l'offre" })).toHaveCount(0);
   const journal = page.getByRole("region", { name: "Journal" });
   await expect(journal).toContainText("Candidature créée");
   await expect(journal).toContainText("Statut : envoyée");
@@ -99,7 +114,7 @@ test("a Candidature to send keeps its draft CV, which can no longer be deleted",
   await page.goto(annonce);
   await page
     .getByRole("form", { name: "Créer la Candidature" })
-    .getByRole("button", { name: "Créer la Candidature" })
+    .getByRole("button", { name: "Retenir et ouvrir" })
     .click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
   await expect(page.getByRole("main")).toContainText("à envoyer");
@@ -126,13 +141,81 @@ test("an Annonce set aside gets its Candidature: told first, then « retenue »"
 
   const form = page.getByRole("form", { name: "Créer la Candidature" });
   await expect(form).toContainText("Cette Annonce est écartée");
-  await form.getByRole("button", { name: "Créer la Candidature" }).click();
+  await form.getByRole("button", { name: "Retenir et ouvrir" }).click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
   await page
     .getByRole("region", { name: "Annonce", exact: true })
     .getByRole("link")
     .click();
   await expect(page.getByRole("main")).toContainText("Retenue");
+});
+
+test("« Retenir » keeps the Annonce open, to go on sorting; its Candidature is one link away", async ({
+  page,
+}) => {
+  const job = `Dev Roc ${Date.now().toString(36)}`;
+  await logIn(page);
+  const annonce = await saveAnnonce(page, job, "Soylent");
+  const form = page.getByRole("form", { name: "Créer la Candidature" });
+  await expect(
+    form.getByRole("button", { name: "Retenir et ouvrir" }),
+  ).toBeVisible();
+
+  await form.getByRole("button", { name: "Retenir", exact: true }).click();
+
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: `Candidature créée : « ${job} · Soylent ».` }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`${annonce}$`));
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole("main")).toContainText("retenue");
+  await expect(
+    page.getByRole("link", { name: /Sa Candidature/ }),
+  ).toBeVisible();
+
+  // On a phone, the two buttons of another Annonce fit.
+  await saveAnnonce(page, `${job} bis`, "Soylent");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(
+    form.getByRole("button", { name: "Retenir", exact: true }),
+  ).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("a Candidature opens its offer online, and says when it has no CV", async ({
+  page,
+}) => {
+  const job = `Dev Zig ${Date.now().toString(36)}`;
+  const link = `https://example.com/offres/${Date.now().toString(36)}`;
+  await logIn(page);
+  await saveAnnonce(page, job, "Vandelay");
+  await page.getByLabel("Lien de l'offre (facultatif)").fill(link);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Enregistré" }),
+  ).toBeVisible();
+  const form = page.getByRole("form", { name: "Créer la Candidature" });
+  await form.getByRole("button", { name: "Retenir et ouvrir" }).click();
+  await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
+
+  const offer = page.getByRole("link", { name: "Voir l'offre" });
+  await expect(offer).toHaveAttribute("href", link);
+  await expect(offer).toHaveAttribute("target", "_blank");
+  await expect(
+    page.getByRole("complementary", { name: "Aperçu du CV" }),
+  ).toContainText("Aucun CV pour l'instant.");
+
+  // On a phone, nothing overflows, the offer's button included.
+  await page.setViewportSize({ width: 320, height: 640 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("on a 320 px phone, the Liste stays under the Candidatures tab, and fits the screen", async ({
@@ -173,7 +256,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     await page
       .getByRole("form", { name: "Créer la Candidature" })
-      .getByRole("button", { name: "Créer la Candidature" })
+      .getByRole("button", { name: "Retenir et ouvrir" })
       .click();
     await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
     await expect(page.locator("html")).toHaveAttribute(
@@ -193,7 +276,7 @@ test("the table of the Candidatures: sorted by a heading, searched, a row to its
   await saveAnnonce(page, job, "Initrode");
   await page
     .getByRole("form", { name: "Créer la Candidature" })
-    .getByRole("button", { name: "Créer la Candidature" })
+    .getByRole("button", { name: "Retenir et ouvrir" })
     .click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
   const fiche = new URL(page.url()).pathname;
@@ -238,7 +321,7 @@ test("on a 320 px phone, the table of the Candidatures shows a block a row, and 
   await saveAnnonce(page, `Dev Lua ${Date.now().toString(36)}`, "Hooli");
   await page
     .getByRole("form", { name: "Créer la Candidature" })
-    .getByRole("button", { name: "Créer la Candidature" })
+    .getByRole("button", { name: "Retenir et ouvrir" })
     .click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
 

@@ -24,7 +24,9 @@ async function createCandidature(page: Page, sent: boolean) {
   const form = page.getByRole("form", { name: "Créer la Candidature" });
   if (sent) await form.getByLabel("Envoyée").check();
   await form
-    .getByRole("button", { name: /^(Créer la Candidature|Figer le CV)/ })
+    .getByRole("button", {
+      name: /^(Retenir et ouvrir|Figer, marquer envoyée et ouvrir)$/,
+    })
     .click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
 }

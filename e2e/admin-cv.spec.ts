@@ -509,10 +509,14 @@ test("download the CV as PDF and DOCX, named after the candidate, with the photo
 
   const pdf = page.waitForEvent("download");
   await page.getByRole("link", { name: "Télécharger le PDF" }).click();
-  expect((await pdf).suggestedFilename()).toMatch(/^[A-Za-z_]+_CV\.pdf$/);
+  expect((await pdf).suggestedFilename()).toMatch(
+    /^[A-Za-z_]+_CV(_[A-Za-z0-9_]+)?\.pdf$/,
+  );
   const docx = page.waitForEvent("download");
   await page.getByRole("link", { name: "Télécharger le DOCX" }).click();
-  expect((await docx).suggestedFilename()).toMatch(/^[A-Za-z_]+_CV\.docx$/);
+  expect((await docx).suggestedFilename()).toMatch(
+    /^[A-Za-z_]+_CV(_[A-Za-z0-9_]+)?\.docx$/,
+  );
 
   // No photo by default; asked for, it goes in the files once saved.
   const files = page
@@ -615,7 +619,9 @@ test("freeze a CV once saved, download its saved files, rename it, then duplicat
   // The files saved when frozen: the same bytes at each download.
   const pdf = page.waitForEvent("download");
   await page.getByRole("link", { name: "Télécharger le PDF" }).click();
-  expect((await pdf).suggestedFilename()).toMatch(/^[A-Za-z_]+_CV\.pdf$/);
+  expect((await pdf).suggestedFilename()).toMatch(
+    /^[A-Za-z_]+_CV(_[A-Za-z0-9_]+)?\.pdf$/,
+  );
   const href = `${await page
     .getByRole("link", { name: "Télécharger le DOCX" })
     .getAttribute("href")}`;
@@ -772,7 +778,9 @@ test("drop a CV made elsewhere: not a PDF is refused; named, it is in the list a
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Télécharger le PDF" }).click();
   const saved = await download;
-  expect(saved.suggestedFilename()).toMatch(/^[A-Za-z_]+_CV\.pdf$/);
+  expect(saved.suggestedFilename()).toMatch(
+    /^[A-Za-z_]+_CV(_[A-Za-z0-9_]+)?\.pdf$/,
+  );
   const body = await page.request.get(
     `${await page.getByRole("link", { name: "Télécharger le PDF" }).getAttribute("href")}`,
   );

@@ -146,19 +146,35 @@ export function cvLayout(cv: GeneratedCv): CvLayout {
 }
 
 /**
- * The file's name: the candidate's first and last names, « Prenom_Nom_CV.pdf »
- * (`docs/regles-ats.md`, « Formats de fichier »).
+ * The file's name: the candidate's first and last names, then the company it goes to
+ * when one is known, « Prenom_Nom_CV_Entreprise.pdf » (`docs/regles-ats.md`,
+ * « Formats de fichier »).
  */
-export function cvFileName(cv: GeneratedCv, extension: "pdf" | "docx") {
-  return fileNameOf(cv.header.name, extension);
+export function cvFileName(
+  cv: GeneratedCv,
+  extension: "pdf" | "docx",
+  company?: string,
+) {
+  return fileNameOf(cv.header.name, extension, company);
 }
 
-/** « Prenom_Nom_CV.pdf » for these names; a CV importé takes the Profile's. */
-export function fileNameOf(fullName: string, extension: "pdf" | "docx") {
-  const name = fullName
+/** Letters and digits only, without accents, joined by « _ ». */
+const fileWords = (text: string) =>
+  text
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/[^A-Za-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return `${name}_CV.${extension}`;
+
+/**
+ * « Prenom_Nom_CV.pdf » for these names; a CV importé takes the Profile's. The company
+ * comes last, so that the files of several answers do not share a name.
+ */
+export function fileNameOf(
+  fullName: string,
+  extension: "pdf" | "docx",
+  company?: string,
+) {
+  const suffix = company ? fileWords(company) : "";
+  return `${fileWords(fullName)}_CV${suffix ? `_${suffix}` : ""}.${extension}`;
 }
