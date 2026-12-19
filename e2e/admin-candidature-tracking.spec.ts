@@ -270,9 +270,20 @@ test("delete a Candidature after confirming: back to the Liste, its Annonce to b
   await logIn(page);
   const { annonce } = await candidature(page, name);
 
-  await page
-    .getByRole("button", { name: "Supprimer cette Candidature" })
-    .click();
+  // From the keyboard: the menu opens on its first action, Échap gives the focus back.
+  const more = page.getByRole("button", { name: "Autres actions" });
+  const remove = page.getByRole("menuitem", {
+    name: "Supprimer la Candidature…",
+  });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(remove).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(remove).toHaveCount(0);
+  await expect(more).toBeFocused();
+
+  await more.click();
+  await remove.click();
   await page
     .getByRole("dialog", { name: "Supprimer cette Candidature ?" })
     .getByRole("button", { name: "Supprimer" })

@@ -12,11 +12,16 @@ export function EntryHeader({
   listPath,
   listTitle,
   nav,
+  subtitle,
+  actions,
 }: {
   title: string;
   listPath: string;
   listTitle: string;
   nav?: ReactNode;
+  subtitle?: ReactNode;
+  /** Beside the title; under it and its subtitle on a phone. */
+  actions?: ReactNode;
 }) {
   const back = (
     <Link
@@ -37,7 +42,20 @@ export function EntryHeader({
       ) : (
         back
       )}
-      <h1 className="text-3xl font-bold">{title}</h1>
+      {actions ? (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-bold">{title}</h1>
+            {subtitle}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        </div>
+      ) : (
+        <>
+          <h1 className="text-3xl font-bold">{title}</h1>
+          {subtitle}
+        </>
+      )}
     </>
   );
 }
@@ -51,6 +69,7 @@ export function EntryPage({
   listPath,
   listTitle,
   subtitle,
+  actions,
   nav,
   wide = false,
   children,
@@ -61,6 +80,8 @@ export function EntryPage({
   listTitle: string;
   /** A line held under the title: « Copie de … ». */
   subtitle?: ReactNode;
+  /** Beside the title: what is done to the element as a whole. */
+  actions?: ReactNode;
   /** On the line of the link back: « Précédente », « Suivante ». */
   nav?: ReactNode;
   /** The whole width, for a page that works side by side (the review of a CV). */
@@ -73,18 +94,14 @@ export function EntryPage({
       listPath={listPath}
       listTitle={listTitle}
       nav={nav}
+      subtitle={subtitle}
+      actions={actions}
     />
   );
   return (
     <main className={`space-y-8 ${pagePadding} ${wide ? "" : "max-w-4xl"}`}>
-      {subtitle ? (
-        <div>
-          {header}
-          {subtitle}
-        </div>
-      ) : (
-        header
-      )}
+      {/* A subtitle alone holds the head together; with actions, the title has its line. */}
+      {subtitle && !actions ? <div>{header}</div> : header}
       {children}
     </main>
   );

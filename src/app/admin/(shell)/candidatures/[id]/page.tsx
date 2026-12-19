@@ -20,12 +20,12 @@ import { requireSession } from "@/admin/session";
 import { candidatureStatusTones } from "@/admin/status-tones";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
 import { CandidatureCvPanel } from "@/components/admin/candidature-cv-panel";
+import { CandidatureMenu } from "@/components/admin/candidature-menu";
 import { NextStepForm } from "@/components/admin/candidature-next-step";
 import {
   CvChangeForm,
   NotesForm,
 } from "@/components/admin/candidature-tracking";
-import { DeleteForm } from "@/components/admin/delete-form";
 import { EntryPage } from "@/components/admin/entry-page";
 import { LinkCard } from "@/components/admin/link-card";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -154,55 +154,50 @@ export default async function Candidature({
       listPath={candidaturesPath}
       listTitle="Candidatures"
       wide
+      subtitle={
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+          <StatusBadge tone={candidatureStatusTones[candidature.status]}>
+            {candidatureStatusLabels[candidature.status]}
+          </StatusBadge>
+          depuis le {dayOf(candidature.statusAt)}
+          <span className="rounded-full px-2 py-0.5 text-xs font-medium text-muted shadow-[0_0_0_1px_var(--line)]">
+            {candidatureTypeLabels[candidature.type]}
+          </span>
+          {offerDate ? <span>Offre du {dayOf(offerDate)}</span> : null}
+          {annonce?.annonce.plateforme ? (
+            <span>{annonce.annonce.plateforme}</span>
+          ) : null}
+        </p>
+      }
+      actions={
+        <>
+          {annonce?.annonce.url ? (
+            <a
+              href={annonce.annonce.url}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-surface px-5 font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral sm:flex-none"
+            >
+              <ExternalLink aria-hidden="true" size={16} />
+              Voir l'offre
+            </a>
+          ) : null}
+          <CandidatureMenu
+            deleteAction={deleteCandidatureAction.bind(null, candidature.id)}
+            consequence={
+              candidature.annonceId === undefined
+                ? "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste."
+                : "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste, et son Annonce redevient à traiter."
+            }
+          />
+        </>
+      }
     >
-      {/* Side by side from a laptop up: the follow-up on the left, the CV as it leaves
-          on the right. On a phone, the CV comes right after its section. */}
+      {/* Side by side from a laptop up: the next step on the left, the CV as it leaves
+          on the right. On a phone, the CV comes right after the next step. */}
       <div className="grid gap-8 lg:grid-cols-[minmax(20rem,1fr)_minmax(0,1.2fr)] xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]">
         <div className="contents lg:block lg:min-w-0 lg:space-y-8">
           <div className="order-1 min-w-0 space-y-8">
-            <p className="flex flex-wrap items-center gap-2 text-muted">
-              <StatusBadge tone={candidatureStatusTones[candidature.status]}>
-                {candidatureStatusLabels[candidature.status]}
-              </StatusBadge>
-              depuis le {dayOf(candidature.statusAt)}
-              <span className="rounded-full px-2 py-0.5 text-xs font-medium text-muted shadow-[0_0_0_1px_var(--line)]">
-                {candidatureTypeLabels[candidature.type]}
-              </span>
-            </p>
-            {annonce?.annonce.url ? (
-              <a
-                href={annonce.annonce.url}
-                target="_blank"
-                rel="noopener"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
-              >
-                <ExternalLink aria-hidden="true" size={16} />
-                Voir l'offre
-              </a>
-            ) : null}
-
-            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
-              {candidature.type === "annonce" ? null : (
-                <>
-                  <dt className="font-medium">
-                    {candidature.type === "transmission"
-                      ? "Destinataire"
-                      : "Entreprise"}
-                  </dt>
-                  <dd className="m-0 text-muted">{candidature.recipient}</dd>
-                  <dt className="font-medium">Poste</dt>
-                  <dd className="m-0 text-muted">
-                    {candidature.title ?? "non précisé"}
-                  </dd>
-                </>
-              )}
-              {offerDate ? (
-                <>
-                  <dt className="font-medium">Date de l'offre</dt>
-                  <dd className="m-0 text-muted">{dayOf(offerDate)}</dd>
-                </>
-              ) : null}
-            </dl>
             <section
               aria-labelledby="next-step"
               className={`space-y-4 rounded-2xl p-5 shadow-[0_0_0_1px_var(--line)] ${step.followUp ? "bg-accent-soft" : "bg-surface"}`}
@@ -338,17 +333,6 @@ export default async function Candidature({
                 ))}
               </ol>
             </section>
-
-            <DeleteForm
-              action={deleteCandidatureAction.bind(null, candidature.id)}
-              name="cette Candidature"
-              usages={[]}
-              consequence={
-                candidature.annonceId === undefined
-                  ? "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste."
-                  : "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste, et son Annonce redevient à traiter."
-              }
-            />
           </div>
         </div>
         <aside

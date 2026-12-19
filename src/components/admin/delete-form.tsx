@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useState } from "react";
 import type { DeleteState } from "@/admin/collection-actions";
 import type { Usage } from "@/admin/usages";
 import {
@@ -22,6 +22,7 @@ export function DeleteForm({
   name,
   usages,
   consequence = "C'est définitif : l'élément disparaît du site et du Backoffice.",
+  trigger,
 }: {
   action: () => Promise<DeleteState>;
   /** L'élément, dans les phrases (« cette Expérience »). */
@@ -30,6 +31,8 @@ export function DeleteForm({
   usages: Usage[];
   /** What deleting means, when it is not « gone from the site and the Backoffice ». */
   consequence?: string;
+  /** What asks to delete, in place of the button at the foot of the page: a menu. */
+  trigger?: (ask: () => void) => ReactNode;
 }) {
   const [state, formAction, pending] = useActionState<DeleteState>(action, {});
   const [asked, setAsked] = useState<"confirm" | "blocked" | null>(null);
@@ -45,16 +48,24 @@ export function DeleteForm({
     if (state.error) showToast("error", state.error);
   }, [state]);
   const blockers = state.usages ?? usages;
+  const ask = () => setAsked(usages.length > 0 ? "blocked" : "confirm");
 
   return (
-    <form action={formAction} className="border-t border-line-soft pt-6">
-      <button
-        type="button"
-        onClick={() => setAsked(usages.length > 0 ? "blocked" : "confirm")}
-        className="min-h-11 rounded-full bg-surface px-5 text-sm font-medium text-error shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
-      >
-        Supprimer {name}
-      </button>
+    <form
+      action={formAction}
+      className={trigger ? undefined : "border-t border-line-soft pt-6"}
+    >
+      {trigger ? (
+        trigger(ask)
+      ) : (
+        <button
+          type="button"
+          onClick={ask}
+          className="min-h-11 rounded-full bg-surface px-5 text-sm font-medium text-error shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
+        >
+          Supprimer {name}
+        </button>
+      )}
 
       <Modal
         open={asked === "confirm"}

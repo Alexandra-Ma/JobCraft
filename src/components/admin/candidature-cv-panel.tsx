@@ -78,8 +78,8 @@ export function CandidatureCvPanel({
       ) : (
         <p className={strip}>
           {cv
-            ? "Les fichiers tels qu'envoyés : son CV ne change plus. Pour le corriger, repassez la Candidature à « à envoyer »."
-            : "Elle est partie sans CV. Pour lui en joindre un, repassez la Candidature à « à envoyer »."}
+            ? "Les fichiers tels qu'envoyés : son CV ne change plus. Pour le corriger, repassez la Candidature à «\u00a0à envoyer\u00a0»."
+            : "Elle est partie sans CV. Pour lui en joindre un, repassez la Candidature à «\u00a0à envoyer\u00a0»."}
         </p>
       )}
       {!cv ? (
