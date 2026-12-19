@@ -249,7 +249,7 @@ export default async function Candidature({
                   .map((format) => (
                     <a
                       key={format}
-                      href={`/admin/cv-fichiers/${cv.id}/${format}`}
+                      href={`/admin/cv-fichiers/${cv.id}/${format}?candidature=${candidature.id}`}
                       download
                       className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral"
                     >

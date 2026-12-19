@@ -8,6 +8,7 @@ import {
   cvFileName,
   cvLayout,
   detailsLine,
+  fileNameOf,
   period,
 } from "@/generator/cv-layout";
 import { profilePhoto } from "@/generator/cv-photo";
@@ -113,6 +114,16 @@ describe("Le template ATS", () => {
         "docx",
       ),
     ).toBe("Elodie_Le_Gall_CV.docx");
+  });
+
+  it("ajoute l'entreprise à la fin du nom, quand elle est connue", () => {
+    expect(fileNameOf("Élodie Le Gall", "pdf", "Crédit Agricole S.A.")).toBe(
+      "Elodie_Le_Gall_CV_Credit_Agricole_S_A.pdf",
+    );
+    expect(fileNameOf("Élodie Le Gall", "pdf", " ?! ")).toBe(
+      "Elodie_Le_Gall_CV.pdf",
+    );
+    expect(fileNameOf("Élodie Le Gall", "docx")).toBe("Elodie_Le_Gall_CV.docx");
   });
 
   it("le PDF se lit en entier, dans l'ordre des sections", async () => {
