@@ -36,9 +36,14 @@ export function factOrigins(
   /** Faits the review can come to cite: those of the bullets it offers to add. */
   offered: string[] = [],
 ): FactOrigins {
+  return originsOf(corpus, [...citedFacts(cv, report), ...offered]);
+}
+
+/** Where these Faits come from; one gone from the Corpus is left out. */
+export function originsOf(corpus: Corpus, paths: string[]): FactOrigins {
   const texts = factIndex(corpus);
   const origins: FactOrigins = {};
-  for (const path of new Set([...citedFacts(cv, report), ...offered])) {
+  for (const path of new Set(paths)) {
     const text = texts.get(path);
     const [collection, id = ""] = path.split("/");
     const origin = (element: string, href: string) => {

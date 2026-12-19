@@ -110,7 +110,7 @@ export async function saveCoverTextsAction(
         "Sans texte d'Annonce, les Précisions sont nécessaires : dites à qui vous écrivez et pourquoi.",
     });
   }
-  const instruction = (textOf(formData, "$instruction") ?? "").slice(
+  const instruction = (textOf(formData, `$instruction-${kind}`) ?? "").slice(
     0,
     maxInstruction,
   );

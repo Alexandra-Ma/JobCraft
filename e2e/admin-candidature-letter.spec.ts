@@ -133,6 +133,57 @@ test("write the letter, complete its Passage, download its PDF and copy its text
   await expect(card(page)).toContainText("Pas encore de message.");
 });
 
+test("read the Faits of a letter, then have it written again with an instruction", async ({
+  page,
+}) => {
+  await logIn(page);
+  await candidature(page, job("Dev Pony"));
+  await form(page).getByLabel("Précisions").fill("Votre produit m'intéresse.");
+  await write(page);
+
+  // What the writing relied on, with a link to the element of the Corpus.
+  const report = card(page).locator("details").filter({
+    hasText: "Faits utilisés à la rédaction",
+  });
+  await expect(report.locator("summary").first()).toHaveText(
+    "Faits utilisés à la rédaction (2)",
+  );
+  await report.locator("summary").first().click();
+  await expect(
+    report.getByRole("link", { name: /^Expérience « / }).first(),
+  ).toHaveAttribute("href", /^\/admin\/experiences\//);
+  await expect(report).toContainText(
+    "Relevé à la rédaction. Une phrase que vous retouchez n'est plus vérifiée.",
+  );
+
+  // Not retouched: written again at once, with the instruction of this version.
+  await form(page).getByRole("button", { name: "Régénérer…" }).click();
+  await form(page)
+    .getByLabel("Consigne pour cette nouvelle version (facultative)")
+    .fill("plus courte");
+  await form(page).getByRole("button", { name: "Régénérer la lettre" }).click();
+  await expect(field(page)).toHaveValue(/\(Consigne suivie : plus courte\)/);
+
+  // Retouched by hand: asked first, and the text can be kept.
+  await field(page).fill("Ma lettre, écrite à la main.");
+  await form(page).getByRole("button", { name: "Régénérer…" }).click();
+  await form(page).getByRole("button", { name: "Régénérer la lettre" }).click();
+  const dialog = page.getByRole("dialog", { name: "Régénérer la lettre ?" });
+  await expect(dialog).toContainText("Vous avez retouché ce texte à la main.");
+  await dialog.getByRole("button", { name: "Garder mon texte" }).click();
+  await expect(field(page)).toHaveValue("Ma lettre, écrite à la main.");
+
+  await form(page).getByRole("button", { name: "Régénérer la lettre" }).click();
+  await dialog.getByRole("button", { name: "Remplacer" }).click();
+  await expect(field(page)).toHaveValue(/^Madame, Monsieur,/);
+  // The instruction was for one version only.
+  await expect(field(page)).not.toHaveValue(/Consigne suivie/);
+  // Written once in the Journal, whatever the number of versions.
+  await expect(
+    page.getByRole("region", { name: "Journal" }).getByText("Lettre rédigée"),
+  ).toHaveCount(1);
+});
+
 test("the PDF of a letter is not for a visitor", async ({ page, browser }) => {
   await logIn(page);
   const path = await candidature(page, job("Dev Raku"));

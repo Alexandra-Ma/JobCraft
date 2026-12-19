@@ -94,6 +94,31 @@ describe("Textes d'une Candidature", () => {
     expect(stores.texts.get(stores.id, "message")?.text).toBe("Autre.");
   });
 
+  it("sait si un texte a été retouché depuis sa rédaction, et combien de fois il a été rédigé", () => {
+    const stores = fresh();
+    stores.texts.start(stores.id, "letter");
+    stores.texts.finish(stores.id, "letter", written);
+    expect(stores.texts.get(stores.id, "letter")).toMatchObject({
+      version: 1,
+      edited: false,
+    });
+
+    // Saved as it is: not a retouch.
+    stores.texts.saveText(stores.id, "letter", written.text);
+    expect(stores.texts.get(stores.id, "letter")?.edited).toBe(false);
+    stores.texts.saveText(stores.id, "letter", "Retouché.");
+    expect(stores.texts.get(stores.id, "letter")?.edited).toBe(true);
+
+    // Written again: the new text replaces the retouched one.
+    stores.texts.start(stores.id, "letter");
+    stores.texts.finish(stores.id, "letter", written);
+    expect(stores.texts.get(stores.id, "letter")).toMatchObject({
+      version: 2,
+      edited: false,
+      text: written.text,
+    });
+  });
+
   it("refuse une seconde rédaction pendant la première", () => {
     const stores = fresh();
     stores.texts.start(stores.id, "message");

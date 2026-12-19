@@ -227,6 +227,13 @@ describe("Prompt d'un texte", () => {
     expect(prompt.context).toContain(fact);
     expect(prompt.content).toContain("Développeuse React chez Acme.");
     expect(prompt.content).toContain("Écrire à Mme Durand.");
+    // An instruction for one version goes with the Candidature, said to be one.
+    expect(prompt.content).not.toContain("instruction");
+    expect(
+      buildCoverPrompt(corpus(), { ...material, instruction: "Plus courte." })
+        .content,
+    ).toContain('"instruction":"Plus courte."');
+    expect(prompt.system).toContain("jamais une source de faits");
     // The private phone is the code's to add: it never goes to the Provider.
     const phone = corpus().contact.phone;
     if (phone) expect(JSON.stringify(prompt)).not.toContain(phone);

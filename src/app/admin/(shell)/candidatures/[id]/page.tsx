@@ -15,6 +15,7 @@ import {
   cancelCoverTextAction,
   saveCoverTextsAction,
 } from "@/admin/cover-text-actions";
+import { originsOf } from "@/admin/fact-origins";
 import {
   annoncesPath,
   candidaturesPath,
@@ -382,6 +383,14 @@ export default async function Candidature({
                   }}
                   precisions={candidature.precisions}
                   texts={coverTexts}
+                  origins={originsOf(
+                    corpus,
+                    [coverTexts.letter, coverTexts.message].flatMap((text) =>
+                      (text?.report.facts ?? []).flatMap(
+                        (paragraph) => paragraph.facts,
+                      ),
+                    ),
+                  )}
                   unavailable={
                     "unavailable" in provider ? provider.unavailable : undefined
                   }
