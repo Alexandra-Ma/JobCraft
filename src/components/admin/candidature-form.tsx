@@ -95,7 +95,7 @@ export function CandidatureForm({
       ) : null}
       <SelectField
         name="cv"
-        label="CV transmis"
+        label="CV"
         defaultValue={cvId}
         onChange={setCvId}
         options={[
