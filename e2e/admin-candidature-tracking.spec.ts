@@ -119,6 +119,29 @@ test("the status menu of a card changes it at once; the notes are saved", async 
   );
 });
 
+test("notes of several lines, once saved, show no save bar", async ({
+  page,
+}) => {
+  await logIn(page);
+  const { page: fiche } = await candidature(page, job("Dev Gleam"));
+  const notes = page.getByRole("textbox", { name: "Notes" });
+  const save = page.getByRole("button", { name: "Enregistrer" });
+
+  // A browser sends the line breaks of a text area as `\r\n`.
+  await notes.fill("Contact : Léa, RH.\nRappeler jeudi.");
+  await save.click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Notes enregistrées." }),
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+
+  // Through a link: the form is rendered in the browser, not by the server.
+  await page.goto("/admin/candidatures");
+  await page.locator(`main a[href="${fiche}"]:visible`).first().click();
+  await expect(notes).toHaveValue("Contact : Léa, RH.\nRappeler jeudi.");
+  await expect(save).toHaveCount(0);
+});
+
 test("delete a Candidature after confirming: back to the Liste, its Annonce to be dealt with", async ({
   page,
 }) => {

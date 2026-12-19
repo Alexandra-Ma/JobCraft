@@ -59,7 +59,9 @@ function initialSnapshot(form: HTMLFormElement): Map<string, string> {
       }
     } else if (field instanceof HTMLTextAreaElement) {
       if (field.name && !field.disabled) {
-        entries.push([field.name, field.defaultValue]);
+        // As the field holds it: rendered in the browser, a saved `\r\n` stays in the
+        // default value, while the current one always has `\n`.
+        entries.push([field.name, field.defaultValue.replace(/\r\n?/g, "\n")]);
       }
     } else if (field instanceof HTMLSelectElement) {
       if (!field.name || field.disabled) continue;
