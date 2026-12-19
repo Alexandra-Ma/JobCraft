@@ -9,6 +9,8 @@ import {
 import { offerContracts, workModes } from "../search/criteria.ts";
 import { annonceStatuses } from "./annonce-store.ts";
 import { candidatureStatuses, candidatureTypes } from "./candidature-store.ts";
+import { coverTextKinds } from "./cover-text-kinds.ts";
+import { coverTextGenerations } from "./cover-text-store.ts";
 import { launchesByDay } from "./search-launch-days.ts";
 import { launchTriggers, seenOutcomes } from "./search-run-store.ts";
 
@@ -90,6 +92,23 @@ const tables = {
     notes: z.string(),
     // Absent from the exports made before the Précisions existed.
     precisions: z.string().default(""),
+    created_at: z.string(),
+    updated_at: z.string(),
+  }),
+  // The letters and messages of the Candidatures, as written then edited.
+  candidature_texts: z.object({
+    candidature_id: z.number(),
+    kind: z.enum(coverTextKinds),
+    text: z.string(),
+    generation: z.enum(coverTextGenerations),
+    error: z.string().nullable(),
+    report: z.unknown(),
+    model: z.string().nullable(),
+    input_tokens: z.number(),
+    output_tokens: z.number(),
+    version: z.number(),
+    edited: z.number(),
+    file: z.string().nullable(),
     created_at: z.string(),
     updated_at: z.string(),
   }),
@@ -182,6 +201,7 @@ const jsonColumns: Record<Table, string[]> = {
   cibles: ["data"],
   cvs: ["content", "report"],
   candidatures: [],
+  candidature_texts: ["report"],
   journal: ["data"],
   reglages: ["value"],
   searches: ["criteria"],
@@ -200,6 +220,7 @@ const tableNames: Table[] = [
   "cibles",
   "cvs",
   "candidatures",
+  "candidature_texts",
   "journal",
   "reglages",
   "searches",
@@ -214,7 +235,7 @@ const tableNames: Table[] = [
 
 /**
  * What the generator and the tracking hold: Plateformes, Annonces, Cibles, CV,
- * Candidatures, Journal, Réglages and Recherches.
+ * Candidatures with their letters and messages, Journal, Réglages and Recherches.
  */
 export const generatorDumpSchema = z
   .object({
@@ -224,6 +245,8 @@ export const generatorDumpSchema = z
     cvs: z.array(tables.cvs),
     // An export from before the Candidatures has none.
     candidatures: z.array(tables.candidatures).default([]),
+    // An export from before the letters and messages has none.
+    candidature_texts: z.array(tables.candidature_texts).default([]),
     journal: z.array(tables.journal),
     // An export from before the Réglages: their defaults.
     reglages: z.array(tables.reglages).default([]),
@@ -324,9 +347,6 @@ export function loadGenerator(db: DatabaseSync, dump: unknown) {
   const data = generatorDumpSchema.parse(dump);
   db.exec("BEGIN IMMEDIATE");
   try {
-    // The letters and messages are not in the export yet: those of the Candidatures
-    // replaced go with them, not to the ones that take their identifiers.
-    db.exec("DELETE FROM candidature_texts");
     for (const table of tableNames.toReversed()) {
       db.exec(`DELETE FROM ${table}`);
     }

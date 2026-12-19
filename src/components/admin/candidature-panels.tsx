@@ -309,7 +309,7 @@ function LetterPreview({ head, text }: { head: LetterHead; text: string }) {
         <p className="m-0 text-[#4a5872]">{head.placeAndDate}</p>
       </div>
       <p className="m-0 font-bold">Objet : {head.object}</p>
-      <div className="space-y-3">
+      <div className="flex flex-col gap-3 pt-2">
         {paragraphsOf(text).map((paragraph, index) => (
           <p
             // biome-ignore lint/suspicious/noArrayIndexKey: two paragraphs may share a text; the order is the identity.
