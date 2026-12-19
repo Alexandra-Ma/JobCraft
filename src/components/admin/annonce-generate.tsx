@@ -11,6 +11,8 @@ import { showToast } from "./toaster";
 const primary =
   "inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-6 font-semibold text-white hover:bg-brand-hover disabled:opacity-60";
 
+const quiet = "min-h-11 font-medium text-accent underline disabled:opacity-60";
+
 /** A refusal is told by a toast; a success opens the CV while it is written. */
 function useGenerate() {
   const [state, action, pending] = useActionState<CvStepState, FormData>(
@@ -27,16 +29,19 @@ function useGenerate() {
  * « Générer un CV » on the page of an Annonce, or of its Candidature still to send
  * (`fromCandidature`): written for the Annonce, without copying it. From the
  * Candidature, the CV takes the place of the one it had; `busy` while its CV is
- * being written.
+ * being written; `another` when it has a CV already.
  */
 export function GenerateFromAnnonce({
   annonceId,
   fromCandidature = false,
   busy = false,
+  another = false,
 }: {
   annonceId: number;
   fromCandidature?: boolean;
   busy?: boolean;
+  /** The Candidature has a CV already: a quiet link, « Générer un nouveau CV ». */
+  another?: boolean;
 }) {
   const { action, pending } = useGenerate();
   return (
@@ -45,13 +50,19 @@ export function GenerateFromAnnonce({
       {fromCandidature ? (
         <input type="hidden" name="from" value="candidature" />
       ) : null}
-      <button type="submit" disabled={pending || busy} className={primary}>
-        <FilePlus2 aria-hidden="true" size={16} />
+      <button
+        type="submit"
+        disabled={pending || busy}
+        className={another ? quiet : primary}
+      >
+        {another ? null : <FilePlus2 aria-hidden="true" size={16} />}
         {pending
           ? "Lancement…"
           : busy
             ? "Rédaction en cours…"
-            : "Générer un CV"}
+            : another
+              ? "Générer un nouveau CV"
+              : "Générer un CV"}
       </button>
     </form>
   );

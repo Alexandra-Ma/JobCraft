@@ -61,7 +61,7 @@ test("from an Annonce to a Candidature sent with its CV, frozen on the way, then
     /\/admin\/cv-fichiers\/\d+\/pdf\?candidature=\d+&apercu$/,
   );
   await expect(
-    preview.getByRole("link", { name: "L'ouvrir dans un onglet" }),
+    preview.getByRole("link", { name: "Ouvrir le PDF dans un onglet" }),
   ).toBeVisible();
   for (const format of ["PDF", "DOCX"]) {
     const download = page.waitForEvent("download");
