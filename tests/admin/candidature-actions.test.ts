@@ -79,6 +79,47 @@ const idIn = (address: unknown) =>
     ? Number(/^\/admin\/candidatures\/(\d+)\?/.exec(address)?.[1])
     : Number.NaN;
 
+describe("« Retenir » sans quitter l'Annonce", () => {
+  beforeEach(() => {
+    vi.stubEnv("SESSION_SECRET", "secret-de-test");
+    cookieJar.set(
+      sessionCookie,
+      createSessionToken(Date.now(), "secret-de-test"),
+    );
+  });
+
+  it("crée la Candidature et le dit, sans ouvrir sa page", async () => {
+    const annonceId = annonceStore().insert(annonce);
+
+    const kept = await create(annonceId, {
+      cv: "",
+      status: "a-envoyer",
+      sentAt: "",
+      next: "stay",
+    });
+
+    expect(kept).toEqual({
+      count: 1,
+      done: "Candidature créée\u00a0: «\u00a0Développeuse React · Initech\u00a0».",
+    });
+    expect(annonceStore().get(annonceId)?.status).toBe("retenue");
+    expect(candidatureStore().forAnnonce(annonceId)?.status).toBe("a-envoyer");
+  });
+
+  it("« Retenir et ouvrir » ouvre la Candidature, comme sans bouton nommé", async () => {
+    for (const next of ["open", undefined]) {
+      const annonceId = annonceStore().insert(annonce);
+      const opened = await create(annonceId, {
+        cv: "",
+        status: "a-envoyer",
+        sentAt: "",
+        ...(next ? { next } : {}),
+      });
+      expect(idIn(opened)).toBe(candidatureStore().forAnnonce(annonceId)?.id);
+    }
+  });
+});
+
 describe("créer la Candidature d'une Annonce", () => {
   beforeEach(() => {
     vi.stubEnv("SESSION_SECRET", "secret-de-test");

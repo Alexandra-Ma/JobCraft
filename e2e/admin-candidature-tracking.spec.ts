@@ -19,7 +19,7 @@ async function candidature(page: Page, job: string) {
   const annonce = new URL(page.url()).pathname;
   await page
     .getByRole("form", { name: "Créer la Candidature" })
-    .getByRole("button", { name: "Créer la Candidature" })
+    .getByRole("button", { name: "Retenir et ouvrir" })
     .click();
   await expect(page).toHaveURL(/\/admin\/candidatures\/\d+$/);
   return { annonce, page: new URL(page.url()).pathname };
