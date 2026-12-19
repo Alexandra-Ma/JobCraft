@@ -153,6 +153,7 @@ describe("à relancer", () => {
     ].map((fields) => ({
       ...fields,
       notes: "",
+      precisions: "",
       createdAt: "",
       updatedAt: "",
     }));

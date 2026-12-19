@@ -428,4 +428,30 @@ export const migrations: Migration[] = [
     if (columns.some((column) => column.name === "status_reason")) return;
     db.exec("ALTER TABLE annonces ADD COLUMN status_reason TEXT");
   },
+  // 21. The Lettre de motivation and the Message d'accompagnement of a Candidature
+  // (ADR 0017): its Précisions, and one text per format at most, with where its
+  // writing stands, what it cost and the Faits it cites.
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS candidature_texts (
+        candidature_id INTEGER NOT NULL REFERENCES candidatures (id),
+        kind TEXT NOT NULL CHECK (kind IN ('letter', 'message')),
+        text TEXT NOT NULL DEFAULT '',
+        generation TEXT NOT NULL CHECK (generation IN ('running', 'done', 'failed', 'cancelled')),
+        error TEXT,
+        report TEXT NOT NULL DEFAULT '{"facts":[],"removed":[]}',
+        model TEXT,
+        input_tokens INTEGER NOT NULL DEFAULT 0,
+        output_tokens INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (candidature_id, kind)
+      );
+    `);
+    const columns = db.prepare("PRAGMA table_info(candidatures)").all();
+    if (columns.some((column) => column.name === "precisions")) return;
+    db.exec(
+      "ALTER TABLE candidatures ADD COLUMN precisions TEXT NOT NULL DEFAULT ''",
+    );
+  },
 ];

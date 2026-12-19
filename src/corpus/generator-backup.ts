@@ -88,6 +88,8 @@ const tables = {
     sent_at: z.string().nullable(),
     cv_id: z.number().nullable(),
     notes: z.string(),
+    // Absent from the exports made before the Précisions existed.
+    precisions: z.string().default(""),
     created_at: z.string(),
     updated_at: z.string(),
   }),
@@ -322,6 +324,9 @@ export function loadGenerator(db: DatabaseSync, dump: unknown) {
   const data = generatorDumpSchema.parse(dump);
   db.exec("BEGIN IMMEDIATE");
   try {
+    // The letters and messages are not in the export yet: those of the Candidatures
+    // replaced go with them, not to the ones that take their identifiers.
+    db.exec("DELETE FROM candidature_texts");
     for (const table of tableNames.toReversed()) {
       db.exec(`DELETE FROM ${table}`);
     }

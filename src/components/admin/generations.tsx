@@ -5,19 +5,39 @@ import { useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { showToast } from "./toaster";
 
-const statesSchema = z.array(
-  z.object({
-    id: z.number(),
-    name: z.string(),
-    generation: z.enum(["running", "done", "failed", "cancelled"]),
-    step: z.enum(["analysis", "selection", "writing", "report"]).optional(),
-  }),
-);
+const generation = z.enum(["running", "done", "failed", "cancelled"]);
 
-export type GenerationState = z.infer<typeof statesSchema>[number];
+const statesSchema = z.object({
+  cvs: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      generation,
+      step: z.enum(["analysis", "selection", "writing", "report"]).optional(),
+    }),
+  ),
+  /** The letters and messages of the Candidatures. */
+  texts: z.array(
+    z.object({
+      candidatureId: z.number(),
+      kind: z.enum(["letter", "message"]),
+      generation,
+    }),
+  ),
+});
+
+export type GenerationState = z.infer<typeof statesSchema>["cvs"][number];
+type TextState = z.infer<typeof statesSchema>["texts"][number];
+
+/** How a text is named in a toast: « Message prêt. » */
+const textNames: Record<TextState["kind"], string> = {
+  letter: "Lettre",
+  message: "Message",
+};
 
 /** The generations as last heard of, and the ones that ended while away from them. */
 let states: GenerationState[] | null = null;
+let texts: TextState[] = [];
 let unseen: ReadonlySet<number> = new Set();
 const listeners = new Set<() => void>();
 const notify = () => {
@@ -75,11 +95,44 @@ export function GenerationWatcher() {
       const next = statesSchema.safeParse(raw);
       if (!next.success) return;
       const previous = states;
-      states = next.data;
+      const previousTexts = texts;
+      states = next.data.cvs;
+      texts = next.data.texts;
       if (previous) {
         const open = Number(cvPage.exec(window.location.pathname)?.[1]);
         let changed = false;
-        for (const state of next.data) {
+        for (const text of next.data.texts) {
+          const before = previousTexts.find(
+            (other) =>
+              other.candidatureId === text.candidatureId &&
+              other.kind === text.kind,
+          );
+          if (before?.generation === text.generation) continue;
+          changed = true;
+          if (before?.generation !== "running") continue;
+          const path = `/admin/candidatures/${text.candidatureId}`;
+          const name = textNames[text.kind];
+          if (text.generation === "done") {
+            showToast(
+              "success",
+              `${name} prêt${text.kind === "letter" ? "e" : ""}.`,
+              window.location.pathname === path
+                ? {}
+                : {
+                    action: {
+                      label: "Ouvrir la Candidature",
+                      run: () => router.push(path),
+                    },
+                  },
+            );
+          } else if (text.generation === "failed") {
+            showToast(
+              "error",
+              `La rédaction ${text.kind === "letter" ? "de la lettre" : "du message"} a échoué.`,
+            );
+          }
+        }
+        for (const state of next.data.cvs) {
           const before = previous.find((other) => other.id === state.id);
           if (before?.generation === state.generation) continue;
           changed = true;

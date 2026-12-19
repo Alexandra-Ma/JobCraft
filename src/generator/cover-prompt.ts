@@ -1,0 +1,72 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
+import { coverTextKinds } from "@/corpus/cover-text-store";
+import type { Corpus } from "@/corpus/schema";
+import { corpusContext } from "./prompt";
+
+/** What a letter or a message is written for: what changes from one writing to the next. */
+export const coverMaterialSchema = z.object({
+  format: z.enum(coverTextKinds),
+  /** An answer to an Annonce, or a Candidature spontanée. */
+  type: z.enum(["annonce", "spontanee"]),
+  title: z.string().optional(),
+  recipient: z.string().optional(),
+  annonce: z
+    .object({
+      title: z.string(),
+      company: z.string().optional(),
+      plateforme: z.string().optional(),
+      /** Its archived text; none for an Annonce imported without it. */
+      text: z.string().optional(),
+      /** The recruiting firm or the IT services company between Alexandra and the employer. */
+      intermediary: z.string().optional(),
+    })
+    .optional(),
+  /** The CV of the Candidature, when it is written: the same Expériences are relied on. */
+  cv: z
+    .object({ title: z.string(), experiences: z.array(z.string()) })
+    .optional(),
+  precisions: z.string(),
+});
+
+export type CoverMaterial = z.infer<typeof coverMaterialSchema>;
+
+let rules: string | undefined;
+
+/** The writing rules validated by Alexandra: the system prompt (`docs/regles-lettre.md`). */
+export function letterRules(): string {
+  rules ??= readFileSync(
+    join(process.cwd(), "docs", "regles-lettre.md"),
+    "utf8",
+  );
+  return rules;
+}
+
+const task = `
+## Ta tâche
+Tu reçois le Corpus d'Alexandra, découpé en Faits : chaque Fait a un chemin (\`experiences/elloha/missions/2\`) et un texte. Puis la Candidature : son format (\`letter\` pour une Lettre de motivation, \`message\` pour un Message d'accompagnement), le poste, le destinataire, l'Annonce et son texte s'il y en a une, le CV qui l'accompagne s'il est rédigé (son intitulé, les Expériences qu'il détaille) et les Précisions d'Alexandra.
+Rédige le texte en JSON, au format demandé : \`paragraphs\`, dans l'ordre du texte. Chaque paragraphe déclare son origine :
+- \`parcours\` : il parle du parcours d'Alexandra ; \`facts\` liste les chemins des Faits dont il vient. Un paragraphe \`parcours\` sans chemin valide sera supprimé.
+- \`annonce\` : il ne s'appuie que sur l'Annonce (le poste, ses exigences).
+- \`precisions\` : il ne s'appuie que sur les Précisions (l'entreprise, la motivation). Sans Précisions, n'en écris aucun.
+- \`formule\` : l'appel, la formule de politesse, la mention du CV joint, l'invitation à échanger.
+- \`passage\` : un Passage à compléter ; \`text\` ne contient que ce qui manque (« pourquoi cette entreprise »), sans crochets.
+\`facts\` reste vide pour toute autre origine que \`parcours\`.
+N'écris pas la signature : le code ajoute le prénom, le nom et le téléphone après la formule de politesse.
+`;
+
+/** Heading of the content, read back by the demo Provider. */
+export const candidatureHeading = "# La Candidature";
+
+/** The system prompt, the context (the Corpus) and the content (the Candidature). */
+export function buildCoverPrompt(
+  corpus: Corpus,
+  material: CoverMaterial,
+): { system: string; context: string; content: string } {
+  return {
+    system: `${letterRules()}\n${task}`,
+    context: corpusContext(corpus),
+    content: `${candidatureHeading}\n${JSON.stringify(material)}`,
+  };
+}

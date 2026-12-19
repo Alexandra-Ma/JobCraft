@@ -83,6 +83,8 @@ function actionOf(event: LastEvent): string {
       return "CV joint";
     case "cv-changed":
       return "CV changé";
+    case "message-written":
+      return "message rédigé";
     case "status": {
       const status = statusLabel(event.to);
       return status ? candidatureStatusLabels[status] : "statut";

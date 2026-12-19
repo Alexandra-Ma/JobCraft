@@ -66,11 +66,8 @@ Avec une Annonce, reprends ses termes (intitulé, compétences) quand le Corpus 
 export const corpusHeading = "# Le Corpus";
 export const aimHeadings = { annonce: "# L'Annonce", cible: "# La Cible" };
 
-/** The system prompt, the context (the Corpus) and the content (the Annonce or the Cible). */
-export function buildPrompt(
-  corpus: Corpus,
-  source: CvSource,
-): { system: string; context: string; content: string } {
+/** The Corpus by Faits, as every prompt gives it: cached from one request to the next. */
+export function corpusContext(corpus: Corpus): string {
   const languages = new Set(
     corpus.skillCategories
       .filter((category) => category.nature === "languages")
@@ -100,6 +97,14 @@ export function buildPrompt(
       title: entry.title.fr,
     })),
   };
+  return `${corpusHeading}\n${JSON.stringify(context)}`;
+}
+
+/** The system prompt, the context (the Corpus) and the content (the Annonce or the Cible). */
+export function buildPrompt(
+  corpus: Corpus,
+  source: CvSource,
+): { system: string; context: string; content: string } {
   const aim = aimOf(source);
   const content: PromptAim = {
     title: aim.title,
@@ -109,7 +114,7 @@ export function buildPrompt(
   };
   return {
     system: `${atsRules()}\n${task}`,
-    context: `${corpusHeading}\n${JSON.stringify(context)}`,
+    context: corpusContext(corpus),
     content: `${aimHeadings[source.kind]}\n${JSON.stringify(content)}`,
   };
 }

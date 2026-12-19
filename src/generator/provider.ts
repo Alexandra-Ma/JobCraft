@@ -3,6 +3,8 @@ import {
   type AnnonceAnalysis,
   annonceAnalysisSchema,
 } from "./annonce-analysis";
+import { coverMaterialSchema } from "./cover-prompt";
+import { type CoverDraft, coverDraftSchema } from "./cover-text";
 import type { CvDraft } from "./cv";
 import { promptAimSchema, promptCorpusSchema } from "./prompt";
 
@@ -92,6 +94,62 @@ function demoAnalysis(content: string) {
   return { output, model: "demo", inputTokens: 0, outputTokens: 0 };
 }
 
+/**
+ * A message without a LLM: the job, the first mission of the Corpus, the Précisions as
+ * they are (or a Passage à compléter without them), the usual formulas.
+ */
+function demoCoverText(request: GenerationRequest) {
+  const corpus = promptCorpusSchema.parse(
+    JSON.parse(afterHeading(request.context)),
+  );
+  const material = coverMaterialSchema.parse(
+    JSON.parse(afterHeading(request.content)),
+  );
+  const mission = corpus.experiences[0]?.missions[0];
+  const proof = corpus.facts.find((fact) => fact.path === mission);
+  const job = material.annonce?.title ?? material.title;
+  const company = material.annonce?.company ?? material.recipient;
+  const output: CoverDraft = {
+    paragraphs: [
+      { origin: "formule", text: "Bonjour,", facts: [] },
+      {
+        origin: material.annonce ? "annonce" : "precisions",
+        text: job
+          ? `Je vous propose ma candidature au poste de ${job}${company ? ` chez ${company}` : ""}.`
+          : `Je vous propose ma candidature${company ? ` chez ${company}` : ""}.`,
+        facts: [],
+      },
+      ...(proof
+        ? [
+            {
+              origin: "parcours" as const,
+              text: proof.text,
+              facts: [proof.path],
+            },
+          ]
+        : []),
+      material.precisions.trim() === ""
+        ? {
+            origin: "passage" as const,
+            text: "pourquoi cette entreprise",
+            facts: [],
+          }
+        : {
+            origin: "precisions" as const,
+            text: material.precisions.trim(),
+            facts: [],
+          },
+      {
+        origin: "formule",
+        text: "Mon CV est joint. Je suis disponible pour un échange.",
+        facts: [],
+      },
+      { origin: "formule", text: "Cordialement,", facts: [] },
+    ],
+  };
+  return { output, model: "demo", inputTokens: 0, outputTokens: 0 };
+}
+
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -107,6 +165,7 @@ export const demoProvider: Provider = {
     if (request.schema === annonceAnalysisSchema) {
       return demoAnalysis(request.content);
     }
+    if (request.schema === coverDraftSchema) return demoCoverText(request);
     const content = {
       ...promptCorpusSchema.parse(JSON.parse(afterHeading(request.context))),
       cible: promptAimSchema.parse(JSON.parse(afterHeading(request.content))),

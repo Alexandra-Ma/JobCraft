@@ -1,5 +1,5 @@
+import { generationStates } from "@/admin/generation-states";
 import { hasValidSession } from "@/admin/session";
-import { cvStore } from "@/corpus/cv-store";
 
 /** How often the database is read, and how often an idle stream says it is alive. */
 const tick = 500;
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
       let quiet = 0;
       const send = (text: string) => controller.enqueue(encoder.encode(text));
       const check = () => {
-        const states = JSON.stringify(cvStore().states());
+        const states = JSON.stringify(generationStates());
         if (states !== last) {
           last = states;
           quiet = 0;
