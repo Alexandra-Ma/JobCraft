@@ -346,3 +346,40 @@ test("the save bar appears with a change and goes once saved", async ({
   await page.keyboard.press("ControlOrMeta+s");
   await expect(save).toHaveCount(0);
 });
+
+test("a Project set in an Experience shows no save bar until a field changes", async ({
+  page,
+}) => {
+  await logIn(page);
+  await page.goto("/admin/projets");
+  // Through a link: the form is rendered in the browser, not by the server.
+  await page
+    .locator('main a[href="/admin/projets/refonte-saas-elloha"]:visible')
+    .click();
+  const form = page.getByRole("form", { name: "Projet" });
+  await expect(form.getByLabel("Cadre", { exact: true })).toHaveValue("elloha");
+  const save = page.getByRole("button", { name: "Enregistrer" });
+  await expect(save).toHaveCount(0);
+
+  const end = form.getByLabel("Fin (AAAA-MM, facultatif)");
+  const original = await end.inputValue();
+  const saved = page
+    .getByRole("status")
+    .filter({ hasText: "Enregistré : le site public est à jour." });
+  await end.fill("2026-12");
+  await expect(page.getByText("1 modification non enregistrée")).toBeVisible();
+  await save.click();
+  await expect(saved).toBeVisible();
+  await expect(save).toHaveCount(0);
+
+  // Saved: leaving asks nothing.
+  await page.locator('main a[href="/admin/projets"]:visible').first().click();
+  await expect(page).toHaveURL(/\/admin\/projets$/);
+  await expect(leaveDialog(page)).toBeHidden();
+
+  await page.goto("/admin/projets/refonte-saas-elloha");
+  await end.fill(original);
+  await save.click();
+  await expect(saved.last()).toBeVisible();
+  await expect(save).toHaveCount(0);
+});
