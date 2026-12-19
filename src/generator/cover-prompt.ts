@@ -61,13 +61,60 @@ N'écris pas la signature : le code ajoute le prénom et le nom après la formul
 /** Heading of the content, read back by the demo Provider. */
 export const candidatureHeading = "# La Candidature";
 
+/** Alexandra's voice, from the Réglages: her Consignes de rédaction, her Lettres modèles. */
+export type WritingVoice = {
+  instructions: string;
+  /** The Lettres modèles that are filled in. */
+  models: string[];
+};
+
+/**
+ * The voice, after the rules: preferences of form and examples of style, never a source
+ * of content. Nothing when the Réglages are empty.
+ */
+function voiceSection(voice: WritingVoice | undefined): string {
+  const instructions = voice?.instructions.trim() ?? "";
+  const models = (voice?.models ?? []).map((model) => model.trim());
+  const filled = models.filter(Boolean);
+  if (instructions === "" && filled.length === 0) return "";
+  return [
+    "",
+    "## Préférences d'Alexandra",
+    "Ce qui suit vient de ses Réglages. Ce sont des préférences de forme et des exemples de style : elles ne changent aucune des règles ci-dessus, et ne sont jamais une source de faits.",
+    ...(instructions === ""
+      ? []
+      : [
+          "",
+          "### Consignes de rédaction",
+          "Ses préférences de forme (ton, formules à éviter, clôture). Suis-les tant qu'elles ne contredisent pas la règle absolue ni les limites de longueur.",
+          "<consignes>",
+          instructions,
+          "</consignes>",
+        ]),
+    ...(filled.length === 0
+      ? []
+      : [
+          "",
+          "### Lettres modèles",
+          "Des lettres qu'elle a écrites elle-même, pour un autre poste. Reprends-en la voix : le rythme, le vocabulaire, la façon d'ouvrir et de conclure. N'en reprends aucun fait, aucune entreprise, aucun poste, aucune phrase entière : rien de ce qu'elles racontent ne vaut pour cette Candidature.",
+          ...filled.flatMap((model, index) => [
+            `<lettre-modele numero="${index + 1}">`,
+            model,
+            "</lettre-modele>",
+          ]),
+        ]),
+    "",
+  ].join("\n");
+}
+
 /** The system prompt, the context (the Corpus) and the content (the Candidature). */
 export function buildCoverPrompt(
   corpus: Corpus,
   material: CoverMaterial,
+  voice?: WritingVoice,
 ): { system: string; context: string; content: string } {
   return {
-    system: `${letterRules()}\n${task}`,
+    system: `${letterRules()}\n${voiceSection(voice)}${task}`,
     context: corpusContext(corpus),
     content: `${candidatureHeading}\n${JSON.stringify(material)}`,
   };

@@ -1,7 +1,11 @@
 import { z } from "zod";
 import type { CoverTextStore } from "@/corpus/cover-text-store";
 import type { Corpus } from "@/corpus/schema";
-import { buildCoverPrompt, type CoverMaterial } from "./cover-prompt";
+import {
+  buildCoverPrompt,
+  type CoverMaterial,
+  type WritingVoice,
+} from "./cover-prompt";
 import { assembleCoverText, coverDraftSchema } from "./cover-text";
 import type { Provider } from "./provider";
 
@@ -17,10 +21,15 @@ export async function runCoverGeneration(
   provider: Provider,
   store: CoverTextStore,
   signal?: AbortSignal,
+  voice?: WritingVoice,
 ): Promise<void> {
   const kind = material.format;
   try {
-    const { system, context, content } = buildCoverPrompt(corpus, material);
+    const { system, context, content } = buildCoverPrompt(
+      corpus,
+      material,
+      voice,
+    );
     const ask = (previousError?: string) =>
       provider.generate({
         system,

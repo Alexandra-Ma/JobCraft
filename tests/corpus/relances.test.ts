@@ -41,19 +41,19 @@ const row = (
 
 describe("les Réglages", () => {
   it("ont un seuil de relance de 7 jours tant qu'on n'en a pas enregistré", () => {
-    expect(fresh().settings.read()).toEqual({ relanceThreshold: 7 });
+    expect(fresh().settings.read()).toMatchObject({ relanceThreshold: 7 });
   });
 
   it("gardent le seuil enregistré, de 1 à 60 jours", () => {
     const { settings } = fresh();
 
-    expect(settings.save({ relanceThreshold: 14 })).toEqual({
+    expect(settings.save({ relanceThreshold: 14 })).toMatchObject({
       relanceThreshold: 14,
     });
-    expect(settings.read()).toEqual({ relanceThreshold: 14 });
+    expect(settings.read()).toMatchObject({ relanceThreshold: 14 });
     expect(() => settings.save({ relanceThreshold: 0 })).toThrow();
     expect(() => settings.save({ relanceThreshold: 61 })).toThrow();
-    expect(settings.read()).toEqual({ relanceThreshold: 14 });
+    expect(settings.read()).toMatchObject({ relanceThreshold: 14 });
   });
 
   it("reprennent le défaut quand une valeur enregistrée n'est plus valide", () => {
@@ -62,7 +62,31 @@ describe("les Réglages", () => {
       "INSERT INTO reglages (key, value, updated_at) VALUES ('relanceThreshold', '\"sept\"', '2026-10-31')",
     ).run();
 
-    expect(settings.read()).toEqual({ relanceThreshold: 7 });
+    expect(settings.read()).toMatchObject({ relanceThreshold: 7 });
+  });
+
+  it("gardent les Consignes de rédaction et les Lettres modèles, vides par défaut", () => {
+    const { settings } = fresh();
+    expect(settings.read()).toMatchObject({
+      writingInstructions: "",
+      modelLetter1: "",
+      modelLetter2: "",
+    });
+
+    settings.save({ writingInstructions: "Toujours vouvoyer." });
+    settings.save({ modelLetter1: "Madame, Monsieur," });
+
+    // Each setting on its own: saving one leaves the others as they are.
+    expect(settings.read()).toEqual({
+      relanceThreshold: 7,
+      writingInstructions: "Toujours vouvoyer.",
+      modelLetter1: "Madame, Monsieur,",
+      modelLetter2: "",
+    });
+    expect(() =>
+      settings.save({ writingInstructions: "x".repeat(2001) }),
+    ).toThrow();
+    expect(() => settings.save({ modelLetter2: "x".repeat(3001) })).toThrow();
   });
 });
 

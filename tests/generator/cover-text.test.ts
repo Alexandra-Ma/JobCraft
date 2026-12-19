@@ -238,6 +238,40 @@ describe("Prompt d'un texte", () => {
     const phone = corpus().contact.phone;
     if (phone) expect(JSON.stringify(prompt)).not.toContain(phone);
   });
+
+  it("ajoute les Consignes de rédaction et les Lettres modèles après les règles, comme forme et non comme contenu", () => {
+    const { system } = buildCoverPrompt(corpus(), material, {
+      instructions: "Jamais « dynamique ».",
+      models: ["Madame, Monsieur,\n\nUne lettre à moi.", "  "],
+    });
+
+    const rules = system.indexOf("Règle absolue : rien n'est inventé");
+    const voice = system.indexOf("## Préférences d'Alexandra");
+    const task = system.indexOf("## Ta tâche");
+    expect(rules).toBeGreaterThan(-1);
+    expect(voice).toBeGreaterThan(rules);
+    expect(task).toBeGreaterThan(voice);
+    expect(system).toContain(
+      "<consignes>\nJamais « dynamique ».\n</consignes>",
+    );
+    expect(system).toContain(
+      '<lettre-modele numero="1">\nMadame, Monsieur,\n\nUne lettre à moi.\n</lettre-modele>',
+    );
+    // An empty Lettre modèle is not sent.
+    expect(system).not.toContain('numero="2"');
+    expect(system).toContain("ne sont jamais une source de faits");
+    expect(system).toContain("N'en reprends aucun fait");
+  });
+
+  it("sans Réglages, le prompt n'en dit rien", () => {
+    expect(buildCoverPrompt(corpus(), material).system).not.toContain(
+      "Préférences d'Alexandra",
+    );
+    expect(
+      buildCoverPrompt(corpus(), material, { instructions: " ", models: [""] })
+        .system,
+    ).not.toContain("Préférences d'Alexandra");
+  });
 });
 
 /** A Candidature to send for a new Annonce, in the test database. */

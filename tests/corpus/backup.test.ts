@@ -291,7 +291,11 @@ describe("the CV generator in the backups", () => {
       status: "envoyee",
       sentAt: "2026-10-25",
     });
-    openSettingsStore(store.connection()).save({ relanceThreshold: 10 });
+    openSettingsStore(store.connection()).save({
+      relanceThreshold: 10,
+      writingInstructions: "Jamais « dynamique ».",
+      modelLetter1: "Madame, Monsieur,\n\nUne lettre à moi.",
+    });
     const searches = openSearchStore(store.connection());
     const search = searches.create({
       name: "Développeur React",
@@ -452,8 +456,12 @@ describe("the CV generator in the backups", () => {
     openSettingsStore(store.connection()).save({ relanceThreshold: 3 });
 
     await restoreCorpus(store, file, { uploads, cvs, work: root });
+    // The Consignes de rédaction and the Lettres modèles come back with the threshold.
     expect(openSettingsStore(store.connection()).read()).toEqual({
       relanceThreshold: 10,
+      writingInstructions: "Jamais « dynamique ».",
+      modelLetter1: "Madame, Monsieur,\n\nUne lettre à moi.",
+      modelLetter2: "",
     });
 
     const { reglages: _, ...older } = exported.generator;
@@ -461,6 +469,9 @@ describe("the CV generator in the backups", () => {
     await restoreCorpus(store, file, { uploads, cvs, work: root });
     expect(openSettingsStore(store.connection()).read()).toEqual({
       relanceThreshold: 7,
+      writingInstructions: "",
+      modelLetter1: "",
+      modelLetter2: "",
     });
   });
 

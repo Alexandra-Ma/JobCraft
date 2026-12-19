@@ -10,6 +10,7 @@ import {
   coverTextStore,
 } from "@/corpus/cover-text-store";
 import { cvStore } from "@/corpus/cv-store";
+import { settingsStore } from "@/corpus/settings-store";
 import { corpusStore } from "@/corpus/store";
 import { cancelCoverText, trackCoverText } from "@/generator/cover-background";
 import { runCoverGeneration } from "@/generator/cover-generate";
@@ -134,6 +135,12 @@ export async function saveCoverTextsAction(
     });
   }
   const { provider } = choice;
+  // The Réglages as they are now: they hold for the writings to come.
+  const settings = settingsStore().read();
+  const voice = {
+    instructions: settings.writingInstructions,
+    models: [settings.modelLetter1, settings.modelLetter2],
+  };
   // Runs after the response: the page shows the writing under way meanwhile.
   after(() =>
     trackCoverText(candidatureId, kind, (signal) =>
@@ -144,6 +151,7 @@ export async function saveCoverTextsAction(
         provider,
         coverTextStore(),
         signal,
+        voice,
       ),
     ),
   );
