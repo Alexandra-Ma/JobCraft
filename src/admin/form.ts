@@ -17,6 +17,13 @@ export type FormState = {
 export const initialFormState: FormState = { submission: 0 };
 
 /**
+ * A text as it is saved: a browser sends the line breaks of a text area as `\r\n`,
+ * and shows them as `\n`. Saved as sent, the text would differ from what its field
+ * holds, and count as an unsaved change.
+ */
+export const savedLineBreaks = (text: string) => text.replace(/\r\n?/g, "\n");
+
+/**
  * Reconstruit un objet à partir des champs d'un formulaire nommés par chemin
  * (`title.fr`, `links.0.url`). Un champ vide devient absent : c'est au schéma de dire
  * s'il est obligatoire. Les champs techniques de Next (`$ACTION…`) sont ignorés.
@@ -25,7 +32,7 @@ export function formToObject(formData: FormData): Record<string, unknown> {
   const root: Record<string, unknown> = {};
   for (const [name, raw] of formData) {
     if (name.startsWith("$") || typeof raw !== "string") continue;
-    const value = raw.trim();
+    const value = savedLineBreaks(raw.trim());
     if (value === "") continue;
     const path = name.split(".");
     let node: Record<string, unknown> | unknown[] = root;

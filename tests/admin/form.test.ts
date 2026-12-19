@@ -26,6 +26,14 @@ describe("formulaires du Backoffice", () => {
     });
   });
 
+  it("saves the line breaks of a text area as `\\n`, not as the browser sends them", () => {
+    const data = form([["context.fr", "Un paragraphe.\r\n\r\nUn autre.\r\n"]]);
+
+    expect(formToObject(data)).toEqual({
+      context: { fr: "Un paragraphe.\n\nUn autre." },
+    });
+  });
+
   it("relit une valeur par son chemin", () => {
     expect(valueAt({ title: { fr: "Dev" } }, "title.fr")).toBe("Dev");
     expect(valueAt({ links: [{ url: "https://x" }] }, "links.0.url")).toBe(

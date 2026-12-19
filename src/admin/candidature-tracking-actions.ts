@@ -17,7 +17,7 @@ import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import { freezeCv } from "@/generator/freeze";
 import type { DeleteState } from "./collection-actions";
-import { type FormState, formToObject } from "./form";
+import { type FormState, formToObject, savedLineBreaks } from "./form";
 import { candidaturesPath } from "./sections";
 import { requireSession } from "./session";
 import { doneParams } from "./usages";
@@ -186,7 +186,7 @@ export async function saveNotesAction(
   await requireSession();
   const submission = previous.submission + 1;
   const raw = formData.get("notes");
-  const notes = typeof raw === "string" ? raw.trim() : "";
+  const notes = typeof raw === "string" ? savedLineBreaks(raw.trim()) : "";
   if (!candidatureStore().saveNotes(candidatureId, notes)) {
     return {
       submission,
