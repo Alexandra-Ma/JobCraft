@@ -477,6 +477,169 @@ test("the name of a CV is changed in its review, and a bullet cannot be left emp
   ).toBeVisible();
 });
 
+test("an Experience removed and saved is added back from the list, with its missions of the Corpus, at its place", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await review(page, "Développeuse React (ajout expérience)");
+  const preview = page.getByRole("complementary", { name: "Aperçu du CV" });
+  const section = form.getByRole("group", {
+    name: /^Expérience professionnelle/,
+  });
+  // Every Experience of the Corpus is in the CV: nothing to add yet.
+  await expect(form.getByLabel("Ajouter une expérience")).toHaveCount(0);
+  const first = section.getByRole("button", { expanded: true }).nth(1);
+  const title = (await first.innerText()).split("\n")[0] ?? "";
+  const employer = title.split(" · ")[1] ?? "";
+  const bullets = await section
+    .getByRole("group", { name: title })
+    .getByRole("textbox", { name: /^Puce/ })
+    .count();
+  expect(bullets).toBeGreaterThan(0);
+
+  await form.getByRole("button", { name: "Supprimer l'expérience 1" }).click();
+  await expect(preview.getByText(employer)).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
+  ).toBeVisible();
+
+  // The list offers it; the button adds it, with the keyboard.
+  const list = form.getByLabel("Ajouter une expérience");
+  await expect(list.getByRole("option")).toHaveCount(1);
+  await expect(list.getByRole("option")).toContainText(employer);
+  const add = section.getByRole("button", { name: "Ajouter", exact: true });
+  await add.focus();
+  await page.keyboard.press("Enter");
+
+  // Back at its place, the most recent first, open, with the missions of the Corpus.
+  const added = section.getByRole("group", { name: title });
+  await expect(added.getByLabel("Intitulé du poste")).toBeVisible();
+  await expect(
+    section.getByRole("button", { expanded: true }).nth(1),
+  ).toContainText(employer);
+  await expect(added.getByRole("textbox", { name: /^Puce/ })).toHaveCount(
+    bullets,
+  );
+  await expect(added.getByText("ajoutée à la main")).toHaveCount(0);
+  await expect(preview.getByText(employer)).toBeVisible();
+  await expect(form.getByLabel("Ajouter une expérience")).toHaveCount(0);
+
+  // Without bullets it is mentioned; its missions come back in one click.
+  await expect(
+    added.getByRole("button", { name: "Reprendre les missions du Corpus" }),
+  ).toHaveCount(0);
+  for (let index = 0; index < bullets; index++) {
+    await added.getByRole("button", { name: "Supprimer la puce 1" }).click();
+  }
+  await expect(added.getByText(/l'Expérience est mentionnée/)).toBeVisible();
+  await added
+    .getByRole("button", { name: "Reprendre les missions du Corpus" })
+    .click();
+  await expect(added.getByRole("textbox", { name: /^Puce/ })).toHaveCount(
+    bullets,
+  );
+
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page
+      .getByRole("complementary", { name: "Aperçu du CV" })
+      .getByText(employer),
+  ).toBeVisible();
+});
+
+test("a Skill is found by a search and added; a section removed comes back at its place", async ({
+  page,
+}) => {
+  await logIn(page);
+  const form = await review(page, "Développeuse React (ajout compétence)");
+  const skills = form.getByRole("group", { name: /^Compétences/ });
+  const label = await skills
+    .getByRole("listitem")
+    .first()
+    .locator("p")
+    .innerText();
+  const count = await skills.getByRole("listitem").count();
+
+  await form.getByRole("button", { name: "Supprimer la compétence 1" }).click();
+  const search = skills.getByLabel("Rechercher dans le Corpus");
+  await search.fill("zzz introuvable");
+  await expect(
+    skills.getByRole("button", { name: "Ajouter", exact: true }),
+  ).toBeDisabled();
+  // Enter adds the Skill chosen among the matches, without sending the form.
+  await search.fill(label.toUpperCase());
+  const list = skills.getByLabel("Ajouter une compétence");
+  await list.selectOption({ label });
+  await search.press("Enter");
+  await expect(skills.getByRole("listitem")).toHaveCount(count);
+  await expect(skills.getByRole("listitem").last()).toContainText(label);
+  await search.fill("");
+  await expect(
+    list.getByRole("option", { name: label, exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("status").getByText("Enregistré.")).toHaveCount(
+    0,
+  );
+
+  // The whole section removed: offered under « Sections absentes », back in second.
+  await form.getByRole("button", { name: "Supprimer la section 2" }).click();
+  await expect(skills).toHaveCount(0);
+  const absent = form.getByRole("group", { name: "Sections absentes" });
+  await absent.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await expect(absent).toHaveCount(0);
+  await expect(skills.getByRole("listitem")).toHaveCount(1);
+  await expect(
+    form.getByRole("button", { name: "Supprimer la section 3" }),
+  ).toBeVisible();
+  await expect(
+    form.getByRole("button", { name: "Monter la section 2" }),
+  ).toBeVisible();
+  await expect(
+    form
+      .getByRole("group", {
+        name: /^(Expérience professionnelle|Compétences|Formation|Langues)/,
+      })
+      .nth(1),
+  ).toHaveAccessibleName(/^Compétences/);
+
+  // A Formation removed is offered again too.
+  await form.getByRole("button", { name: "Supprimer la formation 1" }).click();
+  await expect(form.getByLabel("Ajouter une formation")).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(
+    page.getByRole("status").getByText("Enregistré.", { exact: true }),
+  ).toBeVisible();
+});
+
+test("on a 320 px phone, the lists that add to a CV fit the screen and pass axe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await logIn(page);
+  const form = await review(page, "Développeuse React (320 px ajouts)");
+  await form.getByRole("button", { name: "Supprimer l'expérience 1" }).click();
+  await form.getByRole("button", { name: "Supprimer la compétence 1" }).click();
+  await form.getByRole("button", { name: "Supprimer la section 4" }).click();
+  await expect(form.getByLabel("Ajouter une expérience")).toBeVisible();
+  await expect(form.getByLabel("Rechercher dans le Corpus")).toBeVisible();
+  await expect(form.getByLabel("Ajouter une langue")).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("on a 320 px phone, the review fits the screen and passes axe", async ({
   page,
 }) => {

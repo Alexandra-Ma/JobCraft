@@ -3,6 +3,7 @@ import type {
   Bullet,
   EducationItem,
   ExperienceItem,
+  GeneratedCv,
   LanguageItem,
   SkillItem,
 } from "./cv";
@@ -109,4 +110,88 @@ export function cvCatalog(corpus: Corpus): CvCatalog {
       .map(educationItem)
       .sort((a, b) => b.year - a.year),
   };
+}
+
+/** Nothing to add: a review without the Corpus at hand. */
+export const emptyCatalog: CvCatalog = {
+  experiences: [],
+  skills: [],
+  languages: [],
+  education: [],
+};
+
+/**
+ * What a review can hold: the elements of the saved CV as they were saved (their
+ * wording, and facts the Corpus may have changed since), then all the Corpus offers
+ * besides.
+ */
+export function reviewPool(saved: GeneratedCv, catalog: CvCatalog): CvCatalog {
+  const pool: CvCatalog = {
+    experiences: [],
+    skills: [],
+    languages: [],
+    education: [],
+  };
+  for (const section of saved.sections) {
+    switch (section.kind) {
+      case "experience":
+        pool.experiences.push(...section.items);
+        break;
+      case "skills":
+        pool.skills.push(
+          ...section.skills.map((skill) => ({
+            ...skill,
+            category:
+              catalog.skills.find((other) => other.skillId === skill.skillId)
+                ?.category ?? "Autres",
+          })),
+        );
+        break;
+      case "education":
+        pool.education.push(...section.items);
+        break;
+      // "languages", the last kind.
+      default:
+        pool.languages.push(...section.languages);
+    }
+  }
+  const missing = <Item>(
+    held: Item[],
+    offered: Item[],
+    idOf: (item: Item) => string,
+  ) => {
+    const ids = new Set(held.map(idOf));
+    return offered.filter((item) => !ids.has(idOf(item)));
+  };
+  return {
+    experiences: [
+      ...pool.experiences,
+      ...missing(
+        pool.experiences,
+        catalog.experiences,
+        (item) => item.experienceId,
+      ),
+    ].sort(byRecency),
+    skills: [
+      ...pool.skills,
+      ...missing(pool.skills, catalog.skills, (item) => item.skillId),
+    ],
+    languages: [
+      ...pool.languages,
+      ...missing(pool.languages, catalog.languages, (item) => item.skillId),
+    ],
+    education: [
+      ...pool.education,
+      ...missing(pool.education, catalog.education, (item) => item.educationId),
+    ].sort((a, b) => b.year - a.year),
+  };
+}
+
+/** The Faits the bullets of the catalogue cite: their origin shows once added. */
+export function catalogFacts(catalog: CvCatalog): string[] {
+  return catalog.experiences.flatMap((experience) =>
+    experience.bullets.flatMap((bullet) =>
+      "facts" in bullet ? bullet.facts : [],
+    ),
+  );
 }
