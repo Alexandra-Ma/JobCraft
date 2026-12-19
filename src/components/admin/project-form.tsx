@@ -174,7 +174,10 @@ function ProjectFields({
           <select
             id="field-setting"
             name="setting.experience"
-            value={setting}
+            // Uncontrolled: with `value`, React marks no option as the default one
+            // when it renders in the browser, and the saved choice would count as an
+            // unsaved change (`initialSnapshot`).
+            defaultValue={setting}
             onChange={(event) => setSetting(event.currentTarget.value)}
             className="block min-h-11 w-full rounded-lg bg-surface px-3 py-2 text-ink shadow-[0_0_0_1px_var(--line)]"
           >
