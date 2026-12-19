@@ -660,6 +660,18 @@ export function openCandidatureStore(db: DatabaseSync) {
       return relance(candidatureId, declaredAt);
     },
 
+    /** The Candidature an event of the Journal belongs to. */
+    candidatureOf(eventId: number): number | undefined {
+      const row = z
+        .object({ candidature_id: z.number() })
+        .safeParse(
+          db
+            .prepare("SELECT candidature_id FROM journal WHERE id = ?")
+            .get(eventId),
+        );
+      return row.success ? row.data.candidature_id : undefined;
+    },
+
     /**
      * Undoes a change of status or a Relance clicked by mistake: only the last event
      * of its Candidature, within `undoDelay` of being recorded. The only deletion the

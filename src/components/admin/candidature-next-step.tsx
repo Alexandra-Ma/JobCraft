@@ -35,6 +35,7 @@ export function NextStepForm({
   statuses,
   cvDraft,
   noCv,
+  unfinished,
   today,
   undoMs,
 }: {
@@ -47,6 +48,8 @@ export function NextStepForm({
   cvDraft: boolean;
   /** No CV on a Candidature still « à envoyer »: told before it leaves without one. */
   noCv: boolean;
+  /** A letter or a message still to send with a Passage à compléter left: told, not blocked. */
+  unfinished?: string;
   today: string;
   undoMs: number;
 }) {
@@ -90,6 +93,14 @@ export function NextStepForm({
     >
       {cvDraft ? <input type="hidden" name="freeze" value="1" /> : null}
       {noCv ? <NoCvWarning /> : null}
+      {unfinished ? (
+        <p
+          role="note"
+          className="rounded-lg bg-accent-soft px-3 py-2 text-sm font-medium text-accent"
+        >
+          {unfinished}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-full sm:w-44">
           <TextField

@@ -52,11 +52,16 @@ import {
   parisToday,
   undoDelay,
 } from "@/corpus/candidature-store";
-import { type CoverTextKind, coverTextStore } from "@/corpus/cover-text-store";
+import {
+  type CoverTextKind,
+  coverTextKinds,
+  coverTextStore,
+} from "@/corpus/cover-text-store";
 import { cvStore } from "@/corpus/cv-store";
 import { settingsStore } from "@/corpus/settings-store";
 import { corpusStore } from "@/corpus/store";
 import { letterFileName, letterHead } from "@/generator/letter-layout";
+import { passages } from "@/generator/passages";
 import { providerFromEnv } from "@/generator/provider-from-env";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -125,6 +130,16 @@ function eventText(event: CandidatureEvent): string {
   }
 }
 
+/** Told before a text leaves with a Passage à compléter: it warns, it does not block. */
+const unfinishedTexts: Record<string, string> = {
+  letter:
+    "La lettre garde un Passage à compléter : envoyée ainsi, elle ne pourra être ni téléchargée ni copiée.",
+  message:
+    "Le message garde un Passage à compléter : envoyé ainsi, il ne pourra pas être copié.",
+  "letter+message":
+    "La lettre et le message gardent un Passage à compléter : envoyés ainsi, ils ne pourront être ni téléchargés ni copiés.",
+};
+
 /** A Candidature: its next step, its CV, its Annonce, its Journal. */
 export default async function Candidature({
   params,
@@ -185,6 +200,11 @@ export default async function Candidature({
   };
   const coverTexts = { letter: textOf("letter"), message: textOf("message") };
   const corpus = corpusStore().readComplete();
+  // Texts that would leave with a Passage à compléter: told in « Prochaine étape ».
+  const incomplete = coverTextKinds.filter(
+    (kind) => passages(coverTexts[kind]?.text ?? "").length > 0,
+  );
+  const unfinished = unfinishedTexts[incomplete.join("+")];
   const provider = providerFromEnv();
   const cvPanel = (
     <CandidatureCvPanel
@@ -266,8 +286,8 @@ export default async function Candidature({
             deleteAction={deleteCandidatureAction.bind(null, candidature.id)}
             consequence={
               candidature.annonceId === undefined
-                ? "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste."
-                : "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste, et son Annonce redevient à traiter."
+                ? "C'est définitif : la Candidature, sa lettre, son message, ses Précisions et son Journal disparaissent, et ses statistiques avec eux. Son CV reste."
+                : "C'est définitif : la Candidature, sa lettre, son message, ses Précisions et son Journal disparaissent, et ses statistiques avec eux. Son CV reste, et son Annonce redevient à traiter."
             }
           />
         </>
@@ -362,10 +382,39 @@ export default async function Candidature({
                     candidature.cv !== undefined && !candidature.cv.frozen
                   }
                   noCv={candidature.cv === undefined && toSend}
+                  unfinished={toSend ? unfinished : undefined}
                   today={today}
                   undoMs={undoDelay}
                 />
               </section>
+              {letterAim &&
+              !toSend &&
+              (candidature.precisions !== "" ||
+                coverTexts.letter ||
+                coverTexts.message) ? (
+                <section
+                  aria-labelledby="cover-texts"
+                  className="space-y-3 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)]"
+                >
+                  <h2 id="cover-texts" className="text-lg font-semibold">
+                    Lettre et message
+                  </h2>
+                  <p className="text-muted">
+                    Les textes tels qu'envoyés, dans les onglets
+                    «&nbsp;Lettre&nbsp;» et «&nbsp;Message&nbsp;» : ils ne
+                    changent plus, ni leurs Précisions. Pour les corriger,
+                    repassez la Candidature à «&nbsp;à envoyer&nbsp;».
+                  </p>
+                  {candidature.precisions === "" ? null : (
+                    <div className="space-y-1">
+                      <h3 className="font-medium">Précisions</h3>
+                      <p className="whitespace-pre-wrap break-words text-muted">
+                        {candidature.precisions}
+                      </p>
+                    </div>
+                  )}
+                </section>
+              ) : null}
               {letterAim && toSend ? (
                 <CoverTextCard
                   action={saveCoverTextsAction.bind(null, candidature.id)}

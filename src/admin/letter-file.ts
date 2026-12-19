@@ -58,8 +58,7 @@ export async function syncLetterFile(candidatureId: number): Promise<void> {
   texts.setFile(candidatureId, "letter", name);
 }
 
-/** Removes the kept PDF of a Candidature about to be deleted. */
-export function removeLetterFile(candidatureId: number): void {
-  const file = coverTextStore().get(candidatureId, "letter")?.file;
-  if (file) rmSync(join(cvsDir(), file), { force: true });
+/** Removes the kept PDF of a Candidature just deleted. */
+export function removeLetterFile(file: string): void {
+  rmSync(join(cvsDir(), file), { force: true });
 }

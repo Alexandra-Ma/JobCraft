@@ -184,6 +184,62 @@ test("read the Faits of a letter, then have it written again with an instruction
   ).toHaveCount(1);
 });
 
+test("sent with a Passage left: warned, not blocked; back to send, it is completed and kept", async ({
+  page,
+}) => {
+  await logIn(page);
+  const path = await candidature(page, job("Dev Idris"));
+  const file = `/admin/lettre-fichiers/${path.split("/").at(-1)}`;
+  await write(page);
+  const next = page.getByRole("form", { name: "Prochaine étape" });
+  const tab = preview(page).getByRole("tab", { name: /Lettre/ });
+  const panel = preview(page).getByRole("tabpanel", { name: /Lettre/ });
+
+  // Told before it leaves, without blocking.
+  await expect(next).toContainText(
+    "La lettre garde un Passage à compléter : envoyée ainsi, elle ne pourra être ni téléchargée ni copiée.",
+  );
+  await next.getByRole("button", { name: "Marquer envoyée" }).click();
+  await expect(form(page)).toHaveCount(0);
+  await expect(card(page)).toContainText("Les textes tels qu'envoyés");
+  await expect(tab).toContainText("à compléter");
+  await tab.click();
+  await expect(panel.getByRole("button", { name: "PDF" })).toBeDisabled();
+  expect((await page.request.get(file)).status()).toBe(409);
+
+  // Back to « à envoyer »: completed, saved, then sent for good.
+  await next.getByRole("button", { name: "Autre statut…" }).click();
+  await next.getByLabel("Nouveau statut").selectOption({ label: "à envoyer" });
+  await next.getByRole("button", { name: "Changer le statut" }).click();
+  await expect(field(page)).toBeVisible();
+  await field(page).fill(
+    (await field(page).inputValue()).replace(
+      "[À compléter : pourquoi cette entreprise]",
+      "Votre refonte en React m'intéresse.",
+    ),
+  );
+  await page.getByRole("button", { name: /^Enregistrer/ }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Lettre et message : enregistré." }),
+  ).toBeVisible();
+  await expect(next).not.toContainText("Passage à compléter");
+  await next.getByRole("button", { name: "Marquer envoyée" }).click();
+
+  await expect(form(page)).toHaveCount(0);
+  await expect(tab).toContainText("figé");
+  await expect(panel).toContainText("Le texte tel qu'envoyé.");
+  await expect(panel).toContainText("Votre refonte en React m'intéresse.");
+  // Its PDF, kept as sent, is still downloaded.
+  const kept = await page.request.get(file);
+  expect(kept.status()).toBe(200);
+  expect(kept.headers()["content-type"]).toBe("application/pdf");
+  expect(kept.headers()["content-disposition"]).toMatch(
+    /_Lettre_Vandelay\.pdf"$/,
+  );
+});
+
 test("the PDF of a letter is not for a visitor", async ({ page, browser }) => {
   await logIn(page);
   const path = await candidature(page, job("Dev Raku"));
@@ -208,11 +264,20 @@ test("on a 320 px phone, the letter and its preview fit the screen", async ({
   await candidature(page, job("Dev Vala"));
   await page.setViewportSize({ width: 320, height: 700 });
   await write(page);
+  const overflow = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+  expect(await overflow()).toBeLessThanOrEqual(0);
 
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  await form(page).getByRole("button", { name: "Régénérer…" }).click();
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await page
+    .getByRole("form", { name: "Prochaine étape" })
+    .getByRole("button", { name: "Marquer envoyée" })
+    .click();
+  await expect(form(page)).toHaveCount(0);
+  expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -227,6 +292,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       colorScheme,
     );
     await write(page);
+    await expect(page).toHaveTitle(/Backoffice/);
+    expect((await axe(page)).violations).toEqual([]);
+
+    // Sent: the read-only card, the letter as it left.
+    await page
+      .getByRole("form", { name: "Prochaine étape" })
+      .getByRole("button", { name: "Marquer envoyée" })
+      .click();
+    await expect(form(page)).toHaveCount(0);
     await expect(page).toHaveTitle(/Backoffice/);
     expect((await axe(page)).violations).toEqual([]);
   });

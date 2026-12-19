@@ -235,7 +235,10 @@ test("once sent, the message no longer changes", async ({ page }) => {
 
   const next = page.getByRole("form", { name: "Prochaine étape" });
   await next.getByRole("button", { name: "Marquer envoyée" }).click();
-  await expect(card(page)).toHaveCount(0);
+  // Read only: neither field nor button, and the Précisions as they left.
+  await expect(form(page)).toHaveCount(0);
+  await expect(card(page)).toContainText("Les textes tels qu'envoyés");
+  await expect(card(page)).toContainText("Votre produit m'intéresse.");
 
   await preview(page)
     .getByRole("tab", { name: /Message/ })
@@ -243,6 +246,9 @@ test("once sent, the message no longer changes", async ({ page }) => {
   const panel = preview(page).getByRole("tabpanel", { name: /Message/ });
   await expect(panel).toContainText("Votre produit m'intéresse.");
   await expect(panel).toContainText("Le texte tel qu'envoyé.");
+  await expect(
+    preview(page).getByRole("tab", { name: /Message/ }),
+  ).toContainText("figé");
 });
 
 test("on a 320 px phone, the card and the message fit the screen", async ({
