@@ -10,6 +10,12 @@ import {
   relanceAction,
   saveNotesAction,
 } from "@/admin/candidature-tracking-actions";
+import { letterAimOf } from "@/admin/cover-material";
+import {
+  cancelCoverTextAction,
+  saveCoverTextsAction,
+} from "@/admin/cover-text-actions";
+import { originsOf } from "@/admin/fact-origins";
 import {
   annoncesPath,
   candidaturesPath,
@@ -22,10 +28,14 @@ import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
 import { CandidatureCvPanel } from "@/components/admin/candidature-cv-panel";
 import { CandidatureMenu } from "@/components/admin/candidature-menu";
 import { NextStepForm } from "@/components/admin/candidature-next-step";
+import { CandidaturePanels } from "@/components/admin/candidature-panels";
 import {
   CvChangeForm,
   NotesForm,
 } from "@/components/admin/candidature-tracking";
+import { CoverTextCard } from "@/components/admin/cover-text-card";
+import { CoverTextView } from "@/components/admin/cover-text-context";
+import type { TextState } from "@/components/admin/cover-text-labels";
 import { EntryPage } from "@/components/admin/entry-page";
 import { LinkCard } from "@/components/admin/link-card";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -42,8 +52,17 @@ import {
   parisToday,
   undoDelay,
 } from "@/corpus/candidature-store";
+import {
+  type CoverTextKind,
+  coverTextKinds,
+  coverTextStore,
+} from "@/corpus/cover-text-store";
 import { cvStore } from "@/corpus/cv-store";
 import { settingsStore } from "@/corpus/settings-store";
+import { corpusStore } from "@/corpus/store";
+import { letterFileName, letterHead } from "@/generator/letter-layout";
+import { passages } from "@/generator/passages";
+import { providerFromEnv } from "@/generator/provider-from-env";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
 export const instant = false;
@@ -102,10 +121,24 @@ function eventText(event: CandidatureEvent): string {
       const cv = cvStore().get(Number(event.data.to));
       return `${event.data.from === null ? "CV joint" : "CV changé"} : ${cv?.name ?? "un CV supprimé depuis"}`;
     }
+    case "message-written":
+      return "Message rédigé";
+    case "letter-written":
+      return "Lettre rédigée";
     default:
       return event.type;
   }
 }
+
+/** Told before a text leaves with a Passage à compléter: it warns, it does not block. */
+const unfinishedTexts: Record<string, string> = {
+  letter:
+    "La lettre garde un Passage à compléter : envoyée ainsi, elle ne pourra être ni téléchargée ni copiée.",
+  message:
+    "Le message garde un Passage à compléter : envoyé ainsi, il ne pourra pas être copié.",
+  "letter+message":
+    "La lettre et le message gardent un Passage à compléter : envoyés ainsi, ils ne pourront être ni téléchargés ni copiés.",
+};
 
 /** A Candidature: its next step, its CV, its Annonce, its Journal. */
 export default async function Candidature({
@@ -148,6 +181,73 @@ export default async function Candidature({
     toFollowUp,
   });
 
+  // Its letter and its message: a Transmission has none.
+  const letterAim = letterAimOf(candidature, annonce);
+  const textOf = (kind: CoverTextKind): TextState | undefined => {
+    const stored = letterAim
+      ? coverTextStore().get(candidature.id, kind)
+      : undefined;
+    return stored
+      ? {
+          text: stored.text,
+          generation: stored.generation,
+          ...(stored.error ? { error: stored.error } : {}),
+          version: stored.version,
+          edited: stored.edited,
+          report: stored.report,
+        }
+      : undefined;
+  };
+  const coverTexts = { letter: textOf("letter"), message: textOf("message") };
+  const corpus = corpusStore().readComplete();
+  // Texts that would leave with a Passage à compléter: told in « Prochaine étape ».
+  const incomplete = coverTextKinds.filter(
+    (kind) => passages(coverTexts[kind]?.text ?? "").length > 0,
+  );
+  const unfinished = unfinishedTexts[incomplete.join("+")];
+  const provider = providerFromEnv();
+  const cvPanel = (
+    <CandidatureCvPanel
+      cv={cv}
+      candidatureId={candidature.id}
+      toSend={toSend}
+      change={
+        toSend ? (
+          <CvChangeForm
+            action={changeCvAction.bind(null, candidature.id)}
+            current={candidature.cv ? String(candidature.cv.id) : ""}
+            cvs={cvStore()
+              .list()
+              .filter(
+                (choice) =>
+                  choice.status === "frozen" ||
+                  choice.generation === "done" ||
+                  // Its own CV, even being written or failed.
+                  choice.id === candidature.cv?.id,
+              )
+              .map((choice) => ({
+                value: String(choice.id),
+                label:
+                  choice.status === "frozen"
+                    ? choice.name
+                    : choice.generation === "done"
+                      ? `${choice.name} (brouillon)`
+                      : `${choice.name} (pas encore rédigé)`,
+              }))}
+          />
+        ) : null
+      }
+      generate={
+        generable && cvReadiness === "ready" ? (
+          <GenerateFromAnnonce
+            annonceId={generable.id}
+            fromCandidature
+            another
+          />
+        ) : null
+      }
+    />
+  );
   return (
     <EntryPage
       title={candidatureLabel(candidature)}
@@ -186,8 +286,8 @@ export default async function Candidature({
             deleteAction={deleteCandidatureAction.bind(null, candidature.id)}
             consequence={
               candidature.annonceId === undefined
-                ? "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste."
-                : "C'est définitif : la Candidature et son Journal disparaissent, et ses statistiques avec eux. Son CV reste, et son Annonce redevient à traiter."
+                ? "C'est définitif : la Candidature, sa lettre, son message, ses Précisions et son Journal disparaissent, et ses statistiques avec eux. Son CV reste."
+                : "C'est définitif : la Candidature, sa lettre, son message, ses Précisions et son Journal disparaissent, et ses statistiques avec eux. Son CV reste, et son Annonce redevient à traiter."
             }
           />
         </>
@@ -195,192 +295,242 @@ export default async function Candidature({
     >
       {/* Side by side from a laptop up: the next step on the left, the CV as it leaves
           on the right. On a phone, the CV comes right after the next step. */}
-      <div className="grid gap-8 lg:grid-cols-[minmax(20rem,1fr)_minmax(0,1.2fr)] xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]">
-        <div className="contents lg:block lg:min-w-0 lg:space-y-8">
-          <div className="order-1 min-w-0 space-y-8">
-            <section
-              aria-labelledby="next-step"
-              className={`space-y-4 rounded-2xl p-5 shadow-[0_0_0_1px_var(--line)] ${step.followUp ? "bg-accent-soft" : "bg-surface"}`}
-            >
-              <p
-                id="next-step"
-                className="text-xs font-semibold uppercase tracking-wider text-muted"
+      <CoverTextView>
+        <div className="grid gap-8 lg:grid-cols-[minmax(20rem,1fr)_minmax(0,1.2fr)] xl:grid-cols-[minmax(22rem,1fr)_minmax(0,50rem)]">
+          <div className="contents lg:block lg:min-w-0 lg:space-y-8">
+            <div className="order-1 min-w-0 space-y-8">
+              <section
+                aria-labelledby="next-step"
+                className={`space-y-4 rounded-2xl p-5 shadow-[0_0_0_1px_var(--line)] ${step.followUp ? "bg-accent-soft" : "bg-surface"}`}
               >
-                Prochaine étape
-              </p>
-              <h2
-                className={`text-xl font-semibold ${step.followUp ? "text-accent" : ""}`}
-              >
-                {step.title}
-              </h2>
-              <div className="space-y-1 text-muted">
-                {toSend ? (
-                  <p>
-                    {cvReadiness === "writing" ? (
-                      <>
-                        Vous pourrez l'envoyer dès que son CV sera rédigé.{" "}
-                        <Link
-                          href={`${cvPath}/${cv?.id}`}
-                          className="font-medium text-accent underline"
-                        >
-                          Suivre sa rédaction
-                        </Link>
-                      </>
-                    ) : cvReadiness === "ready" ? (
-                      "Relisez le CV, postulez, puis déclarez l'envoi ici."
-                    ) : cvReadiness === "failed" ? (
-                      "La rédaction de son CV n'a pas abouti : relancez-la, ou choisissez un autre CV."
-                    ) : generable ? (
-                      "Commencez par son CV : générez-le, ou choisissez-en un dans le panneau « CV »."
-                    ) : (
-                      "Choisissez un CV dans le panneau « CV », postulez, puis déclarez l'envoi ici."
-                    )}
-                  </p>
-                ) : (
-                  <>
-                    <p>
-                      {candidature.sentAt
-                        ? `Envoyée le ${dayOf(candidature.sentAt)}`
-                        : "Jamais envoyée"}
-                      {waiting === undefined
-                        ? null
-                        : waiting === 0
-                          ? " · sans nouvelle depuis aujourd'hui"
-                          : ` · sans nouvelle depuis ${waiting}\u00a0jour${waiting > 1 ? "s" : ""}`}
-                    </p>
-                    <p>
-                      {relances.length === 0
-                        ? "Aucune relance."
-                        : `${relances.length} relance${relances.length > 1 ? "s" : ""} : ${relances.map(shortDayOf).join(", ")}`}
-                    </p>
-                    {step.followUp ? (
-                      <p>
-                        Le seuil de {relanceThreshold}&nbsp;jours des{" "}
-                        <Link href={settingsPath} className="underline">
-                          Réglages
-                        </Link>{" "}
-                        est atteint.
-                      </p>
-                    ) : null}
-                  </>
-                )}
-              </div>
-              {generable && step.primary?.kind === "generate" ? (
-                <GenerateFromAnnonce annonceId={generable.id} fromCandidature />
-              ) : null}
-              <NextStepForm
-                changeStatus={changeStatusAction.bind(null, candidature.id)}
-                relance={relanceAction.bind(null, candidature.id)}
-                step={step}
-                current={candidature.status}
-                statuses={statusOptions}
-                cvDraft={candidature.cv !== undefined && !candidature.cv.frozen}
-                noCv={candidature.cv === undefined && toSend}
-                today={today}
-                undoMs={undoDelay}
-              />
-            </section>
-          </div>
-
-          <div className="order-3 min-w-0 space-y-8">
-            {annonce ? (
-              <section aria-labelledby="annonce" className="space-y-3">
-                <h2 id="annonce" className="text-lg font-semibold">
-                  Annonce
+                <p
+                  id="next-step"
+                  className="text-xs font-semibold uppercase tracking-wider text-muted"
+                >
+                  Prochaine étape
+                </p>
+                <h2
+                  className={`text-xl font-semibold ${step.followUp ? "text-accent" : ""}`}
+                >
+                  {step.title}
                 </h2>
-                <LinkCard
-                  href={`${annoncesPath}/${annonce.id}`}
-                  icon={Newspaper}
-                  title={annonce.annonce.title}
-                  detail={[annonce.annonce.company, annonce.annonce.plateforme]
-                    .filter(Boolean)
-                    .join(" · ")}
+                <div className="space-y-1 text-muted">
+                  {toSend ? (
+                    <p>
+                      {cvReadiness === "writing" ? (
+                        <>
+                          Vous pourrez l'envoyer dès que son CV sera rédigé.{" "}
+                          <Link
+                            href={`${cvPath}/${cv?.id}`}
+                            className="font-medium text-accent underline"
+                          >
+                            Suivre sa rédaction
+                          </Link>
+                        </>
+                      ) : cvReadiness === "ready" ? (
+                        "Relisez le CV, postulez, puis déclarez l'envoi ici."
+                      ) : cvReadiness === "failed" ? (
+                        "La rédaction de son CV n'a pas abouti : relancez-la, ou choisissez un autre CV."
+                      ) : generable ? (
+                        "Commencez par son CV : générez-le, ou choisissez-en un dans le panneau « CV »."
+                      ) : (
+                        "Choisissez un CV dans le panneau « CV », postulez, puis déclarez l'envoi ici."
+                      )}
+                    </p>
+                  ) : (
+                    <>
+                      <p>
+                        {candidature.sentAt
+                          ? `Envoyée le ${dayOf(candidature.sentAt)}`
+                          : "Jamais envoyée"}
+                        {waiting === undefined
+                          ? null
+                          : waiting === 0
+                            ? " · sans nouvelle depuis aujourd'hui"
+                            : ` · sans nouvelle depuis ${waiting}\u00a0jour${waiting > 1 ? "s" : ""}`}
+                      </p>
+                      <p>
+                        {relances.length === 0
+                          ? "Aucune relance."
+                          : `${relances.length} relance${relances.length > 1 ? "s" : ""} : ${relances.map(shortDayOf).join(", ")}`}
+                      </p>
+                      {step.followUp ? (
+                        <p>
+                          Le seuil de {relanceThreshold}&nbsp;jours des{" "}
+                          <Link href={settingsPath} className="underline">
+                            Réglages
+                          </Link>{" "}
+                          est atteint.
+                        </p>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+                {generable && step.primary?.kind === "generate" ? (
+                  <GenerateFromAnnonce
+                    annonceId={generable.id}
+                    fromCandidature
+                  />
+                ) : null}
+                <NextStepForm
+                  changeStatus={changeStatusAction.bind(null, candidature.id)}
+                  relance={relanceAction.bind(null, candidature.id)}
+                  step={step}
+                  current={candidature.status}
+                  statuses={statusOptions}
+                  cvDraft={
+                    candidature.cv !== undefined && !candidature.cv.frozen
+                  }
+                  noCv={candidature.cv === undefined && toSend}
+                  unfinished={toSend ? unfinished : undefined}
+                  today={today}
+                  undoMs={undoDelay}
                 />
-                {annonce.archived ? (
-                  <details className="rounded-xl bg-surface p-4 shadow-[0_0_0_1px_var(--line)]">
-                    <summary className="cursor-pointer font-medium">
-                      Texte de l'Annonce
-                    </summary>
-                    <div className="mt-3 whitespace-pre-wrap break-words">
-                      {annonce.annonce.text}
-                    </div>
-                  </details>
-                ) : (
-                  <p className="text-sm text-muted">
-                    Texte non archivé (importée d'un CSV).
-                  </p>
-                )}
               </section>
-            ) : null}
+              {letterAim &&
+              !toSend &&
+              (candidature.precisions !== "" ||
+                coverTexts.letter ||
+                coverTexts.message) ? (
+                <section
+                  aria-labelledby="cover-texts"
+                  className="space-y-3 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)]"
+                >
+                  <h2 id="cover-texts" className="text-lg font-semibold">
+                    Lettre et message
+                  </h2>
+                  <p className="text-muted">
+                    Les textes tels qu'envoyés, dans les onglets
+                    «&nbsp;Lettre&nbsp;» et «&nbsp;Message&nbsp;» : ils ne
+                    changent plus, ni leurs Précisions. Pour les corriger,
+                    repassez la Candidature à «&nbsp;à envoyer&nbsp;».
+                  </p>
+                  {candidature.precisions === "" ? null : (
+                    <div className="space-y-1">
+                      <h3 className="font-medium">Précisions</h3>
+                      <p className="whitespace-pre-wrap break-words text-muted">
+                        {candidature.precisions}
+                      </p>
+                    </div>
+                  )}
+                </section>
+              ) : null}
+              {letterAim && toSend ? (
+                <CoverTextCard
+                  action={saveCoverTextsAction.bind(null, candidature.id)}
+                  cancel={{
+                    letter: cancelCoverTextAction.bind(
+                      null,
+                      candidature.id,
+                      "letter",
+                    ),
+                    message: cancelCoverTextAction.bind(
+                      null,
+                      candidature.id,
+                      "message",
+                    ),
+                  }}
+                  precisions={candidature.precisions}
+                  texts={coverTexts}
+                  origins={originsOf(
+                    corpus,
+                    [coverTexts.letter, coverTexts.message].flatMap((text) =>
+                      (text?.report.facts ?? []).flatMap(
+                        (paragraph) => paragraph.facts,
+                      ),
+                    ),
+                  )}
+                  unavailable={
+                    "unavailable" in provider ? provider.unavailable : undefined
+                  }
+                />
+              ) : null}
+            </div>
 
-            <NotesForm
-              action={saveNotesAction.bind(null, candidature.id)}
-              notes={candidature.notes}
-            />
+            <div className="order-3 min-w-0 space-y-8">
+              {annonce ? (
+                <section aria-labelledby="annonce" className="space-y-3">
+                  <h2 id="annonce" className="text-lg font-semibold">
+                    Annonce
+                  </h2>
+                  <LinkCard
+                    href={`${annoncesPath}/${annonce.id}`}
+                    icon={Newspaper}
+                    title={annonce.annonce.title}
+                    detail={[
+                      annonce.annonce.company,
+                      annonce.annonce.plateforme,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  />
+                  {annonce.archived ? (
+                    <details className="rounded-xl bg-surface p-4 shadow-[0_0_0_1px_var(--line)]">
+                      <summary className="cursor-pointer font-medium">
+                        Texte de l'Annonce
+                      </summary>
+                      <div className="mt-3 whitespace-pre-wrap break-words">
+                        {annonce.annonce.text}
+                      </div>
+                    </details>
+                  ) : (
+                    <p className="text-sm text-muted">
+                      Texte non archivé (importée d'un CSV).
+                    </p>
+                  )}
+                </section>
+              ) : null}
 
-            <section aria-labelledby="journal" className="space-y-2">
-              <h2 id="journal" className="text-lg font-semibold">
-                Journal
-              </h2>
-              <ol className="m-0 list-none space-y-1 p-0">
-                {store.journal(candidature.id).map((event) => (
-                  <li key={event.id} className="flex flex-wrap gap-x-3">
-                    <span className="w-36 shrink-0 text-muted tabular-nums">
-                      {dayOf(event.declaredAt)}
-                    </span>
-                    <span>{eventText(event)}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
+              <NotesForm
+                action={saveNotesAction.bind(null, candidature.id)}
+                notes={candidature.notes}
+              />
+
+              <section aria-labelledby="journal" className="space-y-2">
+                <h2 id="journal" className="text-lg font-semibold">
+                  Journal
+                </h2>
+                <ol className="m-0 list-none space-y-1 p-0">
+                  {store.journal(candidature.id).map((event) => (
+                    <li key={event.id} className="flex flex-wrap gap-x-3">
+                      <span className="w-36 shrink-0 text-muted tabular-nums">
+                        {dayOf(event.declaredAt)}
+                      </span>
+                      <span>{eventText(event)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
           </div>
+          <aside
+            aria-label={
+              letterAim
+                ? "Aperçu du CV, de la lettre et du message"
+                : "Aperçu du CV"
+            }
+            className="order-2 min-w-0 lg:sticky lg:top-4 lg:self-start"
+          >
+            {letterAim ? (
+              <CandidaturePanels
+                cv={cvPanel}
+                texts={coverTexts}
+                letter={{
+                  head: letterHead(corpus, letterAim),
+                  name: letterFileName(
+                    corpus.profile.name,
+                    candidature.recipient,
+                  ),
+                  href: `/admin/lettre-fichiers/${candidature.id}`,
+                }}
+                toSend={toSend}
+              />
+            ) : (
+              cvPanel
+            )}
+          </aside>
         </div>
-        <aside
-          aria-label="Aperçu du CV"
-          className="order-2 min-w-0 lg:sticky lg:top-4 lg:self-start"
-        >
-          <CandidatureCvPanel
-            cv={cv}
-            candidatureId={candidature.id}
-            toSend={toSend}
-            change={
-              toSend ? (
-                <CvChangeForm
-                  action={changeCvAction.bind(null, candidature.id)}
-                  current={candidature.cv ? String(candidature.cv.id) : ""}
-                  cvs={cvStore()
-                    .list()
-                    .filter(
-                      (choice) =>
-                        choice.status === "frozen" ||
-                        choice.generation === "done" ||
-                        // Its own CV, even being written or failed.
-                        choice.id === candidature.cv?.id,
-                    )
-                    .map((choice) => ({
-                      value: String(choice.id),
-                      label:
-                        choice.status === "frozen"
-                          ? choice.name
-                          : choice.generation === "done"
-                            ? `${choice.name} (brouillon)`
-                            : `${choice.name} (pas encore rédigé)`,
-                    }))}
-                />
-              ) : null
-            }
-            generate={
-              generable && cvReadiness === "ready" ? (
-                <GenerateFromAnnonce
-                  annonceId={generable.id}
-                  fromCandidature
-                  another
-                />
-              ) : null
-            }
-          />
-        </aside>
-      </div>
+      </CoverTextView>
     </EntryPage>
   );
 }

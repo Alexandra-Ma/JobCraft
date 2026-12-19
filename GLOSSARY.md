@@ -263,3 +263,39 @@ _Avoid_: rappel, suivi
 La suite datée de ce qui est arrivé à une Candidature ou à un CV (création, changements de
 statut, CV figé…). On y ajoute, on n'y réécrit rien.
 _Avoid_: historique, logs, audit
+
+**Lettre de motivation**:
+Le texte long qu'Alexandra joint à une Candidature quand l'offre le demande, en PDF. Une
+Candidature en a une au plus. Ce qu'elle dit du parcours vient du Corpus, ce qu'elle dit
+de la motivation vient d'Alexandra.
+_Avoid_: lettre d'accompagnement, cover letter, LM
+
+**Message d'accompagnement**:
+Le texte court qu'Alexandra copie dans le champ d'une Plateforme ou dans le corps d'un
+e-mail pour présenter sa Candidature. Une Candidature en a un au plus, indépendant de sa
+Lettre de motivation. À ne pas confondre avec une Relance, qui vient après l'envoi.
+_Avoid_: message, mot d'accompagnement, e-mail de candidature
+
+**Précisions**:
+Ce qu'Alexandra écrit pour une Candidature donnée avant de faire rédiger sa Lettre de
+motivation ou son Message d'accompagnement : ce qu'elle sait de l'entreprise, ce qu'elle
+veut dire, une consigne pour cette fois. À ne pas confondre avec les notes d'une
+Candidature, qui restent privées et ne servent pas à la rédaction.
+_Avoid_: brief, prompt, contexte, notes
+
+**Consignes de rédaction**:
+Les préférences de forme d'Alexandra (ton, vouvoiement, formules à bannir, signature)
+qui valent pour toutes ses Lettres de motivation et tous ses Messages d'accompagnement.
+Elles s'ajoutent aux règles de l'app sans pouvoir les contredire.
+_Avoid_: prompt, prompt système, paramètres
+
+**Lettre modèle**:
+Une lettre qu'Alexandra a écrite elle-même et qu'elle donne en exemple de sa voix. Son
+style est imité, son contenu n'est jamais repris.
+_Avoid_: template, exemple, gabarit
+
+**Passage à compléter**:
+L'endroit d'une Lettre de motivation ou d'un Message d'accompagnement où rien ne
+justifiait une phrase : il est signalé à Alexandra au lieu d'être inventé, et c'est elle
+qui l'écrit. Un texte qui en garde un ne se télécharge pas et ne se copie pas.
+_Avoid_: trou, placeholder, à remplir

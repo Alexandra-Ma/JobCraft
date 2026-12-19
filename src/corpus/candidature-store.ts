@@ -66,6 +66,8 @@ export type CandidatureRow = {
   sentAt?: string;
   cv?: { id: number; name: string; frozen: boolean };
   notes: string;
+  /** What Alexandra adds for the letter and the message: the company, her motivation. */
+  precisions: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -102,6 +104,7 @@ const rowSchema = z.object({
   cv_name: z.string().nullable(),
   cv_status: z.enum(["draft", "frozen"]).nullable(),
   notes: z.string(),
+  precisions: z.string(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -137,6 +140,7 @@ function toRow(raw: unknown): CandidatureRow {
         }
       : {}),
     notes: row.notes,
+    precisions: row.precisions,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -656,6 +660,18 @@ export function openCandidatureStore(db: DatabaseSync) {
       return relance(candidatureId, declaredAt);
     },
 
+    /** The Candidature an event of the Journal belongs to. */
+    candidatureOf(eventId: number): number | undefined {
+      const row = z
+        .object({ candidature_id: z.number() })
+        .safeParse(
+          db
+            .prepare("SELECT candidature_id FROM journal WHERE id = ?")
+            .get(eventId),
+        );
+      return row.success ? row.data.candidature_id : undefined;
+    },
+
     /**
      * Undoes a change of status or a Relance clicked by mistake: only the last event
      * of its Candidature, within `undoDelay` of being recorded. The only deletion the
@@ -753,8 +769,18 @@ export function openCandidatureStore(db: DatabaseSync) {
       return Number(changed) > 0;
     },
 
+    /** Replaces the Précisions of a Candidature, what its letter and message draw on. */
+    savePrecisions(candidatureId: number, precisions: string): boolean {
+      const changed = db
+        .prepare(
+          "UPDATE candidatures SET precisions = ?, updated_at = ? WHERE id = ?",
+        )
+        .run(precisions, now(), candidatureId).changes;
+      return Number(changed) > 0;
+    },
+
     /**
-     * Deletes a Candidature and its lines of the Journal (they only tell its story);
+     * Deletes a Candidature, its letter and message, and its lines of the Journal (they only tell its story);
      * its Annonce, « retenue », is to be dealt with again.
      */
     remove(candidatureId: number): boolean {
@@ -770,6 +796,9 @@ export function openCandidatureStore(db: DatabaseSync) {
         db.prepare("DELETE FROM journal WHERE candidature_id = ?").run(
           candidatureId,
         );
+        db.prepare(
+          "DELETE FROM candidature_texts WHERE candidature_id = ?",
+        ).run(candidatureId);
         db.prepare("DELETE FROM candidatures WHERE id = ?").run(candidatureId);
         if (row.data.annonce_id !== null) {
           db.prepare(

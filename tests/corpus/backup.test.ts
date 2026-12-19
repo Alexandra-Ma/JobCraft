@@ -17,6 +17,7 @@ import {
   restoreCorpus,
 } from "@/corpus/backup";
 import { openCandidatureStore } from "@/corpus/candidature-store";
+import { openCoverTextStore } from "@/corpus/cover-text-store";
 import { readCvFile, writeCvFile } from "@/corpus/cv-files";
 import { openCvStore } from "@/corpus/cv-store";
 import { dumpGenerator } from "@/corpus/generator-backup";
@@ -285,13 +286,35 @@ describe("the CV generator in the backups", () => {
     generator.freeze(sent, { pdf: `${sent}.pdf`, docx: `${sent}.docx` });
     const annonceId = generator.get(sent)?.annonceId;
     if (annonceId === undefined) throw new Error("No Annonce for the CV.");
-    openCandidatureStore(store.connection()).createForAnnonce({
+    // Its Précisions and its letter are written while it is to send, then it leaves.
+    const candidatures = openCandidatureStore(store.connection());
+    const created = candidatures.createForAnnonce({
       annonceId,
       cvId: sent,
-      status: "envoyee",
-      sentAt: "2026-10-25",
+      status: "a-envoyer",
     });
-    openSettingsStore(store.connection()).save({ relanceThreshold: 10 });
+    if (!created.ok) throw new Error(created.refusal);
+    candidatures.savePrecisions(created.id, "Écrire à Mme Durand.");
+    const texts = openCoverTextStore(store.connection());
+    texts.start(created.id, "letter");
+    texts.finish(created.id, "letter", {
+      text: "Madame, Monsieur,\n\nMa lettre.",
+      report: {
+        facts: [{ text: "Ma lettre.", facts: ["profile/summary"] }],
+        removed: [],
+      },
+      model: "demo",
+      inputTokens: 1,
+      outputTokens: 2,
+    });
+    candidatures.setStatus(created.id, "envoyee", "2026-10-25");
+    writeCvFile(cvs, `lettre-${created.id}.pdf`, Buffer.from("%PDF- lettre"));
+    texts.setFile(created.id, "letter", `lettre-${created.id}.pdf`);
+    openSettingsStore(store.connection()).save({
+      relanceThreshold: 10,
+      writingInstructions: "Jamais « dynamique ».",
+      modelLetter1: "Madame, Monsieur,\n\nUne lettre à moi.",
+    });
     const searches = openSearchStore(store.connection());
     const search = searches.create({
       name: "Développeur React",
@@ -452,8 +475,12 @@ describe("the CV generator in the backups", () => {
     openSettingsStore(store.connection()).save({ relanceThreshold: 3 });
 
     await restoreCorpus(store, file, { uploads, cvs, work: root });
+    // The Consignes de rédaction and the Lettres modèles come back with the threshold.
     expect(openSettingsStore(store.connection()).read()).toEqual({
       relanceThreshold: 10,
+      writingInstructions: "Jamais « dynamique ».",
+      modelLetter1: "Madame, Monsieur,\n\nUne lettre à moi.",
+      modelLetter2: "",
     });
 
     const { reglages: _, ...older } = exported.generator;
@@ -461,7 +488,94 @@ describe("the CV generator in the backups", () => {
     await restoreCorpus(store, file, { uploads, cvs, work: root });
     expect(openSettingsStore(store.connection()).read()).toEqual({
       relanceThreshold: 7,
+      writingInstructions: "",
+      modelLetter1: "",
+      modelLetter2: "",
     });
+  });
+
+  it("exports the letters, the messages and the Précisions, and brings them back", async () => {
+    const { store } = await withCvs();
+    const exported = exportOf(store);
+    const [candidature] = exported.generator.candidatures;
+    expect(candidature?.precisions).toBe("Écrire à Mme Durand.");
+    expect(exported.generator.candidature_texts).toMatchObject([
+      {
+        candidature_id: candidature?.id,
+        kind: "letter",
+        text: "Madame, Monsieur,\n\nMa lettre.",
+        generation: "done",
+        report: { facts: [{ facts: ["profile/summary"] }] },
+        file: `lettre-${candidature?.id}.pdf`,
+      },
+    ]);
+    const texts = openCoverTextStore(store.connection());
+    const before = texts.get(candidature?.id ?? 0, "letter");
+    const file = join(root, "corpus-2026-12-19.json");
+    writeFileSync(file, JSON.stringify(exported));
+    store
+      .connection()
+      .exec(
+        "DELETE FROM candidature_texts; UPDATE candidatures SET precisions = ''",
+      );
+
+    await restoreCorpus(store, file, { uploads, cvs, work: root });
+
+    expect(
+      openCoverTextStore(store.connection()).get(
+        candidature?.id ?? 0,
+        "letter",
+      ),
+    ).toEqual(before);
+    expect(
+      openCandidatureStore(store.connection()).get(candidature?.id ?? 0)
+        ?.precisions,
+    ).toBe("Écrire à Mme Durand.");
+  });
+
+  it("brings back an export from before the letters: no text, empty Précisions", async () => {
+    const { store } = await withCvs();
+    const exported = exportOf(store);
+    const { candidature_texts: _, ...older } = exported.generator;
+    const file = join(root, "corpus-ancien.json");
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...exported,
+        generator: {
+          ...older,
+          candidatures: older.candidatures.map(
+            ({ precisions: _precisions, ...candidature }) => candidature,
+          ),
+        },
+      }),
+    );
+
+    await restoreCorpus(store, file, { uploads, cvs, work: root });
+
+    const db = store.connection();
+    expect(openCoverTextStore(db).states()).toEqual([]);
+    expect(
+      openCandidatureStore(db)
+        .list()
+        .map((candidature) => candidature.precisions),
+    ).toEqual([""]);
+  });
+
+  it("keeps the PDF of a letter sent with the files of the CV, in a backup", async () => {
+    const { store } = await withCvs();
+    const [text] = dumpGenerator(store.connection()).candidature_texts;
+    const { dir } = createBackup(store, {
+      uploads,
+      cvs,
+      backups,
+      date: new Date("2026-12-19T10:00:00Z"),
+    });
+    rmSync(cvs, { recursive: true, force: true });
+
+    await restoreCorpus(store, dir, { uploads, cvs, work: root });
+
+    expect(readCvFile(cvs, text?.file ?? "").toString()).toBe("%PDF- lettre");
   });
 
   it("brings back an export from before the generator without any CV", async () => {

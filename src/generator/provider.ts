@@ -3,6 +3,8 @@ import {
   type AnnonceAnalysis,
   annonceAnalysisSchema,
 } from "./annonce-analysis";
+import { coverMaterialSchema } from "./cover-prompt";
+import { type CoverDraft, coverDraftSchema } from "./cover-text";
 import type { CvDraft } from "./cv";
 import { promptAimSchema, promptCorpusSchema } from "./prompt";
 
@@ -92,6 +94,74 @@ function demoAnalysis(content: string) {
   return { output, model: "demo", inputTokens: 0, outputTokens: 0 };
 }
 
+/**
+ * A letter or a message without a LLM: the job, the first missions of the Corpus, the
+ * Précisions as they are (or a Passage à compléter without them), the usual formulas.
+ */
+function demoCoverText(request: GenerationRequest) {
+  const corpus = promptCorpusSchema.parse(
+    JSON.parse(afterHeading(request.context)),
+  );
+  const material = coverMaterialSchema.parse(
+    JSON.parse(afterHeading(request.content)),
+  );
+  const letter = material.format === "letter";
+  const text = new Map(corpus.facts.map((fact) => [fact.path, fact.text]));
+  const proofs = (corpus.experiences[0]?.missions ?? [])
+    .slice(0, letter ? 2 : 1)
+    .flatMap((path) => {
+      const proof = text.get(path);
+      return proof
+        ? [{ origin: "parcours" as const, text: proof, facts: [path] }]
+        : [];
+    });
+  const job = material.annonce?.title ?? material.title;
+  const company = material.annonce?.company ?? material.recipient;
+  const formula = (paragraph: string) => ({
+    origin: "formule" as const,
+    text: paragraph,
+    facts: [],
+  });
+  const output: CoverDraft = {
+    paragraphs: [
+      formula(letter ? "Madame, Monsieur," : "Bonjour,"),
+      {
+        origin: material.annonce ? "annonce" : "precisions",
+        text: job
+          ? `Je vous propose ma candidature au poste de ${job}${company ? ` chez ${company}` : ""}.`
+          : `Je vous propose ma candidature${company ? ` chez ${company}` : ""}.`,
+        facts: [],
+      },
+      ...proofs,
+      material.precisions.trim() === ""
+        ? {
+            origin: "passage" as const,
+            text: "pourquoi cette entreprise",
+            facts: [],
+          }
+        : {
+            origin: "precisions" as const,
+            text: material.precisions.trim(),
+            facts: [],
+          },
+      ...(material.instruction
+        ? [formula(`(Consigne suivie : ${material.instruction})`)]
+        : []),
+      formula(
+        letter
+          ? "Je suis disponible pour un entretien."
+          : "Mon CV est joint. Je suis disponible pour un échange.",
+      ),
+      formula(
+        letter
+          ? "Veuillez agréer, Madame, Monsieur, mes salutations distinguées."
+          : "Cordialement,",
+      ),
+    ],
+  };
+  return { output, model: "demo", inputTokens: 0, outputTokens: 0 };
+}
+
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -107,6 +177,7 @@ export const demoProvider: Provider = {
     if (request.schema === annonceAnalysisSchema) {
       return demoAnalysis(request.content);
     }
+    if (request.schema === coverDraftSchema) return demoCoverText(request);
     const content = {
       ...promptCorpusSchema.parse(JSON.parse(afterHeading(request.context))),
       cible: promptAimSchema.parse(JSON.parse(afterHeading(request.content))),

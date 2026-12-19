@@ -168,13 +168,15 @@ const fileWords = (text: string) =>
 
 /**
  * « Prenom_Nom_CV.pdf » for these names; a CV importé takes the Profile's. The company
- * comes last, so that the files of several answers do not share a name.
+ * comes last, so that the files of several answers do not share a name. A letter is
+ * named the same way, « Prenom_Nom_Lettre_Entreprise.pdf ».
  */
 export function fileNameOf(
   fullName: string,
   extension: "pdf" | "docx",
   company?: string,
+  document: "CV" | "Lettre" = "CV",
 ) {
   const suffix = company ? fileWords(company) : "";
-  return `${fileWords(fullName)}_CV${suffix ? `_${suffix}` : ""}.${extension}`;
+  return `${fileWords(fullName)}_${document}${suffix ? `_${suffix}` : ""}.${extension}`;
 }

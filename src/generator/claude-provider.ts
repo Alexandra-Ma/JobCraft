@@ -86,7 +86,7 @@ export function claudeProvider(
         request.signal,
       );
       if (reply.stop_reason === "refusal") {
-        throw new Error("Claude a refusé de rédiger ce CV.");
+        throw new Error("Claude a refusé de rédiger ce texte.");
       }
       if (reply.stop_reason === "max_tokens") {
         throw new Error("La réponse de Claude a été coupée : trop longue.");

@@ -25,6 +25,8 @@ type TextFieldProps = {
   required?: boolean;
   privateField?: boolean;
   hint?: string;
+  /** An example of what to type, shown while the field is empty. */
+  placeholder?: string;
   inputMode?: "numeric";
   onInput?: (value: string) => void;
   button?: ReactNode;
@@ -43,6 +45,7 @@ export function TextField({
   required = false,
   privateField = false,
   hint,
+  placeholder,
   inputMode,
   onInput,
   button,
@@ -59,6 +62,7 @@ export function TextField({
     name,
     defaultValue,
     required,
+    placeholder,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy,
     className: inputClass,

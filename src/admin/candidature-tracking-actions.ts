@@ -12,12 +12,14 @@ import {
   candidatureStore,
   parisToday,
 } from "@/corpus/candidature-store";
+import { coverTextStore } from "@/corpus/cover-text-store";
 import { cvsDir } from "@/corpus/cv-files";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import { freezeCv } from "@/generator/freeze";
 import type { DeleteState } from "./collection-actions";
 import { type FormState, formToObject, savedLineBreaks } from "./form";
+import { removeLetterFile, syncLetterFile } from "./letter-file";
 import { candidaturesPath } from "./sections";
 import { requireSession } from "./session";
 import { doneParams } from "./usages";
@@ -81,6 +83,19 @@ async function freezeCvOf(candidatureId: number): Promise<string | undefined> {
 }
 
 /**
+ * After a change of status: the letter's PDF is kept as sent, or let go once the
+ * Candidature is back to « à envoyer ». A file that could not be written does not undo
+ * the change: the letter is then rendered from its text, which no longer changes.
+ */
+async function keepLetter(candidatureId: number) {
+  try {
+    await syncLetterFile(candidatureId);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+/**
  * Moves a Candidature to a status on a declared date (today by default), from its page
  * or the Liste. With `freeze`, its draft CV is frozen first.
  */
@@ -110,6 +125,7 @@ export async function changeStatusAction(
     declaredAt,
   );
   if (!result.ok) return { count, error: refusals[result.refusal] };
+  await keepLetter(candidatureId);
   refresh();
   return {
     count,
@@ -137,6 +153,7 @@ export async function relanceAction(
   }
   const result = candidatureStore().relance(candidatureId, declaredAt);
   if (!result.ok) return { count, error: refusals[result.refusal] };
+  await keepLetter(candidatureId);
   refresh();
   return {
     count,
@@ -149,7 +166,11 @@ export async function undoChangeAction(
   eventId: number,
 ): Promise<{ ok: boolean }> {
   await requireSession();
-  const ok = candidatureStore().undo(eventId);
+  const store = candidatureStore();
+  // Read before the event goes: undoing may bring the Candidature back to « à envoyer ».
+  const candidatureId = store.candidatureOf(eventId);
+  const ok = store.undo(eventId);
+  if (ok && candidatureId !== undefined) await keepLetter(candidatureId);
   if (ok) refresh();
   return { ok };
 }
@@ -205,11 +226,14 @@ export async function deleteCandidatureAction(
   const store = candidatureStore();
   const row = store.get(candidatureId);
   if (!row) redirect(candidaturesPath);
+  // Read before its texts go with it.
+  const letterFile = coverTextStore().get(candidatureId, "letter")?.file;
   if (!store.remove(candidatureId)) {
     return {
       error: `La suppression de « ${candidatureLabel(row)} » a échoué : rien n'a changé.`,
     };
   }
+  if (letterFile) removeLetterFile(letterFile);
   refresh();
   redirect(
     `${candidaturesPath}?${doneParams.deleted}=${encodeURIComponent(candidatureLabel(row))}`,
