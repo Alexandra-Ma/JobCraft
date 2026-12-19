@@ -1,6 +1,6 @@
 # Règles de rédaction d'une lettre et d'un message
 
-**Status:** règles rédigées le 2026-12-19 à partir d'une recherche sourcée (`recherche-lettre.md` : détail, contradictions, conseils écartés, incertitudes). **À valider par Alexandra.** Ce fichier deviendra le prompt système de la rédaction d'une Lettre de motivation et d'un Message d'accompagnement ; il est rédigé pour être lu par un LLM : des règles courtes, impératives, vérifiables. Les règles marquées « (Rendu) » s'appliquent au PDF produit par le code, pas au texte produit par le LLM.
+**Status:** règles rédigées le 2026-12-19 à partir d'une recherche sourcée (`recherche-lettre.md` : détail, contradictions, conseils écartés, incertitudes). **Validées par Alexandra le 2026-12-19**, avec ses choix là où les sources se contredisent (formule de politesse classique, pas de conditionnel, « Bonjour, » pour le message, pas d'anecdote inventée). Ce fichier deviendra le prompt système de la rédaction d'une Lettre de motivation et d'un Message d'accompagnement ; il est rédigé pour être lu par un LLM : des règles courtes, impératives, vérifiables. Les règles marquées « (Rendu) » s'appliquent au PDF produit par le code, pas au texte produit par le LLM.
 
 Chaque règle cite sa source entre crochets (liste en fin de fichier). Une règle sans crochet est une **décision du projet**, signalée comme telle : les sources ne tranchent pas, ou se contredisent.
 
