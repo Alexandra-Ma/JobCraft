@@ -211,6 +211,27 @@ describe("Catégories de Compétences", () => {
     }
   });
 
+  it("opens an up-to-date database while another process is writing to it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "corpus-busy-"));
+    try {
+      const path = join(dir, "cv.db");
+      open(path).seed(fixtureCorpus);
+      const writer = new DatabaseSync(path);
+      writer.exec("BEGIN IMMEDIATE");
+      try {
+        // Each worker of the Next build opens the database: none may wait for the lock.
+        const corpus = open(path).readPublic();
+
+        expect(corpus.profile.name).toBe(fixtureCorpus.profile.name);
+      } finally {
+        writer.exec("ROLLBACK");
+        writer.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("une base neuve reçoit les Catégories du Corpus chargé", () => {
     const store = open();
     store.seed({

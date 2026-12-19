@@ -106,9 +106,7 @@ export function openCorpusStore(path: string): CorpusStore {
     }
   }
 
-  // Plusieurs processus peuvent ouvrir la base en même temps (le build de Next) :
-  // la version est relue une fois le verrou d'écriture pris.
-  transaction(() => {
+  function readVersion() {
     const { user_version: version } = db
       .prepare("PRAGMA user_version")
       .get() as { user_version: number };
@@ -119,13 +117,25 @@ export function openCorpusStore(path: string): CorpusStore {
         `La base ${path} est en version ${version}, plus récente que ce code (${migrations.length}) : déployer le code à jour, ou restaurer une sauvegarde de cette version.`,
       );
     }
-    for (const [index, migration] of migrations.entries()) {
-      if (index < version) continue;
-      if (typeof migration === "function") migration(db);
-      else db.exec(migration);
-    }
-    db.exec(`PRAGMA user_version = ${migrations.length}`);
-  });
+    return version;
+  }
+
+  // Many processes open the database at once (each worker of the Next build): an
+  // up-to-date database is opened without the write lock and without writing, or the
+  // workers queue behind one another until the last ones give up ("database is locked").
+  if (readVersion() < migrations.length) {
+    transaction(() => {
+      // Read again once the write lock is held: another process may have migrated.
+      const version = readVersion();
+      if (version === migrations.length) return;
+      for (const [index, migration] of migrations.entries()) {
+        if (index < version) continue;
+        if (typeof migration === "function") migration(db);
+        else db.exec(migration);
+      }
+      db.exec(`PRAGMA user_version = ${migrations.length}`);
+    });
+  }
 
   function insertRow(
     collection: Collection,
