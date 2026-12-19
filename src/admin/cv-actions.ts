@@ -23,6 +23,7 @@ import {
   type CvSource,
   cibleSchema,
 } from "@/generator/cv";
+import { cvCatalog } from "@/generator/cv-catalog";
 import { applyEdit, cvEditSchema, unknownFacts } from "@/generator/cv-edit";
 import { factIndex } from "@/generator/facts";
 import { freezeCv } from "@/generator/freeze";
@@ -492,14 +493,16 @@ export async function saveCvAction(
   if (!edit.success) {
     return { submission, values, errors: fieldErrors(edit.error, []) };
   }
-  const unknown = unknownFacts(
-    edit.data,
-    factIndex(corpusStore().readComplete()),
-  );
+  const corpus = corpusStore().readComplete();
+  const unknown = unknownFacts(edit.data, factIndex(corpus));
   if (Object.keys(unknown).length > 0) {
     return { submission, values, errors: unknown };
   }
-  store.saveEdit(cvId, edit.data.name, applyEdit(cv.content, edit.data));
+  store.saveEdit(
+    cvId,
+    edit.data.name,
+    applyEdit(cv.content, edit.data, cvCatalog(corpus)),
+  );
   // The list and the header show the new name.
   refresh();
   return { submission, values: edit.data, saved: true };

@@ -27,6 +27,7 @@ import { cvPageAttribute, PreviewSlot } from "@/components/admin/preview-slot";
 import { candidatureStore } from "@/corpus/candidature-store";
 import { type CvRow, cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
+import { catalogFacts, cvCatalog } from "@/generator/cv-catalog";
 import { toEdit } from "@/generator/cv-edit";
 import { photoUsable } from "@/generator/cv-photo";
 
@@ -52,7 +53,16 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
   const editable = cv.status === "draft" && cv.generation === "done";
   const frozen = cv.status === "frozen" && cv.content !== undefined;
   const corpus = corpusStore().readComplete();
-  const origins = cv.content ? factOrigins(corpus, cv.content, cv.report) : {};
+  // What the review offers to add: all the Corpus holds (ADR 0016).
+  const catalog = cvCatalog(corpus);
+  const origins = cv.content
+    ? factOrigins(
+        corpus,
+        cv.content,
+        cv.report,
+        editable ? catalogFacts(catalog) : [],
+      )
+    : {};
   const photo = photoUsable(corpus)
     ? { src: corpus.profile.photo.src, alt: corpus.profile.photo.alt.fr }
     : undefined;
@@ -77,6 +87,7 @@ export default async function Cv({ params }: PageProps<"/admin/cv/[id]">) {
                 action={saveCvAction.bind(null, cv.id)}
                 initial={toEdit(cv.name, cv.content)}
                 saved={cv.content}
+                catalog={catalog}
                 origins={origins}
                 pdf={pdf}
                 {...(photo ? { photo } : {})}

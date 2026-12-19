@@ -215,8 +215,20 @@ _Avoid_: profil cible, persona, objectif
 **CV généré**:
 Un CV adapté à une Annonce ou à une Cible, rédigé à partir du Corpus sans rien y ajouter.
 Il est brouillon tant qu'il se modifie, puis figé quand il est prêt à partir. Un CV figé
-se duplique en un nouveau brouillon, qui ne garde ni l'Annonce ni la Cible.
+se duplique en un nouveau brouillon, qui ne garde ni l'Annonce ni la Cible. Il montre tout
+le parcours d'Alexandra : chaque Expérience du Corpus y figure, détaillée ou mentionnée.
 _Avoid_: CV ATS, CV personnalisé, version
+
+**Expérience détaillée**:
+Dans un CV généré, une Expérience écrite avec ses puces, parce qu'elle répond à l'Annonce
+ou à la Cible, ou parce qu'Alexandra l'a voulu.
+_Avoid_: expérience pertinente, expérience principale
+
+**Expérience mentionnée**:
+Dans un CV généré, une Expérience réduite à son intitulé, son employeur, son lieu et ses
+dates, sans puces. Elle n'a pas de lien direct avec l'Annonce, mais montre le parcours et
+les reconversions d'Alexandra. Elle devient détaillée dès qu'elle reçoit une puce.
+_Avoid_: autre expérience, poste secondaire, expérience annexe
 
 **Écart**:
 Un mot-clé de l'Annonce ou de la Cible qu'aucun Fait du Corpus ne justifie. Il est

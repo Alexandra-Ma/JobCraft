@@ -56,7 +56,7 @@ Tu reçois le Corpus d'Alexandra, découpé en Faits : chaque Fait a un chemin (
 Propose le CV en JSON, au format demandé :
 - \`title\` : l'intitulé du CV, pris dans le Corpus (l'intitulé d'une Expérience ou l'une de ses variantes).
 - \`summary\` : le Profil, en deux ou trois phrases, avec les chemins des Faits qui le justifient.
-- \`experiences\` : les Expériences retenues, par identifiant, avec leur intitulé (celui du Corpus ou une variante) et leurs puces ; chaque puce cite les chemins des Faits dont elle vient.
+- \`experiences\` : seulement les Expériences à détailler, celles qui répondent à l'Annonce ou à la Cible, par identifiant, avec leur intitulé (celui du Corpus ou une variante) et leurs puces ; chaque puce cite les chemins des Faits dont elle vient. Les autres Expériences du Corpus seront ajoutées au CV sans puces, et toutes rangées de la plus récente à la plus ancienne : ne les propose pas, et ne compte pas sur leur ordre.
 - \`skills\` : les identifiants des Compétences à lister, langues comprises ; \`education\` : les identifiants des Formations.
 Avec une Annonce, reprends ses termes (intitulé, compétences) quand le Corpus les justifie : une variante d'intitulé, un synonyme de Compétence.
 - \`keywords\` : chaque mot-clé de l'Annonce ou de la Cible, avec les chemins des Faits qui le couvrent ; aucun chemin s'il n'est pas couvert (c'est un Écart).

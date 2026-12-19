@@ -69,6 +69,23 @@ export function useRows<Value>(initial: Value[]) {
       setRows((current) => [...current, { key: nextKey, value }]);
       setNextKey(nextKey + 1);
     },
+    /** Adds several rows at the end, in one go. */
+    addAll(values: Value[]) {
+      setRows((current) => [
+        ...current,
+        ...values.map((value, index) => ({ key: nextKey + index, value })),
+      ]);
+      setNextKey(nextKey + values.length);
+    },
+    /** Adds a row at a given place: an element that has its place in the order. */
+    insert(value: Value, index: number) {
+      setRows((current) => {
+        const next = [...current];
+        next.splice(index, 0, { key: nextKey, value });
+        return next;
+      });
+      setNextKey(nextKey + 1);
+    },
     remove(key: number) {
       setRows((current) => current.filter((row) => row.key !== key));
     },

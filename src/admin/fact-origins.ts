@@ -33,10 +33,12 @@ export function factOrigins(
   corpus: Corpus,
   cv: GeneratedCv,
   report?: Report,
+  /** Faits the review can come to cite: those of the bullets it offers to add. */
+  offered: string[] = [],
 ): FactOrigins {
   const texts = factIndex(corpus);
   const origins: FactOrigins = {};
-  for (const path of citedFacts(cv, report)) {
+  for (const path of new Set([...citedFacts(cv, report), ...offered])) {
     const text = texts.get(path);
     const [collection, id = ""] = path.split("/");
     const origin = (element: string, href: string) => {

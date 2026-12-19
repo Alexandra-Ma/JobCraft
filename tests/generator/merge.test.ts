@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { corpusStore } from "@/corpus/store";
-import type { CvDraft } from "@/generator/cv";
+import type { CvDraft, GeneratedCv } from "@/generator/cv";
 import { factIndex, listFacts } from "@/generator/facts";
 import { mergeDraft } from "@/generator/merge";
 
@@ -32,6 +32,14 @@ const honest = (): CvDraft => ({
   keywords: [{ term: "React", facts: ["skills/react"] }],
 });
 
+/** The Experiences of a CV, and the one of elloha among them. */
+const experiencesOf = (cv: GeneratedCv) => {
+  const section = cv.sections.find((s) => s.kind === "experience");
+  return section?.kind === "experience" ? section.items : [];
+};
+const ellohaOf = (cv: GeneratedCv) =>
+  experiencesOf(cv).find((item) => item.experienceId === "elloha");
+
 const cible = {
   title: "Développeuse React",
   keywords: ["React", "Kubernetes"],
@@ -55,10 +63,7 @@ describe("Fusion déterministe", () => {
     const { cv, report } = mergeDraft(corpus(), honest(), cible);
 
     expect(report.removed).toEqual([]);
-    const experience = cv.sections.find((s) => s.kind === "experience");
-    expect(
-      experience?.kind === "experience" && experience.items[0],
-    ).toMatchObject({
+    expect(ellohaOf(cv)).toMatchObject({
       experienceId: "elloha",
       employer: elloha().employer.name,
       location: elloha().employer.location,
@@ -95,11 +100,68 @@ describe("Fusion déterministe", () => {
 
     const { cv } = mergeDraft(corpus(), { ...draft, title: "CTO" }, cible);
 
-    const experience = cv.sections.find((s) => s.kind === "experience");
-    expect(
-      experience?.kind === "experience" && experience.items[0]?.title,
-    ).toBe(elloha().title.fr);
+    expect(ellohaOf(cv)?.title).toBe(elloha().title.fr);
     expect(cv.header.title).toBe(corpus().profile.title.fr);
+  });
+
+  it("garde tout le parcours : les Expériences que le brouillon ne détaille pas sont mentionnées, sans puces", () => {
+    const { cv } = mergeDraft(corpus(), honest(), cible);
+
+    const items = experiencesOf(cv);
+    expect(items.map((item) => item.experienceId).sort()).toEqual(
+      corpus()
+        .experiences.map((experience) => experience.id)
+        .sort(),
+    );
+    expect(items.length).toBeGreaterThan(1);
+    for (const item of items) {
+      if (item.experienceId === "elloha") continue;
+      const experience = corpus().experiences.find(
+        (e) => e.id === item.experienceId,
+      );
+      expect(item).toEqual({
+        experienceId: experience?.id,
+        title: experience?.title.fr,
+        employer: experience?.employer.name,
+        location: experience?.employer.location,
+        start: experience?.period.start,
+        ...(experience?.period.end ? { end: experience.period.end } : {}),
+        bullets: [],
+      });
+    }
+  });
+
+  it("range les Expériences de la plus récente à la plus ancienne, quel que soit l'ordre du brouillon", () => {
+    const draft = honest();
+    const oldest = corpus()
+      .experiences.map((experience) => experience)
+      .sort((a, b) => a.period.start.localeCompare(b.period.start))[0];
+    if (!oldest) throw new Error("An Experience expected.");
+    draft.experiences.unshift({
+      id: oldest.id,
+      title: oldest.title.fr,
+      bullets: [
+        { text: "Mission", facts: [`experiences/${oldest.id}/missions/0`] },
+      ],
+    });
+
+    const starts = experiencesOf(mergeDraft(corpus(), draft, cible).cv).map(
+      (item) => item.start,
+    );
+
+    expect(starts).toEqual([...starts].sort().reverse());
+    expect(starts.at(-1)).toBe(oldest.period.start);
+  });
+
+  it("garde, mentionnée, une Expérience proposée dont aucune puce ne tient", () => {
+    const draft = honest();
+    const [first] = draft.experiences;
+    if (first) first.bullets = [{ text: "Inventée", facts: [] }];
+
+    const { cv, report } = mergeDraft(corpus(), draft, cible);
+
+    expect(ellohaOf(cv)?.bullets).toEqual([]);
+    expect(report.removed).toHaveLength(1);
   });
 
   it("retire une Compétence inconnue et range les langues à part", () => {

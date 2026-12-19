@@ -16,7 +16,8 @@ import type { z } from "zod";
 import type { FactOrigins } from "@/admin/fact-origins";
 import type { FieldErrors } from "@/admin/form";
 import { formToObject } from "@/admin/form";
-import { type GeneratedCv, sectionTitles } from "@/generator/cv";
+import { type Bullet, type GeneratedCv, sectionTitles } from "@/generator/cv";
+import { byRecency, type CvCatalog, reviewPool } from "@/generator/cv-catalog";
 import {
   applyEdit,
   type CvEdit,
@@ -32,6 +33,89 @@ import { RowButton, RowControls, useRows } from "./rows";
 
 type Section = z.infer<typeof looseSectionsSchema>[number];
 type BulletValue = { text?: string; facts?: string[] };
+
+/** A bullet of a CV, as the fields of the review start from it. */
+const bulletValue = (bullet: Bullet): BulletValue =>
+  "facts" in bullet
+    ? { text: bullet.text, facts: bullet.facts }
+    : { text: bullet.text };
+
+/** Lower case, without accents: what a search compares. */
+const fold = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+/** The sections in the order a CV has them by default (`docs/regles-ats.md`). */
+const sectionOrder: Section["kind"][] = [
+  "experience",
+  "skills",
+  "education",
+  "languages",
+];
+
+/** An element the review offers to add; `group` gathers the options of a long list. */
+type Option = { id: string; label: string; group?: string };
+
+/** What each section can still receive, by the names shown in its list. */
+function optionsOf(pool: CvCatalog): Record<Section["kind"], Option[]> {
+  return {
+    experience: pool.experiences.map((item) => ({
+      id: item.experienceId,
+      label: `${item.title}, ${item.employer} (${period(item.start, item.end)})`,
+    })),
+    skills: pool.skills.map((skill) => ({
+      id: skill.skillId,
+      label: skill.label,
+      group: skill.category,
+    })),
+    education: pool.education.map((item) => ({
+      id: item.educationId,
+      label: `${item.title}, ${item.school} (${item.year})`,
+    })),
+    languages: pool.languages.map((language) => ({
+      id: language.skillId,
+      label: language.level
+        ? `${language.label} (${language.level})`
+        : language.label,
+    })),
+  };
+}
+
+/** How the list of each section asks for an element. */
+const addLabels: Record<Section["kind"], string> = {
+  experience: "Ajouter une expérience",
+  skills: "Ajouter une compétence",
+  education: "Ajouter une formation",
+  languages: "Ajouter une langue",
+};
+
+/** A section with one element, as the review starts it. */
+function sectionWith(
+  kind: Section["kind"],
+  id: string,
+  pool: CvCatalog,
+): Section {
+  switch (kind) {
+    case "experience": {
+      const item = pool.experiences.find((k) => k.experienceId === id);
+      return {
+        kind,
+        items: [
+          {
+            id,
+            title: item?.title ?? "",
+            bullets: (item?.bullets ?? []).map(bulletValue),
+          },
+        ],
+      };
+    }
+    case "skills":
+      return { kind, skills: [id] };
+    case "education":
+      return { kind, items: [{ id }] };
+    case "languages":
+      return { kind, languages: [id] };
+  }
+}
 
 /** The values sent back after a refused save: the edit's shape, loosely typed. */
 const sectionsOf = (values: unknown): Section[] =>
@@ -82,7 +166,9 @@ function blocksOf(cv: GeneratedCv): string[] {
 const FoldContext = createContext<{
   open: ReadonlySet<string>;
   toggle: (block: string) => void;
-}>({ open: new Set(), toggle: () => {} });
+  /** Opens blocks: what was just added shows its fields. */
+  show: (...blocks: string[]) => void;
+}>({ open: new Set(), toggle: () => {}, show: () => {} });
 
 /**
  * A block that folds: a section, or an Experience. Its title opens or closes it; its
@@ -167,6 +253,7 @@ export function CvEditor({
   action,
   initial,
   saved,
+  catalog,
   origins,
   photo,
   pdf,
@@ -175,6 +262,8 @@ export function CvEditor({
   initial: CvEdit;
   /** The CV as saved: employers, dates, schools come from it. */
   saved: GeneratedCv;
+  /** All the Corpus can put in a CV: what the review offers to add. */
+  catalog: CvCatalog;
   origins: FactOrigins;
   /** The Profile's photo, if it can go in a CV (PNG or JPEG). */
   photo?: { src: string; alt: string };
@@ -189,8 +278,10 @@ export function CvEditor({
     if (!next.delete(block)) next.add(block);
     setOpen(next);
   };
+  const show = (...shown: string[]) =>
+    setOpen((current) => new Set([...current, ...shown]));
   return (
-    <FoldContext value={{ open, toggle }}>
+    <FoldContext value={{ open, toggle, show }}>
       <EntryForm
         action={action}
         initial={initial}
@@ -218,12 +309,14 @@ export function CvEditor({
                 values={values}
                 errors={errors}
                 saved={saved}
+                catalog={catalog}
                 origins={origins}
                 photoAvailable={photo !== undefined}
               />
             </div>
             <LivePreview
               saved={saved}
+              catalog={catalog}
               pdf={pdf}
               {...(photo ? { photo } : {})}
             />
@@ -238,16 +331,39 @@ function CvFields({
   values,
   errors,
   saved,
+  catalog,
   origins,
   photoAvailable,
 }: {
   values: unknown;
   errors?: FieldErrors;
   saved: GeneratedCv;
+  catalog: CvCatalog;
   origins: FactOrigins;
   photoAvailable: boolean;
 }) {
+  const fold = useContext(FoldContext);
   const sections = useRows(sectionsOf(values));
+  const pool = reviewPool(saved, catalog);
+  const options = optionsOf(pool);
+  // The sections the CV no longer has, and that the Corpus can fill again.
+  const absent = sectionOrder.filter(
+    (kind) =>
+      options[kind].length > 0 &&
+      !sections.rows.some((row) => row.value.kind === kind),
+  );
+  /** A section comes back at its usual place, with the element chosen. */
+  const addSection = (kind: Section["kind"], id: string) => {
+    const rank = sectionOrder.indexOf(kind);
+    const after = sections.rows.findIndex(
+      (row) => sectionOrder.indexOf(row.value.kind) > rank,
+    );
+    sections.insert(
+      sectionWith(kind, id, pool),
+      after === -1 ? sections.rows.length : after,
+    );
+    fold.show(sectionBlock(kind), experienceBlock(id));
+  };
   const summary = bulletOf(
     values && typeof values === "object" && "summary" in values
       ? values.summary
@@ -329,11 +445,31 @@ function CvFields({
             name={`sections.${index}`}
             section={section}
             errors={errors}
-            saved={saved}
+            pool={pool}
+            catalog={catalog}
+            options={options[section.kind]}
             origins={origins}
           />
         </Block>
       ))}
+      {absent.length > 0 ? (
+        <fieldset className="m-0 min-w-0 space-y-3 border-0 border-t border-line-soft px-0 pt-4 pb-0">
+          <legend className="text-lg font-semibold">Sections absentes</legend>
+          <p className="text-sm text-muted">
+            Ajoutez un élément du Corpus : sa section revient dans le CV, à sa
+            place habituelle.
+          </p>
+          {absent.map((kind) => (
+            <AddPicker
+              key={kind}
+              label={addLabels[kind]}
+              options={options[kind]}
+              search={kind === "skills"}
+              onAdd={(id) => addSection(kind, id)}
+            />
+          ))}
+        </fieldset>
+      ) : null}
     </>
   );
 }
@@ -353,39 +489,64 @@ function SectionFields({
   name,
   section,
   errors,
-  saved,
+  pool,
+  catalog,
+  options,
   origins,
 }: {
   name: string;
   section: Section;
   errors?: FieldErrors;
-  saved: GeneratedCv;
+  /** The saved CV's elements, then all the Corpus offers besides. */
+  pool: CvCatalog;
+  catalog: CvCatalog;
+  /** Every element this section can hold; those it has are not offered. */
+  options: Option[];
   origins: FactOrigins;
 }) {
-  const savedSection = saved.sections.find(
-    (other) => other.kind === section.kind,
-  );
+  const fold = useContext(FoldContext);
+  const picker = { label: addLabels[section.kind], options };
   switch (section.kind) {
     case "experience": {
-      const known =
-        savedSection?.kind === "experience" ? savedSection.items : [];
+      const known = (id: string) =>
+        pool.experiences.find((k) => k.experienceId === id);
+      // As the form holds it; one just added starts as the Corpus has it.
+      const fieldsOf = (id: string) => {
+        const item = section.items.find((other) => other.id === id);
+        if (item) return item;
+        const base = known(id);
+        return {
+          title: base?.title ?? "",
+          bullets: (base?.bullets ?? []).map(bulletValue),
+        };
+      };
       return (
         <IdRows
           name={`${name}.items`}
           ids={section.items.map((item) => item.id)}
           rowName="l'expérience"
           errors={errors}
-          label={(id) => {
-            const item = known.find((k) => k.experienceId === id);
-            return item ? item.employer : id;
+          picker={{
+            ...picker,
+            // Before the first Experience older than it.
+            place: (ids, id) => {
+              const added = known(id);
+              if (!added) return ids.length;
+              const index = ids.findIndex((other) => {
+                const item = known(other);
+                return item !== undefined && byRecency(added, item) < 0;
+              });
+              return index === -1 ? ids.length : index;
+            },
+            onAdded: (id) => fold.show(experienceBlock(id)),
           }}
+          label={(id) => known(id)?.employer ?? id}
           block={(id) => {
-            const item = section.items.find((other) => other.id === id);
-            const base = known.find((k) => k.experienceId === id);
+            const base = known(id);
             return {
               block: experienceBlock(id),
               title: base
-                ? `${item?.title || base.title} · ${base.employer}`
+                ? `${fieldsOf(id).title || base.title} · ${base.employer}`
                 : id,
               detail: base
                 ? `${base.location} · ${period(base.start, base.end)}`
@@ -393,12 +554,16 @@ function SectionFields({
             };
           }}
           render={(id, path) => {
-            const item = section.items.find((other) => other.id === id);
+            const item = fieldsOf(id);
             return (
               <ExperienceFields
                 name={path}
-                title={item?.title ?? ""}
-                bullets={item?.bullets ?? []}
+                title={item.title}
+                bullets={item.bullets}
+                corpusBullets={(
+                  catalog.experiences.find((k) => k.experienceId === id)
+                    ?.bullets ?? []
+                ).map(bulletValue)}
                 errors={errors}
                 origins={origins}
               />
@@ -411,15 +576,27 @@ function SectionFields({
       );
     }
     case "education": {
-      const known =
-        savedSection?.kind === "education" ? savedSection.items : [];
+      const known = (id: string) =>
+        pool.education.find((k) => k.educationId === id);
       return (
         <IdRows
           name={`${name}.items`}
           ids={section.items.map((item) => item.id)}
           rowName="la formation"
+          picker={{
+            ...picker,
+            // Before the first Formation older than it.
+            place: (ids, id) => {
+              const year = known(id)?.year;
+              if (year === undefined) return ids.length;
+              const index = ids.findIndex(
+                (other) => (known(other)?.year ?? year) < year,
+              );
+              return index === -1 ? ids.length : index;
+            },
+          }}
           label={(id) => {
-            const item = known.find((k) => k.educationId === id);
+            const item = known(id);
             return item ? `${item.title} · ${item.school} · ${item.year}` : id;
           }}
           idField={(path, id) => (
@@ -428,43 +605,35 @@ function SectionFields({
         />
       );
     }
-    case "skills": {
-      const known = savedSection?.kind === "skills" ? savedSection.skills : [];
+    case "skills":
       return (
         <IdRows
           name={`${name}.skills`}
           ids={section.skills}
           rowName="la compétence"
-          label={(id) => known.find((k) => k.skillId === id)?.label ?? id}
+          picker={{ ...picker, search: true }}
+          label={(id) => pool.skills.find((k) => k.skillId === id)?.label ?? id}
           idField={(path, id) => <input type="hidden" name={path} value={id} />}
         />
       );
-    }
-    case "languages": {
-      const known =
-        savedSection?.kind === "languages" ? savedSection.languages : [];
+    case "languages":
       return (
         <IdRows
           name={`${name}.languages`}
           ids={section.languages}
           rowName="la langue"
-          label={(id) => {
-            const language = known.find((k) => k.skillId === id);
-            if (!language) return id;
-            return language.level
-              ? `${language.label} (${language.level})`
-              : language.label;
-          }}
+          picker={picker}
+          label={(id) => options.find((k) => k.id === id)?.label ?? id}
           idField={(path, id) => <input type="hidden" name={path} value={id} />}
         />
       );
-    }
   }
 }
 
 /**
- * Elements of a section, by identifier: kept, reordered or removed. Their facts stay
- * those of the Corpus; an Experience also has its title and its bullets.
+ * Elements of a section, by identifier: kept, reordered, removed, or added from the
+ * Corpus. Their facts stay those of the Corpus; an Experience also has its title and
+ * its bullets.
  */
 function IdRows({
   name,
@@ -475,58 +644,192 @@ function IdRows({
   block,
   render,
   errors,
+  picker,
 }: {
   name: string;
   ids: string[];
   rowName: string;
   label: (id: string) => string;
   idField: (path: string, id: string) => ReactNode;
+  /** The list that adds an element of the Corpus the section does not have. */
+  picker: {
+    label: string;
+    options: Option[];
+    search?: boolean;
+    /** Where the element goes among those shown; at the end without it. */
+    place?: (ids: string[], id: string) => number;
+    onAdded?: (id: string) => void;
+  };
   /** Elements with fields fold, like an Experience. */
   block?: (id: string) => { block: string; title: string; detail: string };
   render?: (id: string, path: string) => ReactNode;
   errors?: FieldErrors;
 }) {
   const rows = useRows(ids);
+  const held = rows.rows.map((row) => row.value);
+  const add = (
+    <AddPicker
+      label={picker.label}
+      options={picker.options.filter((option) => !held.includes(option.id))}
+      search={picker.search ?? false}
+      onAdd={(id) => {
+        rows.insert(id, picker.place?.(held, id) ?? held.length);
+        picker.onAdded?.(id);
+      }}
+    />
+  );
   if (rows.rows.length === 0) {
-    return <p className="text-muted">Plus rien : la section disparaîtra.</p>;
+    return (
+      <>
+        <p className="text-muted">Plus rien : la section disparaîtra.</p>
+        {add}
+      </>
+    );
   }
   return (
-    <ul className="m-0 list-none space-y-3 p-0">
-      {rows.rows.map(({ key, value: id }, index) => {
-        const path = `${name}.${index}`;
-        const controls = (
-          <RowControls
-            compact
-            name={rowName}
-            index={index}
-            count={rows.rows.length}
-            onMove={rows.move}
-            onRemove={() => rows.remove(key)}
-          />
-        );
-        const folding = block?.(id);
-        return (
-          <li key={key} ref={rows.rowRef(key)} className="rounded-xl">
-            {folding && render ? (
-              <Block
-                {...folding}
-                forceOpen={errorInside(errors, path)}
-                controls={controls}
+    <>
+      <ul className="m-0 list-none space-y-3 p-0">
+        {rows.rows.map(({ key, value: id }, index) => {
+          const path = `${name}.${index}`;
+          const controls = (
+            <RowControls
+              compact
+              name={rowName}
+              index={index}
+              count={rows.rows.length}
+              onMove={rows.move}
+              onRemove={() => rows.remove(key)}
+            />
+          );
+          const folding = block?.(id);
+          return (
+            <li key={key} ref={rows.rowRef(key)} className="rounded-xl">
+              {folding && render ? (
+                <Block
+                  {...folding}
+                  forceOpen={errorInside(errors, path)}
+                  controls={controls}
+                >
+                  {idField(path, id)}
+                  {render(id, path)}
+                </Block>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 shadow-[0_0_0_1px_var(--line)]">
+                  {idField(path, id)}
+                  <p className="m-0 font-medium text-ink">{label(id)}</p>
+                  {controls}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {add}
+    </>
+  );
+}
+
+/**
+ * The list of what a section can still receive, and its button: nothing is added by
+ * merely moving in the list (keyboard, screen readers). A long list is searched, and
+ * grouped. Its fields have no name: they are not part of the CV, nor of its changes.
+ */
+function AddPicker({
+  label,
+  options,
+  search = false,
+  onAdd,
+}: {
+  label: string;
+  options: Option[];
+  search?: boolean;
+  onAdd: (id: string) => void;
+}) {
+  const id = useId();
+  const [query, setQuery] = useState("");
+  const [choice, setChoice] = useState("");
+  const [added, setAdded] = useState("");
+  const shown = options.filter(
+    (option) =>
+      query.trim() === "" ||
+      fold(`${option.label} ${option.group ?? ""}`).includes(fold(query)),
+  );
+  // The option chosen, while it is still offered; else the first.
+  const selected = shown.find((option) => option.id === choice) ?? shown[0];
+  const groups = [...new Set(shown.map((option) => option.group ?? ""))];
+  const add = () => {
+    if (!selected) return;
+    onAdd(selected.id);
+    setAdded(`Ajouté : ${selected.label}.`);
+    setChoice("");
+  };
+  const fieldClass =
+    "block min-h-11 w-full rounded-lg bg-surface px-3 text-ink shadow-[0_0_0_1px_var(--line)]";
+  return (
+    <div className="space-y-2">
+      {options.length > 0 ? (
+        <div className="space-y-2 rounded-xl bg-neutral p-3">
+          {search ? (
+            <div className="space-y-1">
+              <label htmlFor={`${id}-search`} className="block font-medium">
+                Rechercher dans le Corpus
+              </label>
+              <input
+                id={`${id}-search`}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                // Enter adds the first match, and never sends the form.
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  add();
+                }}
+                className={fieldClass}
+              />
+            </div>
+          ) : null}
+          <div className="space-y-1">
+            <label htmlFor={`${id}-choice`} className="block font-medium">
+              {label}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <select
+                id={`${id}-choice`}
+                value={selected?.id ?? ""}
+                onChange={(event) => setChoice(event.target.value)}
+                disabled={shown.length === 0}
+                className={`${fieldClass} min-w-0 flex-1 basis-56`}
               >
-                {idField(path, id)}
-                {render(id, path)}
-              </Block>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 shadow-[0_0_0_1px_var(--line)]">
-                {idField(path, id)}
-                <p className="m-0 font-medium text-ink">{label(id)}</p>
-                {controls}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+                {shown.length === 0 ? (
+                  <option value="">Aucun résultat</option>
+                ) : null}
+                {groups.map((group) => {
+                  const inGroup = shown
+                    .filter((option) => (option.group ?? "") === group)
+                    .map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ));
+                  return group === "" ? (
+                    inGroup
+                  ) : (
+                    <optgroup key={group} label={group}>
+                      {inGroup}
+                    </optgroup>
+                  );
+                })}
+              </select>
+              <RowButton disabled={!selected} onClick={add}>
+                Ajouter
+              </RowButton>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <output className="sr-only block">{added}</output>
+    </div>
   );
 }
 
@@ -534,16 +837,24 @@ function ExperienceFields({
   name,
   title,
   bullets: initialBullets,
+  corpusBullets,
   errors,
   origins,
 }: {
   name: string;
   title: string;
   bullets: BulletValue[];
+  /** Its missions and achievements as the Corpus has them, each citing its Fait. */
+  corpusBullets: BulletValue[];
   errors?: FieldErrors;
   origins: FactOrigins;
 }) {
   const bullets = useRows(initialBullets);
+  // Those of the Corpus no bullet cites yet.
+  const cited = new Set(bullets.rows.flatMap((row) => row.value.facts ?? []));
+  const missing = corpusBullets.filter(
+    (bullet) => !(bullet.facts ?? []).some((fact) => cited.has(fact)),
+  );
   return (
     <div className="space-y-4">
       <TextField
@@ -580,7 +891,22 @@ function ExperienceFields({
             />
           </div>
         ))}
-        <RowButton onClick={() => bullets.add({})}>Ajouter une puce</RowButton>
+        {bullets.rows.length === 0 ? (
+          <p className="text-sm text-muted">
+            Sans puces, l'Expérience est mentionnée : intitulé, employeur, lieu
+            et dates.
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <RowButton onClick={() => bullets.add({})}>
+            Ajouter une puce
+          </RowButton>
+          {missing.length > 0 ? (
+            <RowButton onClick={() => bullets.addAll(missing)}>
+              Reprendre les missions du Corpus
+            </RowButton>
+          ) : null}
+        </div>
       </fieldset>
     </div>
   );
@@ -716,10 +1042,12 @@ const useWide = () =>
  */
 function LivePreview({
   saved,
+  catalog,
   pdf,
   photo,
 }: {
   saved: GeneratedCv;
+  catalog: CvCatalog;
   pdf: string;
   photo?: { src: string; alt: string };
 }) {
@@ -739,7 +1067,7 @@ function LivePreview({
     if (!form) return;
     const update = () => {
       const edit = cvEditSchema.safeParse(formToObject(new FormData(form)));
-      if (edit.success) setCv(applyEdit(saved, edit.data));
+      if (edit.success) setCv(applyEdit(saved, edit.data, catalog));
     };
     update();
     // Typing, and rows added, moved or removed.
@@ -752,7 +1080,7 @@ function LivePreview({
       form.removeEventListener("input", update);
       form.removeEventListener("reset", update);
     };
-  }, [saved]);
+  }, [saved, catalog]);
 
   const preview = (
     <aside aria-label="Aperçu du CV" className="min-w-0 space-y-3">

@@ -23,7 +23,7 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Aucune r�
 - (Rendu) Gras et italique pour les intitulés et les postes ; pas de soulignement ; espacement des caractères normal. [15][20]
 - (Rendu) Puces rondes classiques, aucun symbole inhabituel. [19]
 - (Rendu) Marges entre 1,27 et 2,54 cm, 1,9 cm par défaut. [19][20]
-- Longueur : une page ; deux pages au plus quand l'expérience pertinente le justifie. Pour tenir, couper du contenu, jamais réduire la police. [19]
+- Longueur : une page ; deux pages au plus quand l'expérience pertinente le justifie. Pour tenir, réduire le nombre de puces des Expériences détaillées, jamais réduire la police. [19]
 - Écrire chaque mot avec une casse cohérente : pas de majuscules au milieu d'un mot. [18]
 
 ## Sections et intitulés
@@ -36,6 +36,7 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Aucune r�
 - Ordre : coordonnées, titre, Profil, puis les sections par ordre d'importance pour le poste visé ; par défaut Expérience professionnelle, Compétences, Formation, Certifications, Langues (choix d'Alexandra du 2026-10-29 : les guides qui mettent la Formation d'abord visent des étudiants). [18][20][21][25]
 - Dans chaque section, ordre antichronologique (le plus récent d'abord). [19][21][24]
 - Format chronologique : chaque puce reste rattachée à son Expérience, jamais de CV « par compétences » sans postes. [15]
+- Tout le parcours figure dans le CV (décision d'Alexandra du 2026-12-19, ADR 0016) : ne proposer dans `experiences` que les Expériences à détailler, celles qui répondent à l'Annonce ou à la Cible. Les autres Expériences du Corpus sont ajoutées après coup, mentionnées sans puces (intitulé, employeur, lieu, dates), et toutes sont rangées de la plus récente à la plus ancienne : ne pas chercher à les ordonner.
 - Compétences : une seule section qui les regroupe ; outils et logiciels nommés ; savoir-être nommés explicitement. [4][23][25]
 - Langues : chaque langue suivie de son niveau CECRL (A1 à C2) ou de « langue maternelle », et du certificat (TOEIC, TOEFL…) s'il figure dans le Corpus. [4][5]
 
@@ -44,7 +45,7 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Aucune r�
 - Écrire chaque acronyme avec sa forme longue au moins une fois : « Intégration continue (CI) ». [1][2]
 - Seuls les acronymes très connus (CTO, MBA) peuvent rester seuls. [15]
 - Placer les mots-clés de l'Annonce dans le titre, le résumé, la section Compétences et les puces d'expérience. [1][19][23]
-- Ordonner les Expériences et les Compétences pour mettre en avant celles qui couvrent l'Annonce. [1]
+- Ordonner les Compétences pour mettre en avant celles qui couvrent l'Annonce. [1] (Les Expériences, elles, restent en ordre antichronologique : décision du 2026-12-19, ADR 0016.)
 - Intégrer chaque mot-clé dans une phrase qui montre son usage ; pas de liste de mots-clés hors de la section Compétences. [1][19]
 - Jamais de texte caché (police blanche, taille minuscule) ni d'instruction adressée à un logiciel. [14][23][26]
 
@@ -72,7 +73,7 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Aucune r�
 - Structure : action, projet, résultat. [20][22]
 - Donner le résultat chiffré (%, volume, budget, taille d'équipe) quand le Corpus le fournit ; sinon décrire le résultat sans chiffre. [19][20][22][24]
 - Montrer un résultat, pas une liste de tâches. [21][22]
-- De 2 à 5 puces par Expérience. [24]
+- De 2 à 5 puces par Expérience détaillée. [24] Une Expérience sans lien avec l'Annonce ne reçoit aucune puce : elle sera mentionnée.
 
 ## Langue
 - Le CV est rédigé en français (V1, décision du 2026-10-29 ; la langue de l'Annonce viendra en évolution).

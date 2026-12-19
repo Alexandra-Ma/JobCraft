@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Bullet, GeneratedCv } from "./cv";
+import { type CvCatalog, reviewPool } from "./cv-catalog";
 
 /**
  * A bullet as the review form sends it: its text, and the Faits it keeps when it is
@@ -15,8 +16,8 @@ const bulletEditSchema = z.object({
 
 /**
  * What Alexandra can change in a draft CV (ticket 06): its private name, the job title
- * aimed at, the wording, and what is kept in which order. Employers, places, dates,
- * schools and contact details stay those of the Corpus.
+ * aimed at, the wording, what is kept in which order, and what is added from the
+ * Corpus. Employers, places, dates, schools and contact details stay those of the Corpus.
  */
 export const cvEditSchema = z.object({
   name: z.string().trim().min(1, "Le nom du CV est obligatoire."),
@@ -109,26 +110,35 @@ export function toEdit(name: string, cv: GeneratedCv): CvEdit {
   };
 }
 
+/** Each identifier once, at its first place: an element is not in a CV twice. */
+function once<Item>(items: Item[], idOf: (item: Item) => string): Item[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const id = idOf(item);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 /**
  * The CV once edited: the wording and the order of the edit, the facts that do not
- * change (employer, dates, school, level…) from the saved CV. An element that is not
- * in the saved CV is ignored; a section left empty disappears.
+ * change (employer, dates, school, level…) from the saved CV, or from the catalogue of
+ * the Corpus for an element added in the review. An element that is in neither is
+ * ignored; a section left empty disappears.
  */
-export function applyEdit(saved: GeneratedCv, edit: CvEdit): GeneratedCv {
-  const savedSection = <Kind extends GeneratedCv["sections"][number]["kind"]>(
-    kind: Kind,
-  ) =>
-    saved.sections.find(
-      (section): section is Extract<typeof section, { kind: Kind }> =>
-        section.kind === kind,
-    );
+export function applyEdit(
+  saved: GeneratedCv,
+  edit: CvEdit,
+  catalog: CvCatalog,
+): GeneratedCv {
+  const pool = reviewPool(saved, catalog);
 
   const sections = edit.sections.flatMap((section): GeneratedCv["sections"] => {
     switch (section.kind) {
       case "experience": {
-        const known = savedSection("experience")?.items ?? [];
-        const items = section.items.flatMap((item) => {
-          const base = known.find((k) => k.experienceId === item.id);
+        const items = once(section.items, (item) => item.id).flatMap((item) => {
+          const base = pool.experiences.find((k) => k.experienceId === item.id);
           return base
             ? [
                 {
@@ -142,24 +152,22 @@ export function applyEdit(saved: GeneratedCv, edit: CvEdit): GeneratedCv {
         return items.length > 0 ? [{ kind: "experience", items }] : [];
       }
       case "skills": {
-        const known = savedSection("skills")?.skills ?? [];
-        const skills = section.skills.flatMap((id) =>
-          known.filter((skill) => skill.skillId === id),
-        );
+        const skills = once(section.skills, (id) => id).flatMap((id) => {
+          const skill = pool.skills.find((k) => k.skillId === id);
+          return skill ? [{ skillId: skill.skillId, label: skill.label }] : [];
+        });
         return skills.length > 0 ? [{ kind: "skills", skills }] : [];
       }
       case "education": {
-        const known = savedSection("education")?.items ?? [];
-        const items = section.items.flatMap((item) =>
-          known.filter((k) => k.educationId === item.id),
+        const items = once(section.items, (item) => item.id).flatMap((item) =>
+          pool.education.filter((k) => k.educationId === item.id),
         );
         return items.length > 0 ? [{ kind: "education", items }] : [];
       }
       // "languages", the last kind.
       default: {
-        const known = savedSection("languages")?.languages ?? [];
-        const languages = section.languages.flatMap((id) =>
-          known.filter((language) => language.skillId === id),
+        const languages = once(section.languages, (id) => id).flatMap((id) =>
+          pool.languages.filter((language) => language.skillId === id),
         );
         return languages.length > 0 ? [{ kind: "languages", languages }] : [];
       }
