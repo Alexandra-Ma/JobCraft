@@ -1,4 +1,4 @@
-import { ExternalLink, FileText, Newspaper } from "lucide-react";
+import { ExternalLink, Newspaper } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -19,7 +19,7 @@ import {
 import { requireSession } from "@/admin/session";
 import { candidatureStatusTones } from "@/admin/status-tones";
 import { GenerateFromAnnonce } from "@/components/admin/annonce-generate";
-import { CandidatureCvPreview } from "@/components/admin/candidature-cv-preview";
+import { CandidatureCvPanel } from "@/components/admin/candidature-cv-panel";
 import { NextStepForm } from "@/components/admin/candidature-next-step";
 import {
   CvChangeForm,
@@ -138,11 +138,13 @@ export default async function Candidature({
       : cv.generation !== "done" || !(cv.files || cv.content)
         ? "failed"
         : "ready";
+  const toSend = candidature.status === "a-envoyer";
+  // A CV is written for an Annonce that has its text, while the Candidature is to send.
+  const generable = toSend && annonce?.archived ? annonce : undefined;
   const step = nextStep({
     status: candidature.status,
     cv: cvReadiness,
-    // « Générer un CV » is still in the section « CV » (it joins the card in ticket 02).
-    canGenerate: false,
+    canGenerate: generable !== undefined,
     toFollowUp,
   });
 
@@ -217,11 +219,27 @@ export default async function Candidature({
                 {step.title}
               </h2>
               <div className="space-y-1 text-muted">
-                {candidature.status === "a-envoyer" ? (
+                {toSend ? (
                   <p>
-                    {cvReadiness === "writing"
-                      ? "Vous pourrez l'envoyer dès que son CV sera rédigé."
-                      : "Relisez le CV, postulez, puis déclarez l'envoi ici."}
+                    {cvReadiness === "writing" ? (
+                      <>
+                        Vous pourrez l'envoyer dès que son CV sera rédigé.{" "}
+                        <Link
+                          href={`${cvPath}/${cv?.id}`}
+                          className="font-medium text-accent underline"
+                        >
+                          Suivre sa rédaction
+                        </Link>
+                      </>
+                    ) : cvReadiness === "ready" ? (
+                      "Relisez le CV, postulez, puis déclarez l'envoi ici."
+                    ) : cvReadiness === "failed" ? (
+                      "La rédaction de son CV n'a pas abouti : relancez-la, ou choisissez un autre CV."
+                    ) : generable ? (
+                      "Commencez par son CV : générez-le, ou choisissez-en un dans le panneau « CV »."
+                    ) : (
+                      "Choisissez un CV dans le panneau « CV », postulez, puis déclarez l'envoi ici."
+                    )}
                   </p>
                 ) : (
                   <>
@@ -252,6 +270,9 @@ export default async function Candidature({
                   </>
                 )}
               </div>
+              {generable && step.primary?.kind === "generate" ? (
+                <GenerateFromAnnonce annonceId={generable.id} fromCandidature />
+              ) : null}
               <NextStepForm
                 changeStatus={changeStatusAction.bind(null, candidature.id)}
                 relance={relanceAction.bind(null, candidature.id)}
@@ -259,73 +280,10 @@ export default async function Candidature({
                 current={candidature.status}
                 statuses={statusOptions}
                 cvDraft={candidature.cv !== undefined && !candidature.cv.frozen}
-                noCv={
-                  candidature.cv === undefined &&
-                  candidature.status === "a-envoyer"
-                }
+                noCv={candidature.cv === undefined && toSend}
                 today={today}
                 undoMs={undoDelay}
               />
-            </section>
-
-            <section aria-labelledby="cv" className="space-y-3">
-              <h2 id="cv" className="text-lg font-semibold">
-                CV
-              </h2>
-              {cv ? (
-                <LinkCard
-                  href={`${cvPath}/${cv.id}`}
-                  icon={FileText}
-                  title={cv.name}
-                  badge={
-                    cv.origin === "imported"
-                      ? "importé"
-                      : cv.status === "frozen"
-                        ? "figé"
-                        : "brouillon"
-                  }
-                />
-              ) : (
-                <p className="text-muted">Aucun CV.</p>
-              )}
-              {candidature.status === "a-envoyer" ? (
-                <>
-                  {annonce?.archived ? (
-                    <GenerateFromAnnonce
-                      annonceId={annonce.id}
-                      fromCandidature
-                      busy={cv?.generation === "running"}
-                    />
-                  ) : null}
-                  <CvChangeForm
-                    action={changeCvAction.bind(null, candidature.id)}
-                    current={candidature.cv ? String(candidature.cv.id) : ""}
-                    cvs={cvStore()
-                      .list()
-                      .filter(
-                        (choice) =>
-                          choice.status === "frozen" ||
-                          choice.generation === "done" ||
-                          // Its own CV, even being written or failed.
-                          choice.id === candidature.cv?.id,
-                      )
-                      .map((choice) => ({
-                        value: String(choice.id),
-                        label:
-                          choice.status === "frozen"
-                            ? choice.name
-                            : choice.generation === "done"
-                              ? `${choice.name} (brouillon)`
-                              : `${choice.name} (pas encore rédigé)`,
-                      }))}
-                  />
-                </>
-              ) : (
-                <p className="text-sm text-muted">
-                  Elle est partie : son CV ne change plus. Pour le corriger,
-                  repassez-la à « à envoyer ».
-                </p>
-              )}
             </section>
           </div>
 
@@ -397,7 +355,46 @@ export default async function Candidature({
           aria-label="Aperçu du CV"
           className="order-2 min-w-0 lg:sticky lg:top-4 lg:self-start"
         >
-          <CandidatureCvPreview cv={cv} candidatureId={candidature.id} />
+          <CandidatureCvPanel
+            cv={cv}
+            candidatureId={candidature.id}
+            toSend={toSend}
+            change={
+              toSend ? (
+                <CvChangeForm
+                  action={changeCvAction.bind(null, candidature.id)}
+                  current={candidature.cv ? String(candidature.cv.id) : ""}
+                  cvs={cvStore()
+                    .list()
+                    .filter(
+                      (choice) =>
+                        choice.status === "frozen" ||
+                        choice.generation === "done" ||
+                        // Its own CV, even being written or failed.
+                        choice.id === candidature.cv?.id,
+                    )
+                    .map((choice) => ({
+                      value: String(choice.id),
+                      label:
+                        choice.status === "frozen"
+                          ? choice.name
+                          : choice.generation === "done"
+                            ? `${choice.name} (brouillon)`
+                            : `${choice.name} (pas encore rédigé)`,
+                    }))}
+                />
+              ) : null
+            }
+            generate={
+              generable && cvReadiness === "ready" ? (
+                <GenerateFromAnnonce
+                  annonceId={generable.id}
+                  fromCandidature
+                  another
+                />
+              ) : null
+            }
+          />
         </aside>
       </div>
     </EntryPage>

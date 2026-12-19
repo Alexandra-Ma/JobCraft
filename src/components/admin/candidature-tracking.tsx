@@ -10,7 +10,7 @@ import { valueAt } from "@/admin/form";
 import { candidatureStatusTones, toneClasses } from "@/admin/status-tones";
 import type { CandidatureStatus } from "@/corpus/candidature-store";
 import { type EntryAction, EntryForm } from "./entry-form";
-import { SelectField, TextField } from "./fields";
+import { inputClass, TextField } from "./fields";
 import { showToast } from "./toaster";
 
 type ChangeAction = (
@@ -19,9 +19,6 @@ type ChangeAction = (
 ) => Promise<ChangeState>;
 
 type Option = { value: string; label: string };
-
-const secondary =
-  "inline-flex min-h-11 items-center rounded-full bg-surface px-5 font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral disabled:opacity-60";
 
 /**
  * Tells how a change of status or a Relance ended: done, with « Annuler » for as long
@@ -127,7 +124,10 @@ export function ListStatusMenu({
   );
 }
 
-/** Changes the CV sent with a Candidature, or takes it away. */
+/**
+ * « Changer de CV », while the Candidature is to send: the CV chosen in the list is
+ * joined at once, « Aucun CV » takes it away. A wrong choice is chosen again.
+ */
 export function CvChangeForm({
   action,
   current,
@@ -148,23 +148,37 @@ export function CvChangeForm({
     if (state.done) showToast("success", state.done);
     if (state.error) showToast("error", state.error);
   });
+  const id = useId();
+  const form = useRef<HTMLFormElement>(null);
   return (
     <form
+      ref={form}
       action={formAction}
       aria-label="Changer le CV"
-      className="flex flex-wrap items-end gap-3"
+      className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-3 gap-y-1"
     >
-      <div className="min-w-0 flex-1">
-        <SelectField
-          name="cv"
-          label="Autre CV"
-          defaultValue={current}
-          options={[{ value: "", label: "Aucun CV" }, ...cvs]}
-        />
-      </div>
-      <button type="submit" disabled={pending} className={secondary}>
-        {pending ? "Enregistrement…" : "Changer le CV"}
-      </button>
+      <label htmlFor={id} className="font-medium text-ink">
+        Changer de CV
+      </label>
+      <select
+        id={id}
+        name="cv"
+        value={current}
+        disabled={pending}
+        onChange={(event) => {
+          if (event.currentTarget.value !== current) {
+            form.current?.requestSubmit();
+          }
+        }}
+        className={`${inputClass} min-w-0 flex-1 basis-40`}
+      >
+        <option value="">Aucun CV</option>
+        {cvs.map((cv) => (
+          <option key={cv.value} value={cv.value}>
+            {cv.label}
+          </option>
+        ))}
+      </select>
     </form>
   );
 }

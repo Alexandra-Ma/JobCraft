@@ -122,7 +122,7 @@ test("sent without a CV: warned first, then its CV no longer changes, until it i
   await expect(change).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "CV", exact: true }),
-  ).toContainText("son CV ne change plus");
+  ).toContainText("Elle est partie sans CV");
   await expect(warning).toHaveCount(0);
 
   await changeStatus(page, "à envoyer", "2026-10-30");
@@ -137,10 +137,12 @@ test("generate a CV from a Candidature to send: joined at once, and a way back f
   const preview = page.getByRole("complementary", { name: "Aperçu du CV" });
   await expect(preview).toContainText("Aucun CV pour l'instant.");
 
-  await page
-    .getByRole("region", { name: "CV", exact: true })
-    .getByRole("button", { name: "Générer un CV" })
-    .click();
+  // Without a CV, writing one is the next step: sending stays beside.
+  const card = page.getByRole("region", { name: "Prochaine étape" });
+  await expect(
+    card.getByRole("button", { name: "Marquer envoyée" }),
+  ).toBeVisible();
+  await card.getByRole("button", { name: "Générer un CV" }).click();
   await expect(page).toHaveURL(/\/admin\/cv\/\d+$/);
   // Its own report, not a toast: another test's CV may be done first.
   await expect(page.getByRole("region", { name: "Rapport" })).toBeVisible();
@@ -156,6 +158,23 @@ test("generate a CV from a Candidature to send: joined at once, and a way back f
   await expect(page.getByRole("region", { name: "Journal" })).toContainText(
     "CV joint : Vandelay",
   );
+  // With its CV, sending is the next step, and another CV a quiet link beside it.
+  await expect(card.getByRole("button", { name: "Générer un CV" })).toHaveCount(
+    0,
+  );
+  await expect(
+    preview.getByRole("button", { name: "Générer un nouveau CV" }),
+  ).toBeVisible();
+
+  // « Aucun CV », chosen in the list, takes it away at once.
+  await preview.getByLabel("Changer de CV").selectOption({ label: "Aucun CV" });
+  await expect(
+    page.getByRole("status").filter({ hasText: "CV retiré." }),
+  ).toBeVisible();
+  await expect(preview).toContainText("Aucun CV pour l'instant.");
+  await expect(
+    card.getByRole("button", { name: "Générer un CV" }),
+  ).toBeVisible();
 });
 
 test("relance twice: counted, dated, in the Journal and on the card of the Liste", async ({
