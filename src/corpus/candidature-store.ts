@@ -175,7 +175,7 @@ export type ChangeResult =
   | { ok: false; refusal: ChangeRefusal };
 
 /** Why the CV of a Candidature could not be changed. */
-export type CvChangeRefusal = "unknown" | "same" | "cv-unknown" | "cv-draft";
+export type CvChangeRefusal = "unknown" | "same" | "cv-unknown" | "sent";
 
 /** What a change replaced, kept in its event to undo it. */
 const beforeSchema = z.object({
@@ -706,8 +706,9 @@ export function openCandidatureStore(db: DatabaseSync) {
     },
 
     /**
-     * Changes the CV of a Candidature, or takes it away; the same rule: beyond « à
-     * envoyer », a frozen CV or none.
+     * Changes the CV of a Candidature, or takes it away, while it is « à envoyer » only:
+     * once sent, its CV (or its lack of one) is what was sent. Back to « à envoyer »,
+     * it changes again.
      */
     changeCv(
       candidatureId: number,
@@ -717,21 +718,17 @@ export function openCandidatureStore(db: DatabaseSync) {
         const current = currentOf(candidatureId);
         if (!current)
           return { ok: false as const, refusal: "unknown" as const };
+        if (current.status !== "a-envoyer") {
+          return { ok: false as const, refusal: "sent" as const };
+        }
         if ((current.cvId ?? undefined) === cvId) {
           return { ok: false as const, refusal: "same" as const };
         }
-        if (cvId !== undefined) {
-          const cv = z
-            .object({ status: z.enum(["draft", "frozen"]) })
-            .safeParse(
-              db.prepare("SELECT status FROM cvs WHERE id = ?").get(cvId),
-            );
-          if (!cv.success) {
-            return { ok: false as const, refusal: "cv-unknown" as const };
-          }
-          if (current.status !== "a-envoyer" && cv.data.status !== "frozen") {
-            return { ok: false as const, refusal: "cv-draft" as const };
-          }
+        if (
+          cvId !== undefined &&
+          !db.prepare("SELECT 1 FROM cvs WHERE id = ?").get(cvId)
+        ) {
+          return { ok: false as const, refusal: "cv-unknown" as const };
         }
         db.prepare(
           "UPDATE candidatures SET cv_id = ?, updated_at = ? WHERE id = ?",

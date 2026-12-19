@@ -184,15 +184,16 @@ describe("relancer", () => {
 });
 
 describe("le CV, les notes, la suppression", () => {
-  it("change le CV selon la même règle, et le dit au Journal", () => {
+  it("change le CV tant qu'elle est à envoyer, et le dit au Journal", () => {
     const stores = tracked("draft");
     const other = frozenCv(stores);
-    stores.candidatures.changeCv(stores.id, other);
-    stores.candidatures.setStatus(stores.id, "envoyee", "2026-10-20");
 
-    expect(stores.candidatures.changeCv(stores.id, stores.cvId)).toEqual({
+    expect(stores.candidatures.changeCv(stores.id, other)).toEqual({
+      ok: true,
+    });
+    expect(stores.candidatures.changeCv(stores.id, other)).toEqual({
       ok: false,
-      refusal: "cv-draft",
+      refusal: "same",
     });
     expect(stores.candidatures.changeCv(stores.id, undefined)).toEqual({
       ok: true,
@@ -206,6 +207,36 @@ describe("le CV, les notes, la suppression", () => {
       { from: stores.cvId, to: other },
       { from: other, to: null },
     ]);
+  });
+
+  it("ne change, n'ajoute ni ne retire plus le CV une fois partie", () => {
+    const stores = tracked("draft");
+    const other = frozenCv(stores);
+    stores.candidatures.changeCv(stores.id, other);
+    stores.candidatures.setStatus(stores.id, "envoyee", "2026-10-20");
+
+    for (const cv of [stores.cvId, undefined]) {
+      expect(stores.candidatures.changeCv(stores.id, cv)).toEqual({
+        ok: false,
+        refusal: "sent",
+      });
+    }
+    expect(stores.candidatures.get(stores.id)?.cv?.id).toBe(other);
+
+    // Sent without a CV: none can be added either.
+    stores.candidatures.setStatus(stores.id, "a-envoyer", "2026-10-21");
+    stores.candidatures.changeCv(stores.id, undefined);
+    stores.candidatures.setStatus(stores.id, "envoyee", "2026-10-22");
+    expect(stores.candidatures.changeCv(stores.id, other)).toEqual({
+      ok: false,
+      refusal: "sent",
+    });
+
+    // The way out: back to « à envoyer », it changes again.
+    stores.candidatures.setStatus(stores.id, "a-envoyer", "2026-10-23");
+    expect(stores.candidatures.changeCv(stores.id, other)).toEqual({
+      ok: true,
+    });
   });
 
   it("garde les notes", () => {

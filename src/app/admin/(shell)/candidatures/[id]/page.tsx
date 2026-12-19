@@ -221,6 +221,10 @@ export default async function Candidature({
                 current={candidature.status}
                 statuses={statusOptions}
                 cvDraft={candidature.cv !== undefined && !candidature.cv.frozen}
+                noCv={
+                  candidature.cv === undefined &&
+                  candidature.status === "a-envoyer"
+                }
                 today={today}
                 undoMs={undoDelay}
               />
@@ -261,25 +265,31 @@ export default async function Candidature({
               ) : (
                 <p className="text-muted">Aucun CV.</p>
               )}
-              <CvChangeForm
-                action={changeCvAction.bind(null, candidature.id)}
-                current={candidature.cv ? String(candidature.cv.id) : ""}
-                cvs={cvStore()
-                  .list()
-                  .filter(
-                    (choice) =>
-                      choice.status === "frozen" ||
-                      (candidature.status === "a-envoyer" &&
-                        choice.generation === "done"),
-                  )
-                  .map((choice) => ({
-                    value: String(choice.id),
-                    label:
-                      choice.status === "frozen"
-                        ? choice.name
-                        : `${choice.name} (brouillon)`,
-                  }))}
-              />
+              {candidature.status === "a-envoyer" ? (
+                <CvChangeForm
+                  action={changeCvAction.bind(null, candidature.id)}
+                  current={candidature.cv ? String(candidature.cv.id) : ""}
+                  cvs={cvStore()
+                    .list()
+                    .filter(
+                      (choice) =>
+                        choice.status === "frozen" ||
+                        choice.generation === "done",
+                    )
+                    .map((choice) => ({
+                      value: String(choice.id),
+                      label:
+                        choice.status === "frozen"
+                          ? choice.name
+                          : `${choice.name} (brouillon)`,
+                    }))}
+                />
+              ) : (
+                <p className="text-sm text-muted">
+                  Elle est partie : son CV ne change plus. Pour le corriger,
+                  repassez-la à « à envoyer ».
+                </p>
+              )}
             </section>
           </div>
 

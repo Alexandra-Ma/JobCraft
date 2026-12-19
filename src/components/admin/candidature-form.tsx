@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import type { CandidatureFormState } from "@/admin/candidature-actions";
+import { NoCvWarning } from "./candidature-tracking";
 import { SelectField, TextField } from "./fields";
 import { showToast } from "./toaster";
 
@@ -154,6 +155,7 @@ export function CandidatureForm({
                 : "Une Candidature sans Annonce : envoyée à l'entreprise directement."
               : "L'Annonce passera à « retenue »."}
       </p>
+      {status === "envoyee" && cvId === "" ? <NoCvWarning /> : null}
       {setAside ? (
         <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm">
           Cette Annonce est écartée : créer sa Candidature la reprendra et la

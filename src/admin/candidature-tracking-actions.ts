@@ -44,8 +44,7 @@ const cvRefusals: Record<CvChangeRefusal, string> = {
   unknown: "Cette Candidature n'existe plus.",
   same: "C'est déjà son CV.",
   "cv-unknown": "Ce CV n'existe plus.",
-  "cv-draft":
-    "Une Candidature envoyée part avec un CV figé : choisissez un CV figé, ou aucun.",
+  sent: "Cette Candidature est partie\u00a0: son CV ne change plus. Repassez-la à «\u00a0à envoyer\u00a0» pour le corriger.",
 };
 
 const changeSchema = z.object({

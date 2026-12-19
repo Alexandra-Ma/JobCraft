@@ -55,6 +55,36 @@ test("change the status on a date, then undo it from the toast", async ({
   await expect(page.getByRole("main")).toContainText("pas encore envoyée");
 });
 
+test("sent without a CV: warned first, then its CV no longer changes, until it is back to send", async ({
+  page,
+}) => {
+  await logIn(page);
+  await candidature(page, job("Dev Nim"));
+  const status = page.getByRole("form", { name: "Changer le statut" });
+  const warning = status
+    .getByRole("note")
+    .filter({ hasText: "Aucun CV sur cette Candidature" });
+  const change = page.getByRole("form", { name: "Changer le CV" });
+  await expect(change).toBeVisible();
+
+  // It warns, it does not block.
+  await status.getByLabel("Nouveau statut").selectOption({ label: "envoyée" });
+  await expect(warning).toBeVisible();
+  await changeStatus(page, "envoyée", "2026-10-29");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Statut changé : envoyée." }),
+  ).toBeVisible();
+
+  await expect(change).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "CV", exact: true }),
+  ).toContainText("son CV ne change plus");
+  await expect(warning).toHaveCount(0);
+
+  await changeStatus(page, "à envoyer", "2026-10-30");
+  await expect(change).toBeVisible();
+});
+
 test("relance twice: counted, dated, in the Journal and on the card of the Liste", async ({
   page,
 }) => {
