@@ -443,6 +443,12 @@ export const migrations: Migration[] = [
         model TEXT,
         input_tokens INTEGER NOT NULL DEFAULT 0,
         output_tokens INTEGER NOT NULL DEFAULT 0,
+        -- How many times it was written: a new writing replaces what the page shows.
+        version INTEGER NOT NULL DEFAULT 0,
+        -- Edited by hand since it was written.
+        edited INTEGER NOT NULL DEFAULT 0,
+        -- The letter's PDF kept as sent, in the folder of the CV files.
+        file TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         PRIMARY KEY (candidature_id, kind)

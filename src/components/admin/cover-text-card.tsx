@@ -3,9 +3,14 @@
 import { PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type FieldErrors, valueAt } from "@/admin/form";
-import type { CoverTextRow } from "@/corpus/cover-text-store";
+import { type CoverTextKind, coverTextKinds } from "@/corpus/cover-text-kinds";
 import { missingOf, passages } from "@/generator/passages";
 import { useCoverTextView } from "./cover-text-context";
+import {
+  coverTextLabels,
+  type TextState,
+  type TextStates,
+} from "./cover-text-labels";
 import { type EntryAction, EntryForm } from "./entry-form";
 import { TextField } from "./fields";
 
@@ -14,31 +19,29 @@ const secondary =
 
 const note = "rounded-lg bg-accent-soft px-3 py-2 text-sm text-ink";
 
-/** The length a message aims at (`docs/regles-lettre.md`). */
-const aimed = "visé : 600 à 1\u00a0000";
-
-export type MessageState = Pick<CoverTextRow, "text" | "generation" | "error">;
+const isWritten = (text: TextState | undefined): text is TextState =>
+  text !== undefined && text.text !== "";
 
 /**
- * « Lettre et message » of a Candidature still to send: its Précisions, then its
- * Message d'accompagnement, written on demand in the background and edited by hand.
- * One form: « Rédiger le message » saves the Précisions it writes from.
+ * « Lettre et message » of a Candidature still to send: its Précisions, then its Lettre
+ * de motivation and its Message d'accompagnement, each written on demand in the
+ * background and edited by hand. One form: « Rédiger… » saves the Précisions it writes
+ * from, and what was typed in the other text.
  */
 export function CoverTextCard({
   action,
   cancel,
   precisions,
-  message,
+  texts,
   unavailable,
 }: {
   action: EntryAction;
-  cancel: () => Promise<void>;
+  cancel: Record<CoverTextKind, () => Promise<void>>;
   precisions: string;
-  message: MessageState | undefined;
+  texts: TextStates;
   /** Why no text can be written, when no Provider is configured. */
   unavailable: string | undefined;
 }) {
-  const written = message !== undefined && message.text !== "";
   return (
     <section
       aria-labelledby="cover-texts"
@@ -49,9 +52,19 @@ export function CoverTextCard({
       </h2>
       <EntryForm
         // A text just written replaces what the form held.
-        key={message?.generation ?? "none"}
+        key={coverTextKinds
+          .map((kind) => `${texts[kind]?.generation}-${texts[kind]?.version}`)
+          .join("|")}
         action={action}
-        initial={{ precisions, ...(written ? { message: message.text } : {}) }}
+        initial={{
+          precisions,
+          ...Object.fromEntries(
+            coverTextKinds.flatMap((kind) => {
+              const text = texts[kind];
+              return isWritten(text) ? [[kind, text.text]] : [];
+            }),
+          ),
+        }}
         label="Lettre et message"
         languages={false}
         savedMessage="Lettre et message : enregistré."
@@ -60,7 +73,7 @@ export function CoverTextCard({
             values={values}
             errors={errors}
             cancel={cancel}
-            message={message}
+            texts={texts}
             unavailable={unavailable}
           />
         )}
@@ -73,28 +86,20 @@ function Fields({
   values,
   errors,
   cancel,
-  message,
+  texts,
   unavailable,
 }: {
   values: unknown;
   errors: FieldErrors | undefined;
-  cancel: () => Promise<void>;
-  message: MessageState | undefined;
+  cancel: Record<CoverTextKind, () => Promise<void>>;
+  texts: TextStates;
   unavailable: string | undefined;
 }) {
-  const { showTab, typeMessage } = useCoverTextView();
+  const { kind: chosen, showTab } = useCoverTextView();
   const [precisions, setPrecisions] = useState(valueAt(values, "precisions"));
-  const written = message !== undefined && message.text !== "";
-  const shown = valueAt(values, "message");
-  const [text, setText] = useState(shown);
-  // The preview shows what this field holds, from its first display (a saved text, or
-  // the saved one back after « Annuler les modifications »).
-  useEffect(() => {
-    typeMessage(written ? shown : null);
-    return () => typeMessage(null);
-  }, [typeMessage, written, shown]);
-  const left = passages(text);
-  const running = message?.generation === "running";
+  const nothingWritten = coverTextKinds.every(
+    (kind) => !isWritten(texts[kind]),
+  );
 
   return (
     <>
@@ -109,33 +114,99 @@ function Fields({
         rows={4}
         onInput={setPrecisions}
       />
-      {precisions.trim() === "" && !written ? (
+      {precisions.trim() === "" && nothingWritten ? (
         <p className={note}>
           Sans Précisions, la motivation sera un Passage à compléter : rien
           n'est inventé à votre place.
         </p>
       ) : null}
 
+      {/* biome-ignore lint/a11y/useSemanticElements: a group of two toggle buttons, not a form's fieldset */}
+      <div
+        role="group"
+        aria-label="Texte à rédiger"
+        className="flex max-w-full flex-wrap gap-1 self-start rounded-3xl bg-neutral p-1"
+      >
+        {coverTextKinds.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={chosen === kind}
+            onClick={() => showTab(kind)}
+            className="min-h-10 rounded-full px-4 font-semibold text-muted aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1px_var(--line)]"
+          >
+            {coverTextLabels[kind].name}
+          </button>
+        ))}
+      </div>
+
+      {coverTextKinds.map((kind) => (
+        // Both stay in the form: what was typed in the one not shown is not lost.
+        <div key={kind} hidden={chosen !== kind} className="space-y-4">
+          <TextBlock
+            kind={kind}
+            text={texts[kind]}
+            shown={valueAt(values, kind)}
+            errors={errors}
+            cancel={cancel[kind]}
+            unavailable={unavailable}
+          />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** One text of the card: its writing under way, its failure, its field, or its button. */
+function TextBlock({
+  kind,
+  text,
+  shown,
+  errors,
+  cancel,
+  unavailable,
+}: {
+  kind: CoverTextKind;
+  text: TextState | undefined;
+  /** What its field holds at first: the saved text, or the one sent with an error. */
+  shown: string;
+  errors: FieldErrors | undefined;
+  cancel: () => Promise<void>;
+  unavailable: string | undefined;
+}) {
+  const { showTab, typeText } = useCoverTextView();
+  const labels = coverTextLabels[kind];
+  const written = isWritten(text);
+  const [typed, setTyped] = useState(shown);
+  // The preview shows what this field holds, from its first display (a saved text, or
+  // the saved one back after « Annuler les modifications »).
+  useEffect(() => {
+    typeText(kind, written ? shown : null);
+    return () => typeText(kind, null);
+  }, [typeText, kind, written, shown]);
+  const left = passages(typed);
+  const running = text?.generation === "running";
+
+  return (
+    <>
       {running ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <output className="font-medium">
-            Rédaction du message en cours…
-          </output>
+          <output className="font-medium">{labels.running}</output>
           <button type="submit" formAction={cancel} className={secondary}>
             Annuler la rédaction
           </button>
         </div>
       ) : null}
 
-      {!running && message?.generation === "failed" ? (
+      {!running && text?.generation === "failed" ? (
         <p className="text-sm text-error">
-          La rédaction du message a échoué
-          {message.error ? ` : ${message.error}` : "."}
+          La rédaction {labels.ofThe} a échoué
+          {text.error ? ` : ${text.error}` : "."}
         </p>
       ) : null}
-      {!running && message?.generation === "cancelled" && !written ? (
+      {!running && text?.generation === "cancelled" && !written ? (
         <p className="text-sm text-muted">
-          La rédaction du message a été annulée.
+          La rédaction {labels.ofThe} a été annulée.
         </p>
       ) : null}
 
@@ -151,40 +222,41 @@ function Fields({
             </p>
           ) : null}
           <TextField
-            name="message"
-            label="Message d'accompagnement"
+            name={kind}
+            label={labels.name}
             defaultValue={shown}
             errors={errors}
             multiline
-            rows={12}
+            rows={labels.rows}
             onInput={(value) => {
-              setText(value);
-              typeMessage(value);
+              setTyped(value);
+              typeText(kind, value);
             }}
           />
           <p className="text-sm text-muted tabular-nums">
-            {text.length.toLocaleString("fr-FR")} caractère
-            {text.length > 1 ? "s" : ""} ({aimed})
+            {labels.size(typed)}
           </p>
         </div>
       ) : null}
 
       {!written && !running ? (
         <div className="space-y-2">
+          <p className="text-muted">{labels.none}</p>
           <button
             type="submit"
             name="intent"
-            value="write-message"
+            value={`write-${kind}`}
             disabled={unavailable !== undefined}
-            onClick={() => showTab("message")}
+            onClick={() => showTab(kind)}
             className={secondary}
           >
             <PenLine aria-hidden="true" size={16} />
-            Rédiger le message
+            {labels.write}
           </button>
-          {unavailable ? (
-            <p className="text-sm text-muted">{unavailable}</p>
-          ) : null}
+          <p className="text-sm text-muted">
+            {unavailable ??
+              "La rédaction se fait en arrière-plan, depuis le Corpus, l'Annonce et le CV de cette Candidature. Vous pouvez quitter la page."}
+          </p>
         </div>
       ) : null}
     </>

@@ -3,6 +3,7 @@ import type { CandidatureRow } from "@/corpus/candidature-store";
 import type { CoverTextKind } from "@/corpus/cover-text-store";
 import type { CvRow } from "@/corpus/cv-store";
 import type { CoverMaterial } from "@/generator/cover-prompt";
+import type { LetterAim } from "@/generator/letter-layout";
 
 /** The text of an Annonce a letter can quote: none for one imported without it. */
 export const annonceTextOf = (annonce: AnnonceRow | undefined) =>
@@ -54,5 +55,20 @@ export function coverMaterialOf(
       ? { cv: { title: cv.content.header.title, experiences: detailed } }
       : {}),
     precisions: candidature.precisions,
+  };
+}
+
+/** What the head of a Candidature's letter is laid out from; none for a Transmission. */
+export function letterAimOf(
+  candidature: CandidatureRow,
+  annonce: AnnonceRow | undefined,
+): LetterAim | undefined {
+  if (candidature.type === "transmission") return undefined;
+  const text = annonceTextOf(annonce);
+  return {
+    type: candidature.type,
+    ...(candidature.title ? { title: candidature.title } : {}),
+    ...(candidature.recipient ? { recipient: candidature.recipient } : {}),
+    ...(text ? { annonceText: text } : {}),
   };
 }

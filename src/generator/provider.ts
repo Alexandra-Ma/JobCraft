@@ -95,8 +95,8 @@ function demoAnalysis(content: string) {
 }
 
 /**
- * A message without a LLM: the job, the first mission of the Corpus, the Précisions as
- * they are (or a Passage à compléter without them), the usual formulas.
+ * A letter or a message without a LLM: the job, the first missions of the Corpus, the
+ * Précisions as they are (or a Passage à compléter without them), the usual formulas.
  */
 function demoCoverText(request: GenerationRequest) {
   const corpus = promptCorpusSchema.parse(
@@ -105,13 +105,26 @@ function demoCoverText(request: GenerationRequest) {
   const material = coverMaterialSchema.parse(
     JSON.parse(afterHeading(request.content)),
   );
-  const mission = corpus.experiences[0]?.missions[0];
-  const proof = corpus.facts.find((fact) => fact.path === mission);
+  const letter = material.format === "letter";
+  const text = new Map(corpus.facts.map((fact) => [fact.path, fact.text]));
+  const proofs = (corpus.experiences[0]?.missions ?? [])
+    .slice(0, letter ? 2 : 1)
+    .flatMap((path) => {
+      const proof = text.get(path);
+      return proof
+        ? [{ origin: "parcours" as const, text: proof, facts: [path] }]
+        : [];
+    });
   const job = material.annonce?.title ?? material.title;
   const company = material.annonce?.company ?? material.recipient;
+  const formula = (paragraph: string) => ({
+    origin: "formule" as const,
+    text: paragraph,
+    facts: [],
+  });
   const output: CoverDraft = {
     paragraphs: [
-      { origin: "formule", text: "Bonjour,", facts: [] },
+      formula(letter ? "Madame, Monsieur," : "Bonjour,"),
       {
         origin: material.annonce ? "annonce" : "precisions",
         text: job
@@ -119,15 +132,7 @@ function demoCoverText(request: GenerationRequest) {
           : `Je vous propose ma candidature${company ? ` chez ${company}` : ""}.`,
         facts: [],
       },
-      ...(proof
-        ? [
-            {
-              origin: "parcours" as const,
-              text: proof.text,
-              facts: [proof.path],
-            },
-          ]
-        : []),
+      ...proofs,
       material.precisions.trim() === ""
         ? {
             origin: "passage" as const,
@@ -139,12 +144,19 @@ function demoCoverText(request: GenerationRequest) {
             text: material.precisions.trim(),
             facts: [],
           },
-      {
-        origin: "formule",
-        text: "Mon CV est joint. Je suis disponible pour un échange.",
-        facts: [],
-      },
-      { origin: "formule", text: "Cordialement,", facts: [] },
+      ...(material.instruction
+        ? [formula(`(Consigne suivie : ${material.instruction})`)]
+        : []),
+      formula(
+        letter
+          ? "Je suis disponible pour un entretien."
+          : "Mon CV est joint. Je suis disponible pour un échange.",
+      ),
+      formula(
+        letter
+          ? "Veuillez agréer, Madame, Monsieur, mes salutations distinguées."
+          : "Cordialement,",
+      ),
     ],
   };
   return { output, model: "demo", inputTokens: 0, outputTokens: 0 };

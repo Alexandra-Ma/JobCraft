@@ -10,8 +10,9 @@ import {
   relanceAction,
   saveNotesAction,
 } from "@/admin/candidature-tracking-actions";
+import { letterAimOf } from "@/admin/cover-material";
 import {
-  cancelMessageAction,
+  cancelCoverTextAction,
   saveCoverTextsAction,
 } from "@/admin/cover-text-actions";
 import {
@@ -33,6 +34,7 @@ import {
 } from "@/components/admin/candidature-tracking";
 import { CoverTextCard } from "@/components/admin/cover-text-card";
 import { CoverTextView } from "@/components/admin/cover-text-context";
+import type { TextState } from "@/components/admin/cover-text-labels";
 import { EntryPage } from "@/components/admin/entry-page";
 import { LinkCard } from "@/components/admin/link-card";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -49,9 +51,11 @@ import {
   parisToday,
   undoDelay,
 } from "@/corpus/candidature-store";
-import { coverTextStore } from "@/corpus/cover-text-store";
+import { type CoverTextKind, coverTextStore } from "@/corpus/cover-text-store";
 import { cvStore } from "@/corpus/cv-store";
 import { settingsStore } from "@/corpus/settings-store";
+import { corpusStore } from "@/corpus/store";
+import { letterFileName, letterHead } from "@/generator/letter-layout";
 import { providerFromEnv } from "@/generator/provider-from-env";
 
 // Reads the session: navigating here waits for the server (no instant navigation).
@@ -113,6 +117,8 @@ function eventText(event: CandidatureEvent): string {
     }
     case "message-written":
       return "Message rédigé";
+    case "letter-written":
+      return "Lettre rédigée";
     default:
       return event.type;
   }
@@ -159,18 +165,25 @@ export default async function Candidature({
     toFollowUp,
   });
 
-  // Its Message d'accompagnement: a Transmission has none.
-  const withTexts = candidature.type !== "transmission";
-  const stored = withTexts
-    ? coverTextStore().get(candidature.id, "message")
-    : undefined;
-  const message = stored
-    ? {
-        text: stored.text,
-        generation: stored.generation,
-        ...(stored.error ? { error: stored.error } : {}),
-      }
-    : undefined;
+  // Its letter and its message: a Transmission has none.
+  const letterAim = letterAimOf(candidature, annonce);
+  const textOf = (kind: CoverTextKind): TextState | undefined => {
+    const stored = letterAim
+      ? coverTextStore().get(candidature.id, kind)
+      : undefined;
+    return stored
+      ? {
+          text: stored.text,
+          generation: stored.generation,
+          ...(stored.error ? { error: stored.error } : {}),
+          version: stored.version,
+          edited: stored.edited,
+          report: stored.report,
+        }
+      : undefined;
+  };
+  const coverTexts = { letter: textOf("letter"), message: textOf("message") };
+  const corpus = corpusStore().readComplete();
   const provider = providerFromEnv();
   const cvPanel = (
     <CandidatureCvPanel
@@ -352,12 +365,23 @@ export default async function Candidature({
                   undoMs={undoDelay}
                 />
               </section>
-              {withTexts && toSend ? (
+              {letterAim && toSend ? (
                 <CoverTextCard
                   action={saveCoverTextsAction.bind(null, candidature.id)}
-                  cancel={cancelMessageAction.bind(null, candidature.id)}
+                  cancel={{
+                    letter: cancelCoverTextAction.bind(
+                      null,
+                      candidature.id,
+                      "letter",
+                    ),
+                    message: cancelCoverTextAction.bind(
+                      null,
+                      candidature.id,
+                      "message",
+                    ),
+                  }}
                   precisions={candidature.precisions}
-                  message={message}
+                  texts={coverTexts}
                   unavailable={
                     "unavailable" in provider ? provider.unavailable : undefined
                   }
@@ -423,14 +447,24 @@ export default async function Candidature({
           </div>
           <aside
             aria-label={
-              withTexts ? "Aperçu du CV et du message" : "Aperçu du CV"
+              letterAim
+                ? "Aperçu du CV, de la lettre et du message"
+                : "Aperçu du CV"
             }
             className="order-2 min-w-0 lg:sticky lg:top-4 lg:self-start"
           >
-            {withTexts ? (
+            {letterAim ? (
               <CandidaturePanels
                 cv={cvPanel}
-                message={message}
+                texts={coverTexts}
+                letter={{
+                  head: letterHead(corpus, letterAim),
+                  name: letterFileName(
+                    corpus.profile.name,
+                    candidature.recipient,
+                  ),
+                  href: `/admin/lettre-fichiers/${candidature.id}`,
+                }}
                 toSend={toSend}
               />
             ) : (

@@ -4,7 +4,11 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { annonceStore } from "@/corpus/annonce-store";
 import { candidatureStore } from "@/corpus/candidature-store";
-import { coverTextStore } from "@/corpus/cover-text-store";
+import {
+  type CoverTextKind,
+  coverTextKinds,
+  coverTextStore,
+} from "@/corpus/cover-text-store";
 import { cvStore } from "@/corpus/cv-store";
 import { corpusStore } from "@/corpus/store";
 import { cancelCoverText, trackCoverText } from "@/generator/cover-background";
@@ -14,8 +18,22 @@ import { annonceTextOf, coverMaterialOf } from "./cover-material";
 import { type FormState, savedLineBreaks } from "./form";
 import { requireSession } from "./session";
 
-/** The submit button that asks for the message to be written, not only saved. */
-const writeMessage = "write-message";
+/** The submit buttons that ask for a text to be written, not only saved. */
+const writeIntents: Record<string, CoverTextKind> = {
+  "write-letter": "letter",
+  "write-message": "message",
+};
+
+const names: Record<CoverTextKind, { the: string; The: string }> = {
+  letter: { the: "la lettre", The: "La lettre" },
+  message: { the: "le message", The: "Le message" },
+};
+
+const locked =
+  "La Candidature n'est plus « à envoyer » : ses textes ne changent plus. Repassez-la à « à envoyer » pour les corriger.";
+
+/** The longest instruction given for one version of a text. */
+const maxInstruction = 500;
 
 const textOf = (formData: FormData, name: string) => {
   const raw = formData.get(name);
@@ -23,9 +41,10 @@ const textOf = (formData: FormData, name: string) => {
 };
 
 /**
- * Saves the Précisions of a Candidature and its message as edited by hand; asked by
- * « Rédiger le message », starts its writing in the background (ADR 0005), from what
- * was just saved.
+ * Saves the Précisions of a Candidature and its letter and message as edited by hand;
+ * asked by « Rédiger… » or « Régénérer », starts the writing of one of them in the
+ * background (ADR 0005), from what was just saved. Written again, a text is replaced:
+ * no history. The instruction typed for this version goes with it, and is not kept.
  */
 export async function saveCoverTextsAction(
   candidatureId: number,
@@ -35,8 +54,14 @@ export async function saveCoverTextsAction(
   await requireSession();
   const submission = previous.submission + 1;
   const precisions = textOf(formData, "precisions") ?? "";
-  const message = textOf(formData, "message");
-  const values = { precisions, ...(message === undefined ? {} : { message }) };
+  const typed = coverTextKinds.flatMap((kind) => {
+    const text = textOf(formData, kind);
+    return text === undefined ? [] : [{ kind, text }];
+  });
+  const values = {
+    precisions,
+    ...Object.fromEntries(typed.map(({ kind, text }) => [kind, text])),
+  };
   const refused = (errors: Record<string, string>): FormState => ({
     submission,
     values,
@@ -49,25 +74,26 @@ export async function saveCoverTextsAction(
   if (candidature.type === "transmission") {
     return refused({ "": "Une Transmission n'a ni lettre ni message." });
   }
-  if (candidature.status !== "a-envoyer") {
+  if (candidature.status !== "a-envoyer") return refused({ "": locked });
+  const empty = typed.find(({ text }) => text === "");
+  if (empty) {
     return refused({
-      "": "La Candidature n'est plus « à envoyer » : ses textes ne changent plus.",
+      [empty.kind]: `${names[empty.kind].The} ne peut pas être vide.`,
     });
-  }
-  if (message === "") {
-    return refused({ message: "Le message ne peut pas être vide." });
   }
   candidatures.savePrecisions(candidatureId, precisions);
   const texts = coverTextStore();
-  if (message !== undefined) {
-    const saved = texts.saveText(candidatureId, "message", message);
+  for (const { kind, text } of typed) {
+    const saved = texts.saveText(candidatureId, kind, text);
     if (!saved.ok && saved.refusal === "running") {
       return refused({
-        "": "Le message est en cours de rédaction : il se modifie ensuite.",
+        "": `${names[kind].The} est en cours de rédaction : il se modifie ensuite.`,
       });
     }
   }
-  if (formData.get("intent") !== writeMessage) {
+  const intent = formData.get("intent");
+  const kind = typeof intent === "string" ? writeIntents[intent] : undefined;
+  if (!kind) {
     refresh();
     return { submission, values, saved: true };
   }
@@ -84,9 +110,13 @@ export async function saveCoverTextsAction(
         "Sans texte d'Annonce, les Précisions sont nécessaires : dites à qui vous écrivez et pourquoi.",
     });
   }
+  const instruction = (textOf(formData, "$instruction") ?? "").slice(
+    0,
+    maxInstruction,
+  );
   const cv = candidature.cv ? cvStore().get(candidature.cv.id) : undefined;
   const material = coverMaterialOf(
-    "message",
+    kind,
     { ...candidature, precisions },
     annonce,
     cv,
@@ -94,23 +124,23 @@ export async function saveCoverTextsAction(
   if (!material) {
     return refused({ "": "Une Transmission n'a ni lettre ni message." });
   }
-  const started = texts.start(candidatureId, "message");
+  const started = texts.start(candidatureId, kind);
   if (!started.ok) {
     return refused({
       "":
         started.refusal === "running"
-          ? "Le message est déjà en cours de rédaction."
-          : "La Candidature n'est plus « à envoyer » : ses textes ne changent plus.",
+          ? `${names[kind].The} est déjà en cours de rédaction.`
+          : locked,
     });
   }
   const { provider } = choice;
   // Runs after the response: the page shows the writing under way meanwhile.
   after(() =>
-    trackCoverText(candidatureId, "message", (signal) =>
+    trackCoverText(candidatureId, kind, (signal) =>
       runCoverGeneration(
         candidatureId,
         corpusStore().readComplete(),
-        material,
+        { ...material, ...(instruction ? { instruction } : {}) },
         provider,
         coverTextStore(),
         signal,
@@ -121,9 +151,12 @@ export async function saveCoverTextsAction(
   return { submission, values, saved: true };
 }
 
-/** Cancels the writing of the message under way. */
-export async function cancelMessageAction(candidatureId: number) {
+/** Cancels the writing of a text under way. */
+export async function cancelCoverTextAction(
+  candidatureId: number,
+  kind: CoverTextKind,
+) {
   await requireSession();
-  cancelCoverText(coverTextStore(), candidatureId, "message");
+  cancelCoverText(coverTextStore(), candidatureId, kind);
   refresh();
 }

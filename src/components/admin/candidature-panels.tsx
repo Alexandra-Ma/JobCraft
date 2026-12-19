@@ -1,55 +1,106 @@
 "use client";
 
-import { Copy } from "lucide-react";
+import { Copy, Download, ExternalLink } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId } from "react";
 import type { Tone } from "@/admin/status-tones";
-import { missingOf, passages, splitAtPassages } from "@/generator/passages";
-import type { MessageState } from "./cover-text-card";
+import { type CoverTextKind, coverTextKinds } from "@/corpus/cover-text-kinds";
+import type { LetterHead } from "@/generator/letter-layout";
+import {
+  missingOf,
+  paragraphsOf,
+  passages,
+  splitAtPassages,
+} from "@/generator/passages";
 import { type PreviewTab, useCoverTextView } from "./cover-text-context";
+import { coverTextLabels, type TextStates } from "./cover-text-labels";
 import { StatusBadge } from "./status-badge";
 import { showToast } from "./toaster";
 
-const tabs: { id: PreviewTab; label: string }[] = [
-  { id: "cv", label: "CV" },
-  { id: "message", label: "Message" },
-];
+const order: PreviewTab[] = ["cv", ...coverTextKinds];
 
 const button =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-surface px-4 font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-surface px-4 font-medium text-ink no-underline shadow-[0_0_0_1px_var(--line)] hover:bg-neutral disabled:opacity-60";
 
 const strip = "border-t border-line-soft bg-page px-4 py-3 text-sm text-muted";
 
+/** What the letter of a Candidature is laid out with, and its file. */
+export type LetterFile = {
+  head: LetterHead;
+  /** « Prenom_Nom_Lettre_Entreprise.pdf ». */
+  name: string;
+  /** Where its PDF is served. */
+  href: string;
+};
+
+/** A text with its Passages à compléter set apart. */
+function Marked({ text }: { text: string }) {
+  return splitAtPassages(text).map((part, index) =>
+    part.passage ? (
+      <mark
+        // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a text have no other identity
+        key={index}
+        className="rounded bg-accent-soft px-1 font-medium text-accent"
+      >
+        {part.text}
+      </mark>
+    ) : (
+      part.text
+    ),
+  );
+}
+
 /**
- * What leaves with a Candidature, beside it: its CV (the panel it always had) and its
- * Message d'accompagnement, one tab each. The CV comes first.
+ * What leaves with a Candidature, beside it: its CV (the panel it always had), its
+ * Lettre de motivation and its Message d'accompagnement, one tab each. The CV comes
+ * first.
  */
 export function CandidaturePanels({
   cv,
-  message,
+  texts,
+  letter,
   toSend,
 }: {
   cv: ReactNode;
-  message: MessageState | undefined;
+  texts: TextStates;
+  letter: LetterFile;
   toSend: boolean;
 }) {
-  const { tab, showTab, message: typed } = useCoverTextView();
+  const { tab, showTab, typed } = useCoverTextView();
   const id = useId();
-  const text = typed ?? message?.text ?? "";
-  const left = passages(text);
-  const state: { label: string; tone: Tone } =
-    message?.generation === "running"
-      ? { label: "en cours", tone: "neutral" }
-      : text === ""
-        ? { label: "à rédiger", tone: "neutral" }
-        : left.length > 0
-          ? { label: "à compléter", tone: "warning" }
-          : { label: "prêt", tone: "success" };
+  const shown = (kind: CoverTextKind) => typed[kind] ?? texts[kind]?.text ?? "";
+  const stateOf = (kind: CoverTextKind): { label: string; tone: Tone } => {
+    const text = shown(kind);
+    if (texts[kind]?.generation === "running") {
+      return { label: "en cours", tone: "neutral" };
+    }
+    if (text === "") return { label: "à rédiger", tone: "neutral" };
+    if (passages(text).length > 0) {
+      return { label: "à compléter", tone: "warning" };
+    }
+    return toSend
+      ? { label: "prêt", tone: "success" }
+      : { label: "figé", tone: "neutral" };
+  };
 
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    const next = tab === "cv" ? "message" : "cv";
+    const step =
+      event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (step === 0) return;
+    const next =
+      order[(order.indexOf(tab) + step + order.length) % order.length] ?? "cv";
     showTab(next);
     document.getElementById(`${id}-tab-${next}`)?.focus();
+  };
+
+  const copy = (text: string, done: string) => {
+    navigator.clipboard.writeText(text).then(
+      () => showToast("success", done),
+      () =>
+        showToast(
+          "error",
+          "La copie a échoué : sélectionnez le texte à la main.",
+        ),
+    );
   };
 
   return (
@@ -60,7 +111,7 @@ export function CandidaturePanels({
         onKeyDown={move}
         className="flex flex-wrap gap-2"
       >
-        {tabs.map(({ id: name, label }) => (
+        {order.map((name) => (
           <button
             key={name}
             type="button"
@@ -72,10 +123,12 @@ export function CandidaturePanels({
             onClick={() => showTab(name)}
             className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-neutral aria-selected:bg-brand aria-selected:text-white aria-selected:shadow-none"
           >
-            {label}
-            {name === "message" ? (
-              <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
-            ) : null}
+            {name === "cv" ? "CV" : coverTextLabels[name].tab}
+            {name === "cv" ? null : (
+              <StatusBadge tone={stateOf(name).tone}>
+                {stateOf(name).label}
+              </StatusBadge>
+            )}
           </button>
         ))}
       </div>
@@ -89,91 +142,183 @@ export function CandidaturePanels({
         {cv}
       </div>
 
-      <div
-        role="tabpanel"
-        id={`${id}-panel-message`}
-        aria-labelledby={`${id}-tab-message`}
-        hidden={tab !== "message"}
-      >
-        <section
-          aria-labelledby={`${id}-message`}
-          className="overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_var(--line)]"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
-            <h2
-              id={`${id}-message`}
-              className="text-xs font-semibold uppercase tracking-wider text-muted"
+      {coverTextKinds.map((kind) => {
+        const text = shown(kind);
+        const left = passages(text);
+        const labels = coverTextLabels[kind];
+        const blocked = left.length > 0;
+        return (
+          <div
+            key={kind}
+            role="tabpanel"
+            id={`${id}-panel-${kind}`}
+            aria-labelledby={`${id}-tab-${kind}`}
+            hidden={tab !== kind}
+          >
+            <section
+              aria-labelledby={`${id}-${kind}`}
+              className="overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_var(--line)]"
             >
-              Message d'accompagnement
-            </h2>
-            {text === "" ? null : (
-              <button
-                type="button"
-                disabled={left.length > 0}
-                aria-describedby={left.length > 0 ? `${id}-blocked` : undefined}
-                onClick={() => {
-                  navigator.clipboard.writeText(text).then(
-                    () => showToast("success", "Message copié."),
-                    () =>
-                      showToast(
-                        "error",
-                        "La copie a échoué : sélectionnez le texte à la main.",
-                      ),
-                  );
-                }}
-                className={button}
-              >
-                <Copy aria-hidden="true" size={16} />
-                Copier
-              </button>
-            )}
-          </div>
-          {left.length > 0 ? (
-            <p id={`${id}-blocked`} className={strip}>
-              Indisponible tant qu'il reste un Passage à compléter :{" "}
-              {left.map((passage) => `« ${missingOf(passage)} »`).join(", ")}.
-            </p>
-          ) : !toSend && text !== "" ? (
-            <p className={strip}>
-              Le message tel qu'envoyé : il ne change plus. Pour le corriger,
-              repassez la Candidature à «&nbsp;à envoyer&nbsp;».
-            </p>
-          ) : null}
-          <div className="space-y-3 border-t border-line-soft px-4 py-6">
-            {message?.generation === "running" ? (
-              <p className="text-muted">Message en cours de rédaction.</p>
-            ) : text === "" ? (
-              <p className="text-muted">
-                Pas encore de message.
-                {toSend
-                  ? " Rédigez-le depuis «\u00a0Lettre et message\u00a0»."
-                  : null}
-              </p>
-            ) : (
-              <>
-                <p className="m-0 whitespace-pre-wrap break-words rounded-2xl bg-page p-4">
-                  {splitAtPassages(text).map((part, index) =>
-                    part.passage ? (
-                      <mark
-                        // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a text have no other identity
-                        key={index}
-                        className="rounded bg-accent-soft px-1 font-medium text-accent"
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
+                <div className="min-w-0">
+                  <h2
+                    id={`${id}-${kind}`}
+                    className="text-xs font-semibold uppercase tracking-wider text-muted"
+                  >
+                    {labels.name}
+                  </h2>
+                  {kind === "letter" && text !== "" ? (
+                    <p className="m-0 text-sm text-muted [overflow-wrap:anywhere]">
+                      {letter.name}
+                    </p>
+                  ) : null}
+                </div>
+                {text === "" ? null : (
+                  <div className="flex flex-wrap gap-2">
+                    {kind === "letter" && !blocked ? (
+                      <>
+                        <a
+                          href={letter.href}
+                          download
+                          aria-label="Télécharger le PDF de la lettre"
+                          className={button}
+                        >
+                          <Download aria-hidden="true" size={16} />
+                          PDF
+                        </a>
+                        <a
+                          href={`${letter.href}?apercu`}
+                          target="_blank"
+                          rel="noopener"
+                          aria-label="Ouvrir le PDF de la lettre dans un onglet"
+                          className={`${button} w-11 px-0`}
+                        >
+                          <ExternalLink aria-hidden="true" size={16} />
+                        </a>
+                      </>
+                    ) : null}
+                    {kind === "letter" && blocked ? (
+                      <button
+                        type="button"
+                        disabled
+                        aria-describedby={`${id}-${kind}-blocked`}
+                        className={button}
                       >
-                        {part.text}
-                      </mark>
-                    ) : (
-                      part.text
-                    ),
-                  )}
+                        <Download aria-hidden="true" size={16} />
+                        PDF
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      disabled={blocked}
+                      aria-describedby={
+                        blocked ? `${id}-${kind}-blocked` : undefined
+                      }
+                      onClick={() =>
+                        copy(
+                          text,
+                          kind === "letter"
+                            ? "Texte de la lettre copié."
+                            : "Message copié.",
+                        )
+                      }
+                      className={button}
+                    >
+                      <Copy aria-hidden="true" size={16} />
+                      {kind === "letter" ? "Copier le texte" : "Copier"}
+                    </button>
+                  </div>
+                )}
+              </div>
+              {blocked ? (
+                <p id={`${id}-${kind}-blocked`} className={strip}>
+                  Indisponible tant qu'il reste un Passage à compléter :{" "}
+                  {left
+                    .map((passage) => `« ${missingOf(passage)} »`)
+                    .join(", ")}
+                  .
                 </p>
-                <p className="text-sm text-muted">
-                  À coller dans le champ de la Plateforme ou dans le corps d'un
-                  e-mail.
+              ) : !toSend && text !== "" ? (
+                <p className={strip}>
+                  Le texte tel qu'envoyé. Pour le corriger, repassez la
+                  Candidature à «&nbsp;à envoyer&nbsp;».
                 </p>
-              </>
-            )}
+              ) : kind === "letter" && text !== "" ? (
+                <p className={strip}>
+                  Le PDF reprend le texte enregistré ; «&nbsp;Copier le
+                  texte&nbsp;» copie la lettre sans son en-tête, pour un e-mail.
+                </p>
+              ) : null}
+              <div className="space-y-3 border-t border-line-soft px-4 py-6">
+                {texts[kind]?.generation === "running" ? (
+                  <p className="text-muted">
+                    {kind === "letter"
+                      ? "Lettre en cours de rédaction."
+                      : "Message en cours de rédaction."}
+                  </p>
+                ) : text === "" ? (
+                  <p className="text-muted">
+                    {labels.none}
+                    {toSend
+                      ? ` Rédigez-${kind === "letter" ? "la" : "le"} depuis «\u00a0Lettre et message\u00a0».`
+                      : null}
+                  </p>
+                ) : kind === "letter" ? (
+                  <LetterPreview head={letter.head} text={text} />
+                ) : (
+                  <>
+                    <p className="m-0 whitespace-pre-wrap break-words rounded-2xl bg-page p-4">
+                      <Marked text={text} />
+                    </p>
+                    <p className="text-sm text-muted">
+                      À coller dans le champ de la Plateforme ou dans le corps
+                      d'un e-mail.
+                    </p>
+                  </>
+                )}
+              </div>
+            </section>
           </div>
-        </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The letter as its PDF lays it out (`render-letter-pdf.tsx`): the banner of the
+ * Profil, who it goes to, the place and the date, the object, the text as typed.
+ */
+function LetterPreview({ head, text }: { head: LetterHead; text: string }) {
+  return (
+    <div className="space-y-4 rounded-lg bg-white p-4 text-sm text-[#1e2d47] shadow-[0_0_0_1px_var(--line)] sm:p-8">
+      <div className="rounded-xl bg-[#eef2ff] p-4">
+        <p className="m-0 text-lg font-bold text-[#1a35a3]">{head.name}</p>
+        <p className="m-0 font-bold">{head.title}</p>
+        {head.contacts.map((contact) => (
+          <p
+            key={contact}
+            className="m-0 text-[#4a5872] [overflow-wrap:anywhere]"
+          >
+            {contact}
+          </p>
+        ))}
+      </div>
+      <div className="text-right">
+        {head.recipient ? <p className="m-0">{head.recipient}</p> : null}
+        <p className="m-0 text-[#4a5872]">{head.placeAndDate}</p>
+      </div>
+      <p className="m-0 font-bold">Objet : {head.object}</p>
+      <div className="space-y-3">
+        {paragraphsOf(text).map((paragraph, index) => (
+          <p
+            // biome-ignore lint/suspicious/noArrayIndexKey: two paragraphs may share a text; the order is the identity.
+            key={index}
+            className="m-0 whitespace-pre-wrap break-words"
+          >
+            <Marked text={paragraph} />
+          </p>
+        ))}
       </div>
     </div>
   );

@@ -29,3 +29,14 @@ export function splitAtPassages(
     .map((part, index) => ({ text: part, passage: index % 2 === 1 }))
     .filter((part) => part.text !== "");
 }
+
+/** The paragraphs of a text: separated by an empty line. */
+export const paragraphsOf = (text: string) =>
+  text
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+
+/** The words of a text: what a letter's length is counted in. */
+export const wordCount = (text: string) =>
+  text.trim() === "" ? 0 : text.trim().split(/\s+/).length;

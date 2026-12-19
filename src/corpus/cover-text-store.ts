@@ -2,12 +2,10 @@ import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { recoverInterruptedCoverTexts } from "@/generator/cover-background";
 import { parisToday } from "./candidature-store.ts";
+import { type CoverTextKind, coverTextKinds } from "./cover-text-kinds.ts";
 import { corpusStore } from "./store.ts";
 
-/** The two texts of a Candidature: its Lettre de motivation, its Message d'accompagnement. */
-export const coverTextKinds = ["letter", "message"] as const;
-
-export type CoverTextKind = (typeof coverTextKinds)[number];
+export { type CoverTextKind, coverTextKinds };
 
 export const coverTextGenerations = [
   "running",
@@ -44,6 +42,12 @@ export type CoverTextRow = {
   model?: string;
   inputTokens: number;
   outputTokens: number;
+  /** How many times it was written. */
+  version: number;
+  /** Edited by hand since it was written. */
+  edited: boolean;
+  /** The letter's PDF kept as sent, by its name in the folder of the CV files. */
+  file?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -68,6 +72,9 @@ const rowSchema = z.object({
   model: z.string().nullable(),
   input_tokens: z.number(),
   output_tokens: z.number(),
+  version: z.number(),
+  edited: z.number(),
+  file: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -84,6 +91,9 @@ function toRow(raw: unknown): CoverTextRow {
     ...(row.model ? { model: row.model } : {}),
     inputTokens: row.input_tokens,
     outputTokens: row.output_tokens,
+    version: row.version,
+    edited: row.edited === 1,
+    ...(row.file ? { file: row.file } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -195,7 +205,7 @@ export function openCoverTextStore(db: DatabaseSync) {
         const at = now();
         const changed = db
           .prepare(
-            "UPDATE candidature_texts SET text = ?, report = ?, model = ?, input_tokens = ?, output_tokens = ?, generation = 'done', error = NULL, updated_at = ? WHERE candidature_id = ? AND kind = ? AND generation = 'running'",
+            "UPDATE candidature_texts SET text = ?, report = ?, model = ?, input_tokens = ?, output_tokens = ?, generation = 'done', error = NULL, version = version + 1, edited = 0, updated_at = ? WHERE candidature_id = ? AND kind = ? AND generation = 'running'",
           )
           .run(
             written.text,
@@ -245,11 +255,23 @@ export function openCoverTextStore(db: DatabaseSync) {
         if (row.generation === "running") {
           return { ok: false as const, refusal: "running" as const };
         }
+        if (row.text === text) return { ok: true as const };
         db.prepare(
-          "UPDATE candidature_texts SET text = ?, updated_at = ? WHERE candidature_id = ? AND kind = ?",
+          "UPDATE candidature_texts SET text = ?, edited = 1, updated_at = ? WHERE candidature_id = ? AND kind = ?",
         ).run(text, now(), candidatureId, kind);
         return { ok: true as const };
       });
+    },
+
+    /** Notes the PDF kept as sent, or forgets it once the text can change again. */
+    setFile(
+      candidatureId: number,
+      kind: CoverTextKind,
+      file: string | undefined,
+    ): void {
+      db.prepare(
+        "UPDATE candidature_texts SET file = ? WHERE candidature_id = ? AND kind = ?",
+      ).run(file ?? null, candidatureId, kind);
     },
 
     /** Where every writing stands, for the live follow-up. */

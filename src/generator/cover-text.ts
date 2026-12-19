@@ -57,7 +57,7 @@ const fold = (text: string) =>
  * a paragraph on the parcours keeps the Faits that exist and goes if none does; one
  * said to come from the Précisions or the Annonce when there is none becomes a Passage
  * à compléter or goes; without Précisions, the motivation is a Passage. No more than
- * three Passages; the signature (name, phone of the Profil) is added here.
+ * three Passages; the signature is added here (the name; for a message, the phone too).
  */
 export function assembleCoverText(
   corpus: Corpus,
@@ -119,10 +119,12 @@ export function assembleCoverText(
     });
   }
   const body = withinMaxPassages(paragraphs.map(({ text }) => text));
-  const phone = corpus.contact.phone;
+  // A message carries the phone under the name; a letter has it in its header.
+  const phone = sources.kind === "message" ? corpus.contact.phone : undefined;
   const signature = [name, ...(phone ? [phone] : [])].join("\n");
-  // The signature follows « Cordialement, » on the next line.
-  const closed = paragraphs.at(-1)?.formula ?? false;
+  // In a message, the signature follows « Cordialement, » on the next line.
+  const closed =
+    sources.kind === "message" && (paragraphs.at(-1)?.formula ?? false);
   return {
     text: `${body.join("\n\n")}${closed ? "\n" : "\n\n"}${signature}`,
     report,

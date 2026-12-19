@@ -49,15 +49,25 @@ const card = (page: Page) =>
 const form = (page: Page) =>
   page.getByRole("form", { name: "Lettre et message" });
 const preview = (page: Page) =>
-  page.getByRole("complementary", { name: "Aperçu du CV et du message" });
+  page.getByRole("complementary", {
+    name: "Aperçu du CV, de la lettre et du message",
+  });
 
 const axe = (page: Page) =>
   new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
 
+/** Shows the message in the card: the letter comes first. */
+const choose = (page: Page) =>
+  form(page)
+    .getByRole("group", { name: "Texte à rédiger" })
+    .getByRole("button", { name: "Message d'accompagnement" })
+    .click();
+
 /** Writes the message from the card, and waits for its text. */
 async function write(page: Page) {
+  await choose(page);
   await form(page).getByRole("button", { name: "Rédiger le message" }).click();
   await expect(form(page).getByLabel("Message d'accompagnement")).toBeVisible();
 }
@@ -186,6 +196,7 @@ test("a Candidature spontanée needs its Précisions to write a message", async 
   await logIn(page);
   await direct(page, "Spontanée", job("Initech"));
 
+  await choose(page);
   await form(page).getByRole("button", { name: "Rédiger le message" }).click();
   const precisions = form(page).getByLabel("Précisions");
   await expect(precisions).toHaveAttribute("aria-invalid", "true");
@@ -231,7 +242,7 @@ test("once sent, the message no longer changes", async ({ page }) => {
     .click();
   const panel = preview(page).getByRole("tabpanel", { name: /Message/ });
   await expect(panel).toContainText("Votre produit m'intéresse.");
-  await expect(panel).toContainText("Le message tel qu'envoyé");
+  await expect(panel).toContainText("Le texte tel qu'envoyé.");
 });
 
 test("on a 320 px phone, the card and the message fit the screen", async ({
@@ -242,7 +253,7 @@ test("on a 320 px phone, the card and the message fit the screen", async ({
   await page.setViewportSize({ width: 320, height: 700 });
   await write(page);
 
-  for (const tab of ["CV", /Message/]) {
+  for (const tab of ["CV", /Lettre/, /Message/]) {
     await preview(page).getByRole("tab", { name: tab }).click();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
