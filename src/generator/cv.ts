@@ -142,6 +142,16 @@ export const generatedCvSchema = z.object({
 
 export type GeneratedCv = z.infer<typeof generatedCvSchema>;
 
+type SectionOf<Kind extends GeneratedCv["sections"][number]["kind"]> = Extract<
+  GeneratedCv["sections"][number],
+  { kind: Kind }
+>;
+/** An Experience of a CV: détaillée with bullets, mentionnée without (ADR 0016). */
+export type ExperienceItem = SectionOf<"experience">["items"][number];
+export type EducationItem = SectionOf<"education">["items"][number];
+export type SkillItem = SectionOf<"skills">["skills"][number];
+export type LanguageItem = SectionOf<"languages">["languages"][number];
+
 /** What the CV covers of the Annonce or the Cible, and its Écarts. */
 export const reportSchema = z.object({
   keywords: z.array(z.object({ term: z.string(), facts: z.array(z.string()) })),

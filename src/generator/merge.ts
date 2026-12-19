@@ -1,5 +1,6 @@
 import type { Corpus } from "@/corpus/schema";
 import type { Bullet, Cible, CvDraft, GeneratedCv, Report } from "./cv";
+import { byRecency, educationItem, experienceItem } from "./cv-catalog";
 import { factIndex } from "./facts";
 
 /** Lower case, without accents, to compare names. */
@@ -10,6 +11,7 @@ const fold = (text: string) =>
  * Builds the CV from what the Provider proposed, keeping only what the Corpus backs
  * (the safeguard against invention, spec of the generator):
  * - an unknown identifier is set aside;
+ * - every Experience of the Corpus is there: detailed by the Provider, or mentioned;
  * - employer, place, dates, school, year and contact details come from the Corpus;
  * - a job title outside the Corpus title and its variants is replaced by the Corpus title;
  * - a Skill must exist (identifier, name or synonym);
@@ -64,7 +66,7 @@ export function mergeDraft(
     "Profil",
   ) ?? { text: corpus.profile.summary.fr, facts: ["profile/summary"] };
 
-  const experienceItems = draft.experiences.flatMap((proposed) => {
+  const detailedItems = draft.experiences.flatMap((proposed) => {
     const experience = corpus.experiences.find((e) => e.id === proposed.id);
     if (!experience) {
       removed.push(`Expérience inconnue : ${proposed.id}`);
@@ -81,14 +83,10 @@ export function mergeDraft(
       );
     }
     return [
-      {
-        experienceId: experience.id,
-        title: chosen ?? experience.title.fr,
-        employer: experience.employer.name,
-        location: experience.employer.location,
-        start: experience.period.start,
-        ...(experience.period.end ? { end: experience.period.end } : {}),
-        bullets: proposed.bullets.flatMap((proposedBullet) => {
+      experienceItem(
+        experience,
+        chosen ?? experience.title.fr,
+        proposed.bullets.flatMap((proposedBullet) => {
           const kept = bullet(
             proposedBullet.text,
             proposedBullet.facts,
@@ -96,9 +94,18 @@ export function mergeDraft(
           );
           return kept ? [kept] : [];
         }),
-      },
+      ),
     ];
   });
+  // The whole career shows (ADR 0016): the Experiences the Provider did not detail
+  // are mentioned, without bullets, and all go from the most recent to the oldest.
+  const detailed = new Set(detailedItems.map((item) => item.experienceId));
+  const experienceItems = [
+    ...detailedItems,
+    ...corpus.experiences
+      .filter((experience) => !detailed.has(experience.id))
+      .map((experience) => experienceItem(experience)),
+  ].sort(byRecency);
 
   // A Skill by its identifier, its names or its synonyms; languages go apart.
   const languageCategories = new Set(
@@ -127,15 +134,7 @@ export function mergeDraft(
       removed.push(`Formation inconnue : ${id}`);
       return [];
     }
-    return [
-      {
-        educationId: entry.id,
-        title: entry.title.fr,
-        school: entry.school.name,
-        location: entry.school.location,
-        year: entry.year,
-      },
-    ];
+    return [educationItem(entry)];
   });
 
   const skills = chosenSkills
