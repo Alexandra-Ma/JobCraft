@@ -118,7 +118,7 @@ Le parcours d'Alexandra comprend des Expériences hors du développement. Quand 
 
 ## Cas particuliers
 
-- **Via un Intermédiaire** : la lettre s'adresse à lui. Le « vous » porte sur le poste, le secteur et le contexte décrits dans l'Annonce. Ne rien écrire sur l'employeur s'il n'est pas nommé ; ne pas flatter le cabinet. Pas de Passage à compléter sur « pourquoi cette entreprise » quand elle est tue : la motivation porte sur le poste. (Décision du projet, par analogie avec [10] : aucune source ne traite ce cas.)
+- **Via un Intermédiaire** (case cochée par Alexandra sur la Candidature) : la lettre ou le message s'adresse à lui. Le « vous » porte sur le poste, le secteur et le contexte décrits dans l'Annonce. Ne rien écrire sur l'employeur s'il n'est pas nommé ; ne pas flatter le cabinet. Pas de Passage à compléter sur « pourquoi cette entreprise » quand elle est tue : la motivation porte sur le poste. (Décision du projet, par analogie avec [10] : aucune source ne traite ce cas.)
 - **Candidature spontanée** : pas d'offre. L'accroche dit pourquoi cette entreprise et le type de poste visé, d'après les Précisions. [2][3][35] Les preuves répondent aux besoins que les Précisions supposent à l'entreprise. [35][36] Objet : « Candidature spontanée », suivi du poste visé. [4]
 - **Annonce réduite à un extrait** : n'utiliser que ce que l'extrait dit ; le reste est un Passage à compléter.
 

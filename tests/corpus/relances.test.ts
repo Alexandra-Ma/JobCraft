@@ -178,6 +178,7 @@ describe("à relancer", () => {
       ...fields,
       notes: "",
       precisions: "",
+      viaIntermediary: false,
       createdAt: "",
       updatedAt: "",
     }));

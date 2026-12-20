@@ -118,6 +118,28 @@ describe("Garde-fou d'un texte (ADR 0017)", () => {
     ]);
   });
 
+  it("via un Intermédiaire, sans Précisions, aucun Passage ne demande pourquoi cette entreprise", () => {
+    const { text, report } = assembleCoverText(corpus(), full, {
+      ...sources,
+      precisions: "",
+      viaIntermediary: true,
+    });
+
+    expect(passages(text)).toEqual([]);
+    // What claimed to come from the Précisions goes: there are none.
+    expect(text).not.toContain("me motive");
+    expect(report.removed).toContain("Votre refonte en React me motive.");
+  });
+
+  it("via un Intermédiaire, les Précisions gardent leur paragraphe", () => {
+    const { text } = assembleCoverText(corpus(), full, {
+      ...sources,
+      viaIntermediary: true,
+    });
+
+    expect(text).toContain("Votre refonte en React me motive.");
+  });
+
   it("sans Précisions ni Passage proposé, la motivation est ajoutée en Passage avant la formule finale", () => {
     const { text } = assembleCoverText(
       corpus(),
@@ -354,6 +376,36 @@ describe("Rédaction d'un message", () => {
       generation: "failed",
       text: "",
     });
+  });
+
+  it("via un Intermédiaire, le prompt le dit et le message de démonstration n'a aucun Passage", async () => {
+    const through: CoverMaterial = {
+      ...material,
+      annonce: {
+        title: "Développeuse React",
+        intermediary: "Cabinet Dupont",
+        text: "Notre client recherche une développeuse React.",
+      },
+      precisions: "",
+      viaIntermediary: true,
+    };
+    const prompt = buildCoverPrompt(corpus(), through);
+    expect(prompt.system).toContain("Quand `viaIntermediary` est vrai");
+    expect(prompt.content).toContain('"viaIntermediary":true');
+    expect(prompt.content).toContain('"intermediary":"Cabinet Dupont"');
+
+    const id = candidature();
+    await runCoverGeneration(
+      id,
+      corpus(),
+      through,
+      demoProvider,
+      coverTextStore(),
+    );
+
+    const text = coverTextStore().get(id, "message");
+    expect(text?.generation).toBe("done");
+    expect(passages(text?.text ?? "")).toEqual([]);
   });
 
   it("le Provider de démonstration écrit un message, avec un Passage sans Précisions", async () => {

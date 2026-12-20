@@ -55,12 +55,15 @@ export async function saveCoverTextsAction(
   await requireSession();
   const submission = previous.submission + 1;
   const precisions = textOf(formData, "precisions") ?? "";
+  // The box is only shown for an answer to an Annonce.
+  const viaIntermediary = formData.get("viaIntermediary") === "true";
   const typed = coverTextKinds.flatMap((kind) => {
     const text = textOf(formData, kind);
     return text === undefined ? [] : [{ kind, text }];
   });
   const values = {
     precisions,
+    viaIntermediary: viaIntermediary ? "true" : "",
     ...Object.fromEntries(typed.map(({ kind, text }) => [kind, text])),
   };
   const refused = (errors: Record<string, string>): FormState => ({
@@ -83,6 +86,7 @@ export async function saveCoverTextsAction(
     });
   }
   candidatures.savePrecisions(candidatureId, precisions);
+  candidatures.saveViaIntermediary(candidatureId, viaIntermediary);
   const texts = coverTextStore();
   for (const { kind, text } of typed) {
     const saved = texts.saveText(candidatureId, kind, text);
@@ -118,7 +122,7 @@ export async function saveCoverTextsAction(
   const cv = candidature.cv ? cvStore().get(candidature.cv.id) : undefined;
   const material = coverMaterialOf(
     kind,
-    { ...candidature, precisions },
+    { ...candidature, precisions, viaIntermediary },
     annonce,
     cv,
   );

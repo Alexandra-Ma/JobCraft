@@ -63,6 +63,7 @@ export async function runCoverGeneration(
       kind,
       annonce: Boolean(material.annonce?.text),
       precisions: material.precisions,
+      viaIntermediary: material.viaIntermediary ?? false,
     });
     if (report.facts.length === 0) {
       // Nothing of the parcours is left: not a text to send.

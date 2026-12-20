@@ -11,7 +11,8 @@ export const annonceTextOf = (annonce: AnnonceRow | undefined) =>
 
 /**
  * What the letter or the message of a Candidature is written from, besides the Corpus:
- * its Annonce and its archived text, its CV if it is written, its Précisions. Nothing
+ * its Annonce and its archived text, its CV if it is written, its Précisions, and
+ * whether the Annonce goes through an Intermédiaire who does not name the employer. Nothing
  * for a Transmission, which has neither.
  */
 export function coverMaterialOf(
@@ -41,8 +42,11 @@ export function coverMaterialOf(
       ? {
           annonce: {
             title: annonce.annonce.title,
+            // Through an Intermédiaire, the company the Annonce names is the firm.
             ...(annonce.annonce.company
-              ? { company: annonce.annonce.company }
+              ? candidature.viaIntermediary
+                ? { intermediary: annonce.annonce.company }
+                : { company: annonce.annonce.company }
               : {}),
             ...(annonce.annonce.plateforme
               ? { plateforme: annonce.annonce.plateforme }
@@ -55,6 +59,9 @@ export function coverMaterialOf(
       ? { cv: { title: cv.content.header.title, experiences: detailed } }
       : {}),
     precisions: candidature.precisions,
+    ...(annonce && candidature.viaIntermediary
+      ? { viaIntermediary: true }
+      : {}),
   };
 }
 

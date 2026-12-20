@@ -19,7 +19,7 @@ export const coverMaterialSchema = z.object({
       plateforme: z.string().optional(),
       /** Its archived text; none for an Annonce imported without it. */
       text: z.string().optional(),
-      /** The recruiting firm or the IT services company between Alexandra and the employer. */
+      /** The Intermédiaire who published the Annonce, when its name is known. */
       intermediary: z.string().optional(),
     })
     .optional(),
@@ -28,6 +28,8 @@ export const coverMaterialSchema = z.object({
     .object({ title: z.string(), experiences: z.array(z.string()) })
     .optional(),
   precisions: z.string(),
+  /** The Annonce is published by an Intermédiaire: the employer is not named. */
+  viaIntermediary: z.boolean().optional(),
   /** What Alexandra asks of this version only, when she has the text written again. */
   instruction: z.string().optional(),
 });
@@ -56,6 +58,7 @@ Rédige le texte en JSON, au format demandé : \`paragraphs\`, dans l'ordre du t
 - La phrase d'ouverture qui annonce la candidature et nomme le poste est d'origine \`annonce\` ; elle peut ouvrir un paragraphe \`parcours\` quand la première preuve la suit.
 - \`passage\` : un Passage à compléter ; \`text\` ne contient que ce qui manque (« pourquoi cette entreprise »), sans crochets.
 \`facts\` reste vide pour toute autre origine que \`parcours\`.
+Quand \`viaIntermediary\` est vrai, l'Annonce est publiée par un Intermédiaire (\`annonce.intermediary\` donne son nom s'il est connu) et l'employeur n'est pas nommé : applique le cas « Via un Intermédiaire » des règles. Le texte s'adresse à l'Intermédiaire sans le flatter, n'écris rien sur l'employeur que les Précisions ne disent pas, n'écris aucun Passage à compléter sur l'entreprise, et fais porter la motivation sur le poste, dans un paragraphe \`annonce\`.
 Avant de rendre le texte, relis-le comme le recruteur : chaque phrase est complète, chaque Fait est relié au poste, aucune phrase ne tient en quelques mots, et le texte se lit d'un trait.
 N'écris pas la signature : le code ajoute le prénom et le nom après la formule de politesse (et le téléphone, pour un message). Pour une lettre, n'écris ni l'en-tête, ni le destinataire, ni le lieu et la date, ni l'objet : le code les met en page ; commence à la formule d'appel.
 `;
