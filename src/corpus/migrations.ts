@@ -460,4 +460,12 @@ export const migrations: Migration[] = [
       "ALTER TABLE candidatures ADD COLUMN precisions TEXT NOT NULL DEFAULT ''",
     );
   },
+  // 22: the Annonce of a Candidature is published by an Intermédiaire, the employer unnamed.
+  (db) => {
+    const columns = db.prepare("PRAGMA table_info(candidatures)").all();
+    if (columns.some((column) => column.name === "via_intermediary")) return;
+    db.exec(
+      "ALTER TABLE candidatures ADD COLUMN via_intermediary INTEGER NOT NULL DEFAULT 0",
+    );
+  },
 ];

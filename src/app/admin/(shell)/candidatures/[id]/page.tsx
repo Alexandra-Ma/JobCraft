@@ -413,6 +413,11 @@ export default async function Candidature({
                       </p>
                     </div>
                   )}
+                  {candidature.viaIntermediary ? (
+                    <p className="text-muted">
+                      Annonce publiée par un Intermédiaire, employeur non nommé.
+                    </p>
+                  ) : null}
                 </section>
               ) : null}
               {letterAim && toSend ? (
@@ -431,6 +436,11 @@ export default async function Candidature({
                     ),
                   }}
                   precisions={candidature.precisions}
+                  viaIntermediary={
+                    candidature.type === "annonce"
+                      ? candidature.viaIntermediary
+                      : undefined
+                  }
                   texts={coverTexts}
                   origins={originsOf(
                     corpus,

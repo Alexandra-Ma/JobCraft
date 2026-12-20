@@ -190,6 +190,33 @@ test("the Précisions are saved, and written into the message", async ({
   ).toContainText("prêt");
 });
 
+test("through an Intermédiaire, the message asks nothing about the company", async ({
+  page,
+}) => {
+  await logIn(page);
+  await candidature(page, job("Cabinet"));
+
+  const box = form(page).getByLabel(
+    "Annonce publiée par un Intermédiaire, employeur non nommé",
+  );
+  await expect(box).not.toBeChecked();
+  await expect(form(page)).toContainText("Sans Précisions, la motivation");
+  await box.check();
+  await expect(form(page)).not.toContainText("Sans Précisions, la motivation");
+
+  await write(page);
+  await expect(
+    form(page).getByLabel("Message d'accompagnement"),
+  ).not.toHaveValue(/À compléter/);
+  // The box is kept with the Candidature.
+  await page.reload();
+  await expect(
+    form(page).getByLabel(
+      "Annonce publiée par un Intermédiaire, employeur non nommé",
+    ),
+  ).toBeChecked();
+});
+
 test("a Candidature spontanée needs its Précisions to write a message", async ({
   page,
 }) => {

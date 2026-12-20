@@ -3,7 +3,7 @@ import { z } from "zod";
 import { corpusStore } from "./store.ts";
 
 /** The longest Consignes de rédaction, and the longest Lettre modèle, in characters. */
-export const maxWritingInstructions = 2000;
+export const maxWritingInstructions = 2500;
 export const maxModelLetter = 3000;
 
 /**

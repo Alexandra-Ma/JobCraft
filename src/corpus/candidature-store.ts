@@ -68,6 +68,11 @@ export type CandidatureRow = {
   notes: string;
   /** What Alexandra adds for the letter and the message: the company, her motivation. */
   precisions: string;
+  /**
+   * Its Annonce is published by an Intermédiaire: the company it names is the firm, the
+   * employer is not named. The letter and the message are written accordingly.
+   */
+  viaIntermediary: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -105,6 +110,7 @@ const rowSchema = z.object({
   cv_status: z.enum(["draft", "frozen"]).nullable(),
   notes: z.string(),
   precisions: z.string(),
+  via_intermediary: z.number(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -141,6 +147,7 @@ function toRow(raw: unknown): CandidatureRow {
       : {}),
     notes: row.notes,
     precisions: row.precisions,
+    viaIntermediary: row.via_intermediary === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -776,6 +783,16 @@ export function openCandidatureStore(db: DatabaseSync) {
           "UPDATE candidatures SET precisions = ?, updated_at = ? WHERE id = ?",
         )
         .run(precisions, now(), candidatureId).changes;
+      return Number(changed) > 0;
+    },
+
+    /** Says whether the Annonce of a Candidature is published by an Intermédiaire. */
+    saveViaIntermediary(candidatureId: number, via: boolean): boolean {
+      const changed = db
+        .prepare(
+          "UPDATE candidatures SET via_intermediary = ?, updated_at = ? WHERE id = ? AND via_intermediary <> ?",
+        )
+        .run(via ? 1 : 0, now(), candidatureId, via ? 1 : 0).changes;
       return Number(changed) > 0;
     },
 

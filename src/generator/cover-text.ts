@@ -41,12 +41,17 @@ export type CoverSources = {
   /** The Annonce has a text to quote. */
   annonce: boolean;
   precisions: string;
+  /** Through an Intermédiaire, the employer is not named: no Passage asks why this company. */
+  viaIntermediary?: boolean;
 };
 
 /** At most this many Passages in a text; beyond, a single one names all that is missing. */
 export const maxPassages = 3;
 
-/** The motivation is never deduced from an Annonce: without Précisions, a Passage. */
+/**
+ * The motivation is never deduced from an Annonce: without Précisions, a Passage.
+ * Except through an Intermédiaire, where the employer is unknown: nothing is asked.
+ */
 const motivation = "votre motivation pour ce poste et cette entreprise";
 
 const fold = (text: string) =>
@@ -88,6 +93,14 @@ export function assembleCoverText(
         break;
       }
       case "precisions":
+        if (
+          sources.viaIntermediary &&
+          sources.precisions.trim() === "" &&
+          passages(text).length === 0
+        ) {
+          report.removed.push(text);
+          break;
+        }
         paragraphs.push({
           text:
             sources.precisions.trim() === "" && passages(text).length === 0
@@ -109,7 +122,11 @@ export function assembleCoverText(
     }
   }
   const hasPassage = paragraphs.some(({ text }) => passages(text).length > 0);
-  if (sources.precisions.trim() === "" && !hasPassage) {
+  if (
+    sources.precisions.trim() === "" &&
+    !hasPassage &&
+    !sources.viaIntermediary
+  ) {
     // Before the closing formulas, where the motivation is expected.
     let closing = paragraphs.length;
     while (closing > 1 && paragraphs[closing - 1]?.formula) closing -= 1;

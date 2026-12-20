@@ -34,6 +34,7 @@ export function CoverTextCard({
   action,
   cancel,
   precisions,
+  viaIntermediary,
   texts,
   origins,
   unavailable,
@@ -41,6 +42,8 @@ export function CoverTextCard({
   action: EntryAction;
   cancel: Record<CoverTextKind, () => Promise<void>>;
   precisions: string;
+  /** Whether its Annonce goes through an Intermédiaire; none for a Candidature spontanée. */
+  viaIntermediary: boolean | undefined;
   texts: TextStates;
   /** Where the Faits the texts cite come from, for their report. */
   origins: FactOrigins;
@@ -63,6 +66,9 @@ export function CoverTextCard({
         action={action}
         initial={{
           precisions,
+          ...(viaIntermediary === undefined
+            ? {}
+            : { viaIntermediary: viaIntermediary ? "true" : "" }),
           ...Object.fromEntries(
             coverTextKinds.flatMap((kind) => {
               const text = texts[kind];
@@ -78,6 +84,7 @@ export function CoverTextCard({
             values={values}
             errors={errors}
             cancel={cancel}
+            withIntermediary={viaIntermediary !== undefined}
             texts={texts}
             origins={origins}
             unavailable={unavailable}
@@ -92,6 +99,7 @@ function Fields({
   values,
   errors,
   cancel,
+  withIntermediary,
   texts,
   origins,
   unavailable,
@@ -99,12 +107,16 @@ function Fields({
   values: unknown;
   errors: FieldErrors | undefined;
   cancel: Record<CoverTextKind, () => Promise<void>>;
+  withIntermediary: boolean;
   texts: TextStates;
   origins: FactOrigins;
   unavailable: string | undefined;
 }) {
   const { kind: chosen, showTab } = useCoverTextView();
   const [precisions, setPrecisions] = useState(valueAt(values, "precisions"));
+  const [viaIntermediary, setViaIntermediary] = useState(
+    valueAt(values, "viaIntermediary") === "true",
+  );
   const nothingWritten = coverTextKinds.every(
     (kind) => !isWritten(texts[kind]),
   );
@@ -122,11 +134,32 @@ function Fields({
         rows={4}
         onInput={setPrecisions}
       />
-      {precisions.trim() === "" && nothingWritten ? (
+      {precisions.trim() === "" && nothingWritten && !viaIntermediary ? (
         <p className={note}>
           Sans Précisions, la motivation sera un Passage à compléter : rien
           n'est inventé à votre place.
         </p>
+      ) : null}
+      {withIntermediary ? (
+        <div className="space-y-1">
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              name="viaIntermediary"
+              value="true"
+              defaultChecked={viaIntermediary}
+              onChange={(event) => setViaIntermediary(event.target.checked)}
+              aria-describedby="via-intermediary-hint"
+              className="size-4 shrink-0"
+            />
+            Annonce publiée par un Intermédiaire, employeur non nommé
+          </label>
+          <p id="via-intermediary-hint" className={note}>
+            Cabinet, agence ou chasseur de têtes qui recrute pour un client. Le
+            texte s'adresse à lui, ne dit rien de l'employeur, et sa motivation
+            porte sur le poste : aucun Passage à compléter sur l'entreprise.
+          </p>
+        </div>
       ) : null}
 
       {/* biome-ignore lint/a11y/useSemanticElements: a group of two toggle buttons, not a form's fieldset */}

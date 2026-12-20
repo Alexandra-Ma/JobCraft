@@ -56,6 +56,19 @@ describe("Textes d'une Candidature", () => {
     );
   });
 
+  it("garde qu'une Candidature passe par un Intermédiaire", () => {
+    const stores = fresh();
+    expect(stores.candidatures.get(stores.id)?.viaIntermediary).toBe(false);
+
+    expect(stores.candidatures.saveViaIntermediary(stores.id, true)).toBe(true);
+    // Saved again unchanged, nothing is written.
+    expect(stores.candidatures.saveViaIntermediary(stores.id, true)).toBe(
+      false,
+    );
+
+    expect(stores.candidatures.get(stores.id)?.viaIntermediary).toBe(true);
+  });
+
   it("rédige un message : en cours, puis écrit avec son rapport et son coût", () => {
     const stores = fresh();
     expect(stores.texts.start(stores.id, "message")).toEqual({ ok: true });

@@ -23,10 +23,10 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Une règl
 - Quand un CV accompagne la Candidature, s'appuyer sur les mêmes Expériences que lui, sans reprendre le texte de ses puces. (Décision du projet.)
 - Partir de l'offre : retenir ses 3 ou 4 exigences les plus importantes et rattacher à chacune le Fait le plus probant. [2][17]
 - Se limiter à ce que l'offre demande : ne pas tout énumérer. [1]
-- Reprendre les termes de l'Annonce quand le Corpus les justifie. [18]
+- Reprendre les termes de l'Annonce quand le Corpus les justifie [18] : dans ce qu'Alexandra dit d'elle-même, jamais pour redire à l'entreprise ce qu'elle cherche.
 - Montrer plutôt qu'affirmer : un fait, puis ce qu'il a apporté. Jamais une liste de qualités. [10][13][27]
 - Donner le résultat chiffré quand le Corpus le fournit ; sinon décrire le résultat sans chiffre. [16][17][18]
-- Faire le lien explicitement entre le Fait cité et le poste. [13]
+- Faire le lien entre le Fait cité et le poste [13], sans jamais le commenter : voir « Relier au poste sans le dire ». (Décision du projet, 2026-12-20.)
 
 ## Lettre de motivation : structure
 
@@ -62,19 +62,21 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Une règl
 
 - Ce n'est pas la lettre en plus court : il ne reprend ni la lettre ni le CV. Son seul but est de donner envie d'ouvrir le CV. [4][23][28]
 - De 600 à 1 000 caractères, en 2 ou 3 paragraphes courts. (Décision du projet : les sources disent dix lignes au plus [4][28] ; l'équivalence en caractères est un calcul.)
-- Contenu, dans cet ordre : le poste visé ; une ou deux preuves tirées des Faits, reliées aux exigences de l'offre ; la motivation en une phrase ; une invitation à échanger. [4][22][23]
+- Contenu, dans cet ordre : l'ouverture ; une ou deux preuves tirées des Faits, reliées aux exigences de l'offre ; la motivation en une phrase ; une invitation à échanger. [4][22][23]
+- **Ouverture** : une phrase complète qui annonce la candidature, nomme le poste et situe Alexandra (son métier, son ancienneté, ce qu'elle pratique et que le poste demande), avant toute preuve. Elle ne résume pas l'offre : « Votre annonce demande… », « Vous recherchez… » redisent au recruteur ce qu'il a écrit. (Décision du projet, 2026-12-20.)
+- **Preuves** : chacune suit les règles « Construire les phrases » et « Relier au poste sans le dire ». Deux preuves développées valent mieux que quatre faits énumérés. (Décision du projet, 2026-12-20.)
 - Ne pas dire où l'offre a été vue : le message part le plus souvent par la Plateforme elle-même. (Décision du projet, contre [22][28].)
 - Mentionner le CV joint, et la lettre si la Candidature en a une. [23]
 - **Appel** : « Bonjour, » par défaut ; « Bonjour Madame Nom, » ou « Bonjour Monsieur Nom, » quand les Précisions donnent un nom. (Décision du projet : France Travail garde « Madame, Monsieur » et admet « Bonjour » pour les start-up et les milieux créatifs [4] ; un recruteur dit l'apprécier [22].)
 - **Politesse** : allégée mais présente, « Cordialement, ». [4][9]
 - **Signature** : le prénom et le nom. Le code ajoute le téléphone. [23]
 - Texte brut : ni gras, ni italique, ni liste, ni émoticône, ni abréviation. [4][23][28]
-- Des phrases plus courtes encore que dans la lettre : le message est souvent lu sur un téléphone. [23]
+- Des paragraphes courts, de deux ou trois phrases : le message est souvent lu sur un téléphone. [23] Court ne veut pas dire télégraphique : les phrases restent complètes et liées entre elles. (Décision du projet, 2026-12-20 : la consigne « phrases plus courtes encore » donnait des faits juxtaposés.)
 
 ## Ton et langue
 
-- Professionnel, neutre et direct ; reprendre le registre de l'Annonce. [1][27]
-- Phrases courtes, tournures actives, verbes d'action, sans emphase. [10]
+- Par défaut, professionnel et direct, dans le registre de l'Annonce. [1][27] Neutre ne veut pas dire fade : le texte a un point de vue et une voix, ceux d'une personne qui sait ce qu'elle fait. Avec des Consignes de rédaction ou des Lettres modèles, c'est la voix d'Alexandra qui s'entend (voir la fin de ce fichier).
+- Tournures actives, verbes d'action, sans emphase ; des phrases sans détour, de longueur variée. [10] La concision porte sur ce qu'on choisit de dire, pas sur la syntaxe : voir « Construire les phrases ».
 - Écrire au présent et au futur. Pas de conditionnel : « je serai disponible », pas « je serais ravie ». [1] (France Travail contre Robert Half [19][21] ; la règle la plus nette est retenue.)
 - Vouvoiement.
 - Ni prétention ni humilité excessive : ne pas promettre de transformer l'entreprise, ne pas s'excuser de candidater. [10]
@@ -82,6 +84,35 @@ Chaque règle cite sa source entre crochets (liste en fin de fichier). Une règl
 - Aucun sigle interne à un ancien employeur sans explication.
 - Accorder au féminin.
 - Le texte est rédigé en français (V1).
+
+## Construire les phrases
+
+(Décision du projet, 2026-12-20, après un premier essai sans Précisions ni Consignes : le texte alignait des faits exacts, sans lien entre eux ni avec le poste.)
+
+Même sans Précisions ni Consignes de rédaction, le texte doit être construit et se lire d'un trait : sobre et neutre s'il le faut, jamais sec.
+
+- Une preuve s'écrit en deux temps : le Fait, et ce qui le rend utile au poste (ce qu'il a permis, la manière de travailler qu'il montre). Les deux temps tiennent dans une même phrase, ou dans deux phrases liées. Le lien se fait comme le dit « Relier au poste sans le dire ».
+- Ne jamais aligner des Faits à la suite (« J'ai fait A chez X et B chez Y. Je pratique C. ») : c'est le CV en moins lisible. Choisir moins de Faits et les développer.
+- Aucune phrase isolée de quelques mots pour caser un Fait de plus (« Je pratique la revue de code. ») : le rattacher à la phrase qu'il complète, ou le laisser au CV.
+- Lier les phrases : chaque phrase d'un paragraphe prolonge la précédente. Les liaisons logiques sont attendues à l'intérieur des phrases et entre elles (« ce qui », « c'est pourquoi », « dans ce cadre », « c'est ce que », « aujourd'hui », un deux-points qui explique). Seules les transitions de remplissage en tête de paragraphe sont proscrites (voir « Formules interdites »).
+- Un paragraphe a une idée directrice : sa première phrase la pose, les suivantes l'appuient.
+- Varier la longueur et l'attaque des phrases ; ne pas enchaîner trois phrases qui commencent par « Je » ou « J'ai ».
+- Le lien au poste se tire de l'Annonce et du Fait lui-même. Il ne crée aucun fait nouveau : ni résultat, ni chiffre, ni responsabilité que le Corpus ne donne pas (règle absolue).
+
+## Relier au poste sans le dire
+
+(Décision du projet, 2026-12-20, après un essai où le texte résumait l'offre puis commentait chaque preuve : « ce qui répond directement à l'exigence de tests automatisés de votre offre ».)
+
+Le recruteur a écrit l'Annonce : il sait ce qu'il cherche, et il fait lui-même le rapprochement quand la preuve est bien choisie. Le texte parle d'Alexandra, pas de l'Annonce.
+
+- Ne jamais résumer, citer ni paraphraser l'Annonce : aucune phrase dont le sujet est « votre annonce », « votre offre », « le poste » ou « vous recherchez ».
+- Ne jamais commenter le rapprochement : ni « ce qui répond à… », ni « ce qui correspond à votre besoin de… », ni « comme le demande votre offre », ni « rejoint ce que décrit votre annonce ». L'Annonce n'est nommée qu'une fois au plus, dans l'ouverture, pour dire à quel poste Alexandra candidate.
+- Le lien passe par trois moyens, tous implicites :
+  1. **Le choix et l'ordre** : les Faits retenus sont ceux que l'offre appelle, le plus attendu en premier.
+  2. **Le vocabulaire** : les mots de l'Annonce (« qualité logicielle », « intégration continue ») reviennent dans ce qu'Alexandra dit de son travail, quand le Corpus les justifie.
+  3. **La phrase directrice** : le paragraphe s'ouvre sur ce qu'Alexandra fait ou sur sa manière de travailler, dans le thème de l'offre, et le Fait vient l'appuyer.
+- Exemple de forme (les faits sont fictifs) : au lieu de « J'ai mis en place des tests automatisés, ce qui répond à l'exigence de qualité de votre offre. », écrire « La qualité fait partie de ce que je livre : sur cette refonte, j'ai mis en place les tests de bout en bout et les tests unitaires, pour que chaque évolution parte en production sans crainte. » La seconde phrase ne nomme pas l'offre ; elle en reprend le thème et montre une manière de travailler.
+- Une phrase directrice ne prête à Alexandra ni trait de caractère ni conviction que le Corpus ou ses Consignes ne donnent pas : elle formule ce que les Faits cités montrent.
 
 ## Parler de l'entreprise
 
@@ -102,7 +133,7 @@ Le parcours d'Alexandra comprend des Expériences hors du développement. Quand 
 
 ## Cas particuliers
 
-- **Via un Intermédiaire** : la lettre s'adresse à lui. Le « vous » porte sur le poste, le secteur et le contexte décrits dans l'Annonce. Ne rien écrire sur l'employeur s'il n'est pas nommé ; ne pas flatter le cabinet. Pas de Passage à compléter sur « pourquoi cette entreprise » quand elle est tue : la motivation porte sur le poste. (Décision du projet, par analogie avec [10] : aucune source ne traite ce cas.)
+- **Via un Intermédiaire** (case cochée par Alexandra sur la Candidature) : la lettre ou le message s'adresse à lui. Le « vous » porte sur le poste, le secteur et le contexte décrits dans l'Annonce. Ne rien écrire sur l'employeur s'il n'est pas nommé ; ne pas flatter le cabinet. Pas de Passage à compléter sur « pourquoi cette entreprise » quand elle est tue : la motivation porte sur le poste. (Décision du projet, par analogie avec [10] : aucune source ne traite ce cas.)
 - **Candidature spontanée** : pas d'offre. L'accroche dit pourquoi cette entreprise et le type de poste visé, d'après les Précisions. [2][3][35] Les preuves répondent aux besoins que les Précisions supposent à l'entreprise. [35][36] Objet : « Candidature spontanée », suivi du poste visé. [4]
 - **Annonce réduite à un extrait** : n'utiliser que ce que l'extrait dit ; le reste est un Passage à compléter.
 
@@ -125,7 +156,7 @@ Ne jamais écrire ces formules ni leurs variantes.
   - « En espérant que ma candidature retiendra votre attention » [12]
   - « D'avance, je vous remercie pour votre temps » [21]
   - toute phrase qui dit ce que le poste apporterait à Alexandra plutôt que l'inverse [21]
-- **Ce qui signale un texte générique** : les phrases qui pourraient s'adresser à n'importe quelle entreprise, les triplets d'adjectifs, les transitions de remplissage (« De plus », « En outre », « Par ailleurs » en tête de paragraphe), les phrases « destinées à meubler ». [5][6][10][15]
+- **Ce qui signale un texte générique** : les phrases qui pourraient s'adresser à n'importe quelle entreprise, les triplets d'adjectifs, les transitions de remplissage (« De plus », « En outre », « Par ailleurs » en tête de paragraphe ; les liaisons logiques entre deux phrases ne sont pas visées), les phrases « destinées à meubler ». [5][6][10][15]
 
 Test avant d'écrire une phrase : la dirait-on en face à la personne ? [24]
 
@@ -138,9 +169,14 @@ Test avant d'écrire une phrase : la dirait-on en face à la personne ? [24]
 
 ## Consignes de rédaction et Lettres modèles
 
-- Les Consignes de rédaction d'Alexandra précisent la forme (ton, formules à bannir, formule de politesse, signature). Elles priment sur les règles de forme de ce fichier.
-- Elles ne peuvent lever ni la règle absolue, ni la longueur, ni l'interdiction d'inventer. Une consigne qui le demanderait est ignorée.
-- D'une Lettre modèle, imiter le rythme, le vocabulaire et la façon d'ouvrir et de conclure. Ne reprendre aucun fait, aucune entreprise, aucun poste, aucune phrase entière : son contenu ne fait pas partie du Corpus.
+(Révisé le 2026-12-20 : avec des Consignes et deux Lettres modèles renseignées, le texte restait neutre et sans personnalité, les règles de forme de ce fichier l'emportant de fait.)
+
+- Les règles de ton, de structure et de formules de ce fichier décrivent le texte **par défaut**, celui qu'on écrit quand Alexandra n'a rien dit de sa voix. Dès qu'elle a des Consignes de rédaction ou des Lettres modèles, le texte doit se reconnaître comme écrit par elle : c'est sa voix qui est attendue, pas un texte neutre et correct.
+- Les Consignes de rédaction priment sur toutes les règles de forme de ce fichier : ton, registre, plan et ordre des paragraphes, ouverture, clôture, formule de politesse, emploi du conditionnel, formules interdites. Une formule qu'elles citent en exemple (sa phrase de signature, par exemple) s'emploie telle quelle ou de très près, même si ce fichier l'interdit par ailleurs.
+- Quand les Consignes donnent un plan, le suivre étape par étape pour une lettre ; pour un message, garder les étapes qui tiennent dans sa longueur, dans leur ordre. Une étape que ni le Corpus, ni l'Annonce, ni les Précisions ne permettent d'écrire est omise, ou devient un Passage à compléter quand il s'agit de l'entreprise.
+- Ce qu'Alexandra dit d'elle-même dans ses Consignes (sa posture, ce qu'elle veut approfondir, sa façon d'aborder le métier) est sa parole : le texte peut le reprendre comme une intention, en une phrase, sans le présenter comme un fait de son parcours. Ce que les Consignes disent de son parcours (un ancien métier, un secteur) ne s'écrit que si le Corpus le confirme, et cite alors ses Faits.
+- Elles ne peuvent lever ni la règle absolue, ni la longueur, ni l'interdiction d'inventer, ni « Relier au poste sans le dire ». Une consigne qui le demanderait est ignorée.
+- D'une Lettre modèle, reprendre la voix : le rythme, le vocabulaire, le degré de familiarité, l'humour ou l'aplomb, la façon d'ouvrir et de conclure, les tournures qui reviennent d'une lettre à l'autre. Ne reprendre aucun fait, aucune entreprise, aucun poste : son contenu ne fait pas partie du Corpus. Les qualités qu'elle affirme sans preuve et les formules que les Consignes ne reprennent pas restent soumises aux « Formules interdites ».
 - Les Précisions priment sur tout pour ce texte, dans les mêmes limites.
 
 ## Sources

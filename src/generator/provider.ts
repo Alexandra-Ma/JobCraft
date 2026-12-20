@@ -116,7 +116,10 @@ function demoCoverText(request: GenerationRequest) {
         : [];
     });
   const job = material.annonce?.title ?? material.title;
-  const company = material.annonce?.company ?? material.recipient;
+  const company =
+    material.annonce?.intermediary ??
+    material.annonce?.company ??
+    material.recipient;
   const formula = (paragraph: string) => ({
     origin: "formule" as const,
     text: paragraph,
@@ -133,17 +136,24 @@ function demoCoverText(request: GenerationRequest) {
         facts: [],
       },
       ...proofs,
-      material.precisions.trim() === ""
-        ? {
-            origin: "passage" as const,
-            text: "pourquoi cette entreprise",
-            facts: [],
-          }
-        : {
-            origin: "precisions" as const,
-            text: material.precisions.trim(),
-            facts: [],
-          },
+      ...(material.precisions.trim() !== ""
+        ? [
+            {
+              origin: "precisions" as const,
+              text: material.precisions.trim(),
+              facts: [],
+            },
+          ]
+        : material.viaIntermediary
+          ? // Through an Intermédiaire, the employer is unknown: nothing to complete.
+            []
+          : [
+              {
+                origin: "passage" as const,
+                text: "pourquoi cette entreprise",
+                facts: [],
+              },
+            ]),
       ...(material.instruction
         ? [formula(`(Consigne suivie : ${material.instruction})`)]
         : []),

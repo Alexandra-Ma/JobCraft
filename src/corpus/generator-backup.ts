@@ -92,6 +92,8 @@ const tables = {
     notes: z.string(),
     // Absent from the exports made before the Précisions existed.
     precisions: z.string().default(""),
+    // Absent from the exports made before a Candidature could go through an Intermédiaire.
+    via_intermediary: z.number().default(0),
     created_at: z.string(),
     updated_at: z.string(),
   }),
