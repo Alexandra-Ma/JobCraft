@@ -38,10 +38,10 @@ test("the Consignes de rédaction and a Lettre modèle are saved, within their l
     .inputValue();
 
   // Too long: refused beside its field, nothing cut.
-  await instructions.fill("x".repeat(2001));
+  await instructions.fill("x".repeat(2501));
   await save(page);
   await expect(instructions).toHaveAttribute("aria-invalid", "true");
-  await expect(form(page)).toContainText("2 000 au plus.");
+  await expect(form(page)).toContainText("2 500 au plus.");
 
   await instructions.fill("Jamais « dynamique ». Phrases courtes.");
   await form(page)

@@ -83,7 +83,7 @@ describe("enregistrer les Réglages", () => {
 
   it("refuse un texte trop long à côté de son champ, sans rien couper ni enregistrer", async () => {
     const data = new FormData();
-    data.set("writingInstructions", "x".repeat(2001));
+    data.set("writingInstructions", "x".repeat(2501));
     data.set("modelLetter1", "Gardée ?");
     data.set("modelLetter2", "y".repeat(3001));
     const before = settingsStore().read();
@@ -92,7 +92,7 @@ describe("enregistrer les Réglages", () => {
 
     expect(state.saved).toBeUndefined();
     expect(state.errors?.writingInstructions).toContain(
-      "2\u202f001 caractères",
+      "2\u202f501 caractères",
     );
     expect(state.errors?.modelLetter2).toContain("3\u202f000 au plus");
     expect(state.errors?.modelLetter1).toBeUndefined();

@@ -61,7 +61,7 @@ export function LetterSettingsForm({
           <TextField
             name="writingInstructions"
             label="Consignes de rédaction"
-            hint="Écrivez ici vos préférences de forme, en phrases simples : le ton, le vouvoiement, les formules que vous ne voulez pas lire, votre signature. Elles s'ajoutent aux règles de l'app (rien n'est inventé, une page au plus) sans pouvoir les contredire. 2 000 caractères au plus."
+            hint="Écrivez ici vos préférences de forme, en phrases simples : le ton, le vouvoiement, les formules que vous ne voulez pas lire, votre signature. Elles s'ajoutent aux règles de l'app (rien n'est inventé, une page au plus) sans pouvoir les contredire. 2 500 caractères au plus."
             placeholder="Ex. : Ton direct et chaleureux, sans jargon. Toujours vouvoyer. Jamais « Je me permets de », « dynamique », « passionnée ». Phrases courtes. Finir par « Bien cordialement » puis mon prénom et mon nom."
             defaultValue={valueAt(values, "writingInstructions")}
             errors={errors}

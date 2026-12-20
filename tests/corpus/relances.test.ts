@@ -84,7 +84,7 @@ describe("les Réglages", () => {
       modelLetter2: "",
     });
     expect(() =>
-      settings.save({ writingInstructions: "x".repeat(2001) }),
+      settings.save({ writingInstructions: "x".repeat(2501) }),
     ).toThrow();
     expect(() => settings.save({ modelLetter2: "x".repeat(3001) })).toThrow();
   });
